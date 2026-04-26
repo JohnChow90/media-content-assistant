@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,10 +26,12 @@ export default function EditKnowledgeArticlePage() {
   const { update } = useUpdateArticle();
   const { categories, mutate: mutateCategories } = useCategories();
 
+  // 文章加载后填充表单
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [content, setContent] = useState('');
+  const filledArticleIdRef = useRef<string | null>(null);
 
   // 初始化种子数据
   useEffect(() => {
@@ -44,13 +46,17 @@ export default function EditKnowledgeArticlePage() {
     return () => clearTimeout(timer);
   }, [mutateCategories]);
 
-  // 文章加载后填充表单
+  // 文章加载后填充表单（使用 setTimeout 回调避免同步 setState）
   useEffect(() => {
-    if (article) {
-      setTitle(article.title);
-      setCategory(article.category);
-      setTags(article.tags);
-      setContent(article.content);
+    if (article && filledArticleIdRef.current !== article.id) {
+      filledArticleIdRef.current = article.id;
+      // 使用 queueMicrotask 延迟 setState，避免同步 effect 中的级联渲染
+      queueMicrotask(() => {
+        setTitle(article.title);
+        setCategory(article.category);
+        setTags(article.tags);
+        setContent(article.content);
+      });
     }
   }, [article]);
 

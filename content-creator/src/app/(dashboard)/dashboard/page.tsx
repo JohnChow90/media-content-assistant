@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { seedData } from '@/lib/store/seed';
 import { StatsCards } from '@/components/dashboard/stats-cards';
 import { TrendChart } from '@/components/dashboard/trend-chart';
@@ -10,13 +10,13 @@ import { HotTopicPreview } from '@/components/dashboard/hot-topic-preview';
 
 export default function DashboardPage() {
   // 用 key 控制：seedData 完成后递增，强制子组件重新挂载读取最新数据
-  const [dataKey, setDataKey] = useState(0);
-
-  useEffect(() => {
-    seedData();
-    // seedData 是同步写入 localStorage 的，立即递增 key 即可
-    setDataKey((prev) => prev + 1);
-  }, []);
+  const [dataKey] = useState(() => {
+    // 初始化时同步 seed，避免在 effect 中调用 setState
+    if (typeof window !== 'undefined') {
+      seedData();
+    }
+    return 1;
+  });
 
   return (
     <div className="space-y-6">
