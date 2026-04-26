@@ -1,0 +1,25 @@
+module.exports = {
+  apps: [{
+    name: 'content-creator',
+    cwd: __dirname,
+    script: 'node_modules/next/dist/bin/next',
+    args: 'start',
+    env: {
+      PORT: 3000,
+      NODE_ENV: 'production',
+    },
+    env_file: '.env.local',
+    instances: 1,
+    exec_mode: 'fork',
+    max_memory_restart: '1G',
+    exp_backoff_restart_delay: 100,
+    listen_timeout: 10000,
+    kill_timeout: 5000,
+    restart_delay: 3000,
+    max_restarts: 10,
+    error_file: './logs/err.log',
+    out_file: './logs/out.log',
+    merge_logs: true,
+    log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
+  }],
+};
