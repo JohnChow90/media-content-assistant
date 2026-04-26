@@ -1,5 +1,19 @@
 import type { TopicStatus, Priority } from '../constants/status';
 
+/** 平台 API 参数字段定义 */
+export interface PlatformApiField {
+  /** 字段名（作为 key） */
+  key: string;
+  /** 显示名称 */
+  label: string;
+  /** 占位提示 */
+  placeholder: string;
+  /** 获取方法说明 */
+  helpText: string;
+  /** 是否为敏感信息（密码类型） */
+  secret?: boolean;
+}
+
 /** 平台配置 */
 export interface Platform {
   code: string;
@@ -8,6 +22,10 @@ export interface Platform {
   icon: string;
   description: string;
   enabled: boolean;
+  /** API 接入参数 */
+  apiFields: PlatformApiField[];
+  /** API 参数值（key-value 存储） */
+  apiValues: Record<string, string>;
 }
 
 /** 热点话题 */
@@ -102,6 +120,12 @@ export interface AIModel {
   endpoint?: string;
   enabled: boolean;
   maxTokens: number;
+  /** 温度参数，控制输出随机性（0-2），默认 0.7 */
+  temperature?: number;
+  /** Top-P 采样参数（0-1），默认 1 */
+  topP?: number;
+  /** 系统提示词（模型级别，优先于全局） */
+  systemPrompt?: string;
 }
 
 /** AI 聊天消息 */
