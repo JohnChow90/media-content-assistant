@@ -1,0 +1,7 @@
+{
+  "name": "oa-agent-root",
+  "private": true,
+  "scripts": {
+    "test:unit": "node test/unit-utils.mjs"
+  }
+}
