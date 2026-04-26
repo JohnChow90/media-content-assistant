@@ -219,6 +219,7 @@ export function ViolationWords({ platform }: ViolationWordsProps) {
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => handleDelete(item.id)}
+                      aria-label="删除违规词"
                     >
                       <Trash2 className="size-3.5 text-destructive" />
                     </Button>

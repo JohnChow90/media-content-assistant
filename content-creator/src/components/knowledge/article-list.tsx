@@ -53,7 +53,7 @@ export function ArticleList({ articles, searchQuery }: ArticleListProps) {
             </CardHeader>
             <CardContent>
               <p className="line-clamp-3 text-sm text-muted-foreground">
-                {article.content.replace(/[#*`>\-\[\]()!|]/g, '').slice(0, 100)}
+                {(article.content || '').replace(/[#*`>\-\[\]()!|]/g, '').slice(0, 100)}
               </p>
             </CardContent>
             <CardFooter className="flex items-center justify-between gap-2">

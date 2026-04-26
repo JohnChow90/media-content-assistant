@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Copy, Check } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useMounted } from "@/lib/hooks/use-mounted";
 import type { AIChatMessage } from "@/lib/types";
 
 interface ChatMessageProps {
@@ -38,7 +39,14 @@ function formatTimestamp(timestamp: string): string {
 
 export function ChatMessage({ message }: ChatMessageProps) {
   const [copied, setCopied] = useState(false);
+  const mounted = useMounted();
   const isUser = message.role === "user";
+
+  // 使用 useMemo 缓存格式化后的时间戳，避免 hydration 不匹配
+  const formattedTimestamp = useMemo(() => {
+    if (!mounted) return "";
+    return formatTimestamp(message.timestamp);
+  }, [mounted, message.timestamp]);
 
   const handleCopy = async () => {
     try {
@@ -112,7 +120,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
             isUser ? "flex-row-reverse" : "flex-row"
           )}
         >
-          <span>{formatTimestamp(message.timestamp)}</span>
+          <span>{formattedTimestamp}</span>
           {message.model && (
             <span className="opacity-60">· {message.model}</span>
           )}
@@ -120,7 +128,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
             <TooltipProvider delay={300}>
               <Tooltip>
                 <TooltipTrigger
-                  className="opacity-0 group-hover/message:opacity-100 hover:opacity-100 transition-opacity"
+                  render={<div className="opacity-0 group-hover/message:opacity-100 hover:opacity-100 transition-opacity" />}
                   onClick={handleCopy}
                 >
                   <Button

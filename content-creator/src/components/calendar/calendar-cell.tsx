@@ -8,6 +8,7 @@ interface CalendarCellProps {
   date: Date;
   schedules: Schedule[];
   isToday: boolean;
+  isCurrentMonth: boolean;
   onEdit: (schedule: Schedule) => void;
   onCreate: (date: Date) => void;
   onDelete?: (schedule: Schedule) => void;
@@ -17,6 +18,7 @@ export function CalendarCell({
   date,
   schedules,
   isToday: isTodayDate,
+  isCurrentMonth,
   onEdit,
   onCreate,
   onDelete,
@@ -26,25 +28,30 @@ export function CalendarCell({
   return (
     <div
       className={cn(
-        'flex flex-col border-r border-border last:border-r-0 min-h-[120px]',
-        isTodayDate && 'bg-primary/5'
+        'flex flex-col border-b border-r border-black/[0.03] last:border-r-0 min-h-[100px] p-1',
+        !isCurrentMonth && 'opacity-30'
       )}
     >
       {/* 日期数字 */}
-      <div className="flex items-center justify-center py-1.5">
+      <div className="flex items-center justify-center py-1">
         <span
           className={cn(
-            'inline-flex size-7 items-center justify-center rounded-full text-sm font-medium',
-            isTodayDate && 'bg-primary text-primary-foreground'
+            'text-xs font-medium',
+            !isCurrentMonth && 'text-muted-foreground/30',
+            isCurrentMonth && !isTodayDate && 'text-foreground/70',
+            isTodayDate && 'text-foreground font-semibold'
           )}
         >
           {dayNumber}
         </span>
+        {isTodayDate && (
+          <span className="ml-0.5 w-1 h-1 rounded-full bg-foreground" />
+        )}
       </div>
 
       {/* 排期列表 */}
-      <div className="flex flex-1 flex-col gap-1 px-1.5 pb-1.5">
-        {schedules.map((schedule) => (
+      <div className="flex flex-1 flex-col gap-0.5 overflow-hidden">
+        {schedules.slice(0, 3).map((schedule) => (
           <ScheduleItem
             key={schedule.id}
             schedule={schedule}
@@ -52,11 +59,16 @@ export function CalendarCell({
             onDelete={onDelete}
           />
         ))}
+        {schedules.length > 3 && (
+          <span className="text-[10px] text-muted-foreground px-1.5">
+            +{schedules.length - 3} 更多
+          </span>
+        )}
       </div>
 
       {/* 点击空白区域创建排期 */}
       <button
-        className="flex-1 min-h-[24px] cursor-pointer hover:bg-muted/50 rounded transition-colors"
+        className="flex-1 min-h-[16px] cursor-pointer hover:bg-black/[0.02] rounded transition-colors"
         onClick={() => onCreate(date)}
         aria-label={`在 ${date.toLocaleDateString('zh-CN')} 创建排期`}
       />

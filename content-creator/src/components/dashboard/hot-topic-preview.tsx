@@ -24,14 +24,6 @@ export function HotTopicPreview() {
       .slice(0, 5);
   }, [topics]);
 
-  const rankColors = [
-    'bg-red-500 text-white',
-    'bg-orange-500 text-white',
-    'bg-yellow-500 text-white',
-    'bg-gray-200 text-gray-600',
-    'bg-gray-200 text-gray-600',
-  ];
-
   return (
     <Card>
       <CardHeader>
@@ -41,7 +33,7 @@ export function HotTopicPreview() {
         </CardTitle>
         <CardAction>
           <Link
-            href="/dashboard/hot-topics"
+            href="/hot-topics"
             className="text-sm text-primary hover:underline"
           >
             查看全部
@@ -60,7 +52,7 @@ export function HotTopicPreview() {
             ))}
           </div>
         ) : topTopics.length === 0 ? (
-          <div className="flex items-center justify-center h-[200px] text-muted-foreground text-sm">
+          <div className="flex items-center justify-center h-[180px] text-muted-foreground text-sm">
             暂无热门话题
           </div>
         ) : (
@@ -72,11 +64,7 @@ export function HotTopicPreview() {
                   key={topic.id}
                   className="flex items-center gap-3 py-1"
                 >
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                      rankColors[index] || rankColors[4]
-                    }`}
-                  >
+                  <span className="w-5 text-right text-muted-foreground text-sm font-medium shrink-0">
                     {index + 1}
                   </span>
                   <span className="flex-1 text-sm truncate" title={topic.title}>
@@ -96,7 +84,7 @@ export function HotTopicPreview() {
                         {platform.name.replace('微信公众号', '微信').replace('今日头条', '头条')}
                       </Badge>
                     )}
-                    <span className="text-xs text-orange-500 font-medium">
+                    <span className="text-xs text-foreground/60">
                       {formatHeat(topic.heat)}
                     </span>
                   </div>

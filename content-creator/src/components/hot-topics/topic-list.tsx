@@ -15,20 +15,16 @@ interface TopicListProps {
 
 function LoadingSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="rounded-xl border p-4 space-y-3">
+        <div key={i} className="rounded-2xl border border-black/[0.06] p-5 space-y-3">
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-2/3" />
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-5 w-12 rounded-full" />
-          </div>
-          <div className="flex gap-1">
-            <Skeleton className="h-4 w-10 rounded" />
-            <Skeleton className="h-4 w-10 rounded" />
-            <Skeleton className="h-4 w-10 rounded" />
+            <Skeleton className="h-3 w-12" />
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-3 w-10" />
           </div>
         </div>
       ))}
@@ -79,7 +75,7 @@ export function TopicList({
       </div>
 
       {/* 卡片网格 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {topics.map((topic) => (
           <TopicCard
             key={topic.id}

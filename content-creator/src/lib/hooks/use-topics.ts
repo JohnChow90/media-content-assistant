@@ -10,6 +10,7 @@ import {
   updateTopic as storeUpdateTopic,
   deleteTopic as storeDeleteTopic,
 } from '@/lib/store/topics';
+import { useMounted } from './use-mounted';
 
 interface TopicsFilters {
   status?: TopicStatus;
@@ -27,10 +28,11 @@ interface UseTopicsReturn {
  */
 export function useTopics(filters?: TopicsFilters): UseTopicsReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const topics = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
 
     let result = getTopics();
 
@@ -43,13 +45,13 @@ export function useTopics(filters?: TopicsFilters): UseTopicsReturn {
     }
 
     return result;
-  }, [filters, version]);
+  }, [filters, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { topics, isLoading: false, mutate };
+  return { topics, isLoading: !mounted, mutate };
 }
 
 interface UseTopicReturn {
@@ -63,18 +65,19 @@ interface UseTopicReturn {
  */
 export function useTopic(id: string | null): UseTopicReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const topic = useMemo(() => {
     void version;
-    if (typeof window === 'undefined' || !id) return undefined;
+    if (!mounted || !id) return undefined;
     return getTopicById(id);
-  }, [id, version]);
+  }, [id, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { topic, isLoading: false, mutate };
+  return { topic, isLoading: !mounted, mutate };
 }
 
 type CreateTopicData = Omit<Topic, 'id' | 'createdAt' | 'updatedAt'>;
@@ -88,9 +91,6 @@ interface UseCreateTopicReturn {
  */
 export function useCreateTopic(): UseCreateTopicReturn {
   const create = useCallback((data: CreateTopicData): Topic => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot create topic on the server side');
-    }
     return storeCreateTopic(data);
   }, []);
 
@@ -108,9 +108,6 @@ interface UseUpdateTopicReturn {
  */
 export function useUpdateTopic(): UseUpdateTopicReturn {
   const update = useCallback((id: string, data: UpdateTopicData): Topic | undefined => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot update topic on the server side');
-    }
     return storeUpdateTopic(id, data);
   }, []);
 
@@ -126,9 +123,6 @@ interface UseDeleteTopicReturn {
  */
 export function useDeleteTopic(): UseDeleteTopicReturn {
   const remove = useCallback((id: string): Topic[] => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot delete topic on the server side');
-    }
     return storeDeleteTopic(id);
   }, []);
 

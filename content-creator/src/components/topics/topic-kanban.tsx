@@ -91,10 +91,10 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
         <div className="mb-2 flex items-center justify-between">
           <GripVertical className="size-4 text-muted-foreground/40 cursor-grab" />
           <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover/card:opacity-100">
-            <Button variant="ghost" size="icon-xs" onClick={onEdit}>
+            <Button variant="ghost" size="icon-xs" onClick={onEdit} aria-label="编辑选题">
               <Edit className="size-3" />
             </Button>
-            <Button variant="ghost" size="icon-xs" onClick={onDelete}>
+            <Button variant="ghost" size="icon-xs" onClick={onDelete} aria-label="删除选题">
               <Trash2 className="size-3 text-destructive" />
             </Button>
           </div>

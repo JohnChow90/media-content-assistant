@@ -34,7 +34,7 @@ export function MobileNav() {
   return (
     <>
       {/* Bottom Tab Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 h-14 border-t bg-white md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 h-14 border-t border-black/[0.06] bg-white/90 backdrop-blur-xl md:hidden">
         <div className="flex items-center justify-around h-full px-2">
           {MAIN_TABS.map((item) => {
             const Icon = item.icon;

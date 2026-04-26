@@ -51,8 +51,8 @@ export function ModelSelector({
       <TooltipProvider delay={300}>
         <Tooltip>
           <TooltipTrigger
+            render={<div className="inline-flex" />}
             onClick={() => setOpen(!open)}
-            className="inline-flex"
           >
             <Button
               variant="ghost"

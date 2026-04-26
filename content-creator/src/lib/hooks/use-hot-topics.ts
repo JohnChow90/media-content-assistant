@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import type { HotTopic } from '@/lib/types';
 import { getHotTopics } from '@/lib/store/hot-topics';
+import { useMounted } from './use-mounted';
 
 interface HotTopicsFilters {
   category?: string;
@@ -18,15 +19,15 @@ interface UseHotTopicsReturn {
 
 /**
  * 获取热点话题列表，支持按分类、平台和关键词筛选。
- * 使用 useState + useEffect 模式从 localStorage 加载数据，
- * 避免 SSR 时访问 localStorage 导致报错。
+ * 使用 useMounted 确保 localStorage 只在客户端访问。
  */
 export function useHotTopics(filters?: HotTopicsFilters): UseHotTopicsReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const topics = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
 
     let result = getHotTopics();
 
@@ -49,11 +50,11 @@ export function useHotTopics(filters?: HotTopicsFilters): UseHotTopicsReturn {
     }
 
     return result;
-  }, [filters, version]);
+  }, [filters, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { topics, isLoading: false, mutate };
+  return { topics, isLoading: !mounted, mutate };
 }

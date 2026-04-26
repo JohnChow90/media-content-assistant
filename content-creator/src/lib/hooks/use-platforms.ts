@@ -6,6 +6,7 @@ import {
   getPlatforms,
   getEnabledPlatforms,
 } from '@/lib/store/platforms';
+import { useMounted } from './use-mounted';
 
 interface UsePlatformsReturn {
   platforms: Platform[];
@@ -18,18 +19,19 @@ interface UsePlatformsReturn {
  */
 export function usePlatforms(): UsePlatformsReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const platforms = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
     return getPlatforms();
-  }, [version]);
+  }, [version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { platforms, isLoading: false, mutate };
+  return { platforms, isLoading: !mounted, mutate };
 }
 
 interface UseEnabledPlatformsReturn {
@@ -43,16 +45,17 @@ interface UseEnabledPlatformsReturn {
  */
 export function useEnabledPlatforms(): UseEnabledPlatformsReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const platforms = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
     return getEnabledPlatforms();
-  }, [version]);
+  }, [version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { platforms, isLoading: false, mutate };
+  return { platforms, isLoading: !mounted, mutate };
 }

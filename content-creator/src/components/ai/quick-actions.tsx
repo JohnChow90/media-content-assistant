@@ -50,7 +50,7 @@ export function QuickActions({ onAction, disabled = false }: QuickActionsProps) 
         <TooltipProvider key={action.label} delay={300}>
           <Tooltip>
             <TooltipTrigger
-              className="inline-flex"
+              render={<div className="inline-flex" />}
               onClick={() => onAction(action.prompt)}
             >
               <Button
