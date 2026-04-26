@@ -202,10 +202,10 @@ export function TopicTable({ topics, onEdit, onDelete }: TopicTableProps) {
               {/* 操作 */}
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-1">
-                  <Button variant="ghost" size="icon-sm" onClick={() => onEdit(topic)}>
+                  <Button variant="ghost" size="icon-sm" onClick={() => onEdit(topic)} aria-label="编辑选题">
                     <Edit className="size-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon-sm" onClick={() => onDelete(topic)}>
+                  <Button variant="ghost" size="icon-sm" onClick={() => onDelete(topic)} aria-label="删除选题">
                     <Trash2 className="size-3.5 text-destructive" />
                   </Button>
                 </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import type { AIChatMessage } from '@/lib/types';
 
 interface UseAIChatReturn {
@@ -21,6 +21,15 @@ export function useAIChat(): UseAIChatReturn {
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const streamingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 组件卸载时清理定时器，防止内存泄漏
+  useEffect(() => {
+    return () => {
+      if (streamingTimerRef.current) {
+        clearTimeout(streamingTimerRef.current);
+      }
+    };
+  }, []);
 
   const sendMessage = useCallback((content: string, modelId?: string) => {
     if (!content.trim()) return;

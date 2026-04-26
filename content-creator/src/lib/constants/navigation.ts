@@ -24,32 +24,32 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: '热点追踪',
-    href: '/dashboard/hot-topics',
+    href: '/hot-topics',
     icon: Flame,
   },
   {
     label: '选题规划',
-    href: '/dashboard/topics',
+    href: '/topics',
     icon: Lightbulb,
   },
   {
     label: '排期日历',
-    href: '/dashboard/calendar',
+    href: '/calendar',
     icon: Calendar,
   },
   {
     label: '运营宝典',
-    href: '/dashboard/knowledge',
+    href: '/knowledge',
     icon: BookOpen,
   },
   {
     label: '平台规则',
-    href: '/dashboard/platform-rules',
+    href: '/platform-rules',
     icon: ClipboardList,
   },
   {
     label: '系统设置',
-    href: '/dashboard/settings',
+    href: '/settings',
     icon: Settings,
   },
 ];

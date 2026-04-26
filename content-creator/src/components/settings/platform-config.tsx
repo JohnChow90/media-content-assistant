@@ -8,28 +8,16 @@ import {
   resetPlatforms,
 } from '@/lib/store/platforms';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { Separator } from '@/components/ui/separator';
-import { RotateCcw, Save, Check, Globe } from 'lucide-react';
-import {
-  MessageCircle,
-  Newspaper,
-  PenTool,
-  Bird,
-} from 'lucide-react';
+import { RotateCcw, Save, Check } from 'lucide-react';
+import { WechatIcon, ToutiaoIcon, BaijiahaoIcon, PengpaiIcon } from '@/components/icons/platform-logos';
 
-/** 平台图标映射 */
-const PLATFORM_ICONS: Record<string, React.ElementType> = {
-  MessageCircle,
-  Newspaper,
-  PenTool,
-  Bird,
+/** 平台 Logo 映射 */
+const PLATFORM_LOGOS: Record<string, React.FC<{ className?: string; size?: number; style?: React.CSSProperties }>> = {
+  wechat: WechatIcon,
+  toutiao: ToutiaoIcon,
+  baijiahao: BaijiahaoIcon,
+  pengpai: PengpaiIcon,
 };
 
 export function PlatformConfig() {
@@ -38,12 +26,9 @@ export function PlatformConfig() {
 
   /** 切换平台启用状态 */
   const handleToggle = useCallback((code: string, enabled: boolean) => {
-    setPlatforms((prev) => {
-      const updated = prev.map((p) =>
-        p.code === code ? { ...p, enabled } : p
-      );
-      return updated;
-    });
+    setPlatforms((prev) =>
+      prev.map((p) => (p.code === code ? { ...p, enabled } : p))
+    );
   }, []);
 
   /** 重置为默认配置 */
@@ -63,7 +48,7 @@ export function PlatformConfig() {
   }, [platforms]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {/* 操作栏 */}
       <div className="flex items-center justify-end gap-2">
         <Button variant="outline" size="sm" onClick={handleReset}>
@@ -85,49 +70,59 @@ export function PlatformConfig() {
         </Button>
       </div>
 
-      <Separator />
-
-      {/* 平台列表 */}
-      <div className="flex flex-col gap-3">
+      {/* 平台网格卡片 */}
+      <div className="grid gap-4 sm:grid-cols-2">
         {platforms.map((platform) => {
-          const IconComponent = PLATFORM_ICONS[platform.icon] || Globe;
+          const LogoComponent = PLATFORM_LOGOS[platform.code];
           return (
-            <Card
+            <div
               key={platform.code}
-              className="overflow-hidden border-l-4"
-              style={{ borderLeftColor: platform.color }}
+              className="group relative rounded-2xl border border-black/[0.06] bg-card p-5 transition-all hover:border-black/[0.12] hover:shadow-sm"
             >
-              <CardContent className="flex items-center justify-between py-3">
-                <div className="flex items-center gap-3">
-                  {/* 颜色图标 */}
-                  <div
-                    className="flex size-9 items-center justify-center rounded-lg"
-                    style={{ backgroundColor: `${platform.color}15` }}
-                  >
-                    <IconComponent
-                      className="size-4"
+              {/* 顶部：Logo + 开关 */}
+              <div className="flex items-start justify-between">
+                <div
+                  className="flex size-11 items-center justify-center rounded-xl transition-transform group-hover:scale-105"
+                  style={{ backgroundColor: `${platform.color}12` }}
+                >
+                  {LogoComponent && (
+                    <LogoComponent
+                      size={24}
                       style={{ color: platform.color }}
                     />
-                  </div>
-                  {/* 平台信息 */}
-                  <div>
-                    <CardTitle className="text-sm font-medium">
-                      {platform.name}
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      {platform.description}
-                    </CardDescription>
-                  </div>
+                  )}
                 </div>
-                {/* 启用开关 */}
                 <Switch
                   checked={platform.enabled}
                   onCheckedChange={(checked: boolean) =>
                     handleToggle(platform.code, checked)
                   }
                 />
-              </CardContent>
-            </Card>
+              </div>
+
+              {/* 平台信息 */}
+              <div className="mt-4">
+                <h3 className="text-[15px] font-semibold tracking-tight">
+                  {platform.name}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {platform.description}
+                </p>
+              </div>
+
+              {/* 底部状态指示 */}
+              <div className="mt-4 flex items-center gap-1.5">
+                <span
+                  className="inline-block size-1.5 rounded-full transition-colors"
+                  style={{
+                    backgroundColor: platform.enabled ? platform.color : 'oklch(0.7 0 0)',
+                  }}
+                />
+                <span className="text-[11px] text-muted-foreground">
+                  {platform.enabled ? '已启用' : '已停用'}
+                </span>
+              </div>
+            </div>
           );
         })}
       </div>

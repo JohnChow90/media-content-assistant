@@ -1,7 +1,12 @@
 {
   "name": "oa-agent-root",
   "private": true,
+  "type": "module",
+  "devDependencies": {
+    "vitest": "^0.34.6"
+  },
   "scripts": {
-    "test:unit": "node test/unit-utils.mjs"
+    "test:unit": "vitest run",
+    "test:smoke": "node test/unit-utils.mjs"
   }
 }

@@ -2,10 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import {
-  startOfWeek,
-  endOfWeek,
-  addWeeks,
-  subWeeks,
+  startOfMonth,
+  addMonths,
+  subMonths,
   format,
 } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
@@ -14,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { ScheduleCalendar } from '@/components/calendar/schedule-calendar';
 import { ScheduleForm, type ScheduleFormData } from '@/components/calendar/schedule-form';
 import { PlatformFilter } from '@/components/calendar/platform-filter';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import {
   useSchedules,
   useCreateSchedule,
@@ -24,14 +24,16 @@ import { seedData } from '@/lib/store/seed';
 import type { Schedule } from '@/lib/types';
 
 export default function CalendarPage() {
-  const [currentWeek, setCurrentWeek] = useState<Date>(() =>
-    startOfWeek(new Date(), { weekStartsOn: 1 })
+  const [currentMonth, setCurrentMonth] = useState<Date>(() =>
+    startOfMonth(new Date())
   );
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [defaultDate, setDefaultDate] = useState<string | undefined>(undefined);
   const [platformFilter, setPlatformFilter] = useState<string | null>(null);
+  const [deletingSchedule, setDeletingSchedule] = useState<Schedule | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { schedules, mutate } = useSchedules(
     platformFilter ? { platform: platformFilter } : undefined
@@ -53,19 +55,16 @@ export default function CalendarPage() {
     return () => clearTimeout(timer);
   }, [mutate]);
 
-  const weekStart = startOfWeek(currentWeek, { weekStartsOn: 1 });
-  const weekEnd = endOfWeek(currentWeek, { weekStartsOn: 1 });
-
-  const handlePrevWeek = useCallback(() => {
-    setCurrentWeek((prev) => subWeeks(prev, 1));
+  const handlePrevMonth = useCallback(() => {
+    setCurrentMonth((prev) => subMonths(prev, 1));
   }, []);
 
-  const handleNextWeek = useCallback(() => {
-    setCurrentWeek((prev) => addWeeks(prev, 1));
+  const handleNextMonth = useCallback(() => {
+    setCurrentMonth((prev) => addMonths(prev, 1));
   }, []);
 
   const handleToday = useCallback(() => {
-    setCurrentWeek(startOfWeek(new Date(), { weekStartsOn: 1 }));
+    setCurrentMonth(startOfMonth(new Date()));
   }, []);
 
   const handleCreate = useCallback(
@@ -106,15 +105,17 @@ export default function CalendarPage() {
     setShowEditDialog(true);
   }, []);
 
-  const handleDelete = useCallback(
-    (schedule: Schedule) => {
-      if (window.confirm(`确定要删除排期「${schedule.title}」吗？此操作不可撤销。`)) {
-        remove(schedule.id);
-        mutate();
-      }
-    },
-    [remove, mutate]
-  );
+  const handleDeleteClick = useCallback((schedule: Schedule) => {
+    setDeletingSchedule(schedule);
+    setShowDeleteConfirm(true);
+  }, []);
+
+  const handleDeleteConfirm = useCallback(() => {
+    if (!deletingSchedule) return;
+    remove(deletingSchedule.id);
+    setDeletingSchedule(null);
+    mutate();
+  }, [deletingSchedule, remove, mutate]);
 
   const handleDayCreate = useCallback((date: Date) => {
     setDefaultDate(format(date, 'yyyy-MM-dd'));
@@ -126,7 +127,7 @@ export default function CalendarPage() {
     setShowCreateDialog(true);
   }, []);
 
-  const weekLabel = `${format(weekStart, 'yyyy年M月d日', { locale: zhCN })} - ${format(weekEnd, 'M月d日', { locale: zhCN })}`;
+  const monthLabel = format(currentMonth, 'yyyy年M月', { locale: zhCN });
 
   return (
     <div className="flex flex-col gap-6">
@@ -145,29 +146,29 @@ export default function CalendarPage() {
       {/* 平台筛选 */}
       <PlatformFilter selected={platformFilter} onChange={setPlatformFilter} />
 
-      {/* 周导航 */}
+      {/* 月导航 */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon-sm" onClick={handlePrevWeek}>
+          <Button variant="outline" size="icon-sm" onClick={handlePrevMonth} aria-label="上一月">
             <ChevronLeft className="size-4" />
           </Button>
-          <Button variant="outline" size="icon-sm" onClick={handleNextWeek}>
+          <Button variant="outline" size="icon-sm" onClick={handleNextMonth} aria-label="下一月">
             <ChevronRight className="size-4" />
           </Button>
           <Button variant="ghost" size="sm" onClick={handleToday}>
             今天
           </Button>
         </div>
-        <span className="text-sm font-medium text-foreground">{weekLabel}</span>
+        <span className="text-sm font-medium text-foreground">{monthLabel}</span>
       </div>
 
       {/* 日历 */}
       <ScheduleCalendar
         schedules={schedules}
-        weekStart={weekStart}
+        currentMonth={currentMonth}
         onEdit={handleEditClick}
         onCreate={handleDayCreate}
-        onDelete={handleDelete}
+        onDelete={handleDeleteClick}
       />
 
       {/* 新建排期对话框 */}
@@ -187,6 +188,16 @@ export default function CalendarPage() {
         }}
         schedule={editingSchedule}
         onSubmit={handleEdit}
+      />
+
+      {/* 删除确认对话框 */}
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="删除排期"
+        description={`确定要删除排期「${deletingSchedule?.title || ''}」吗？此操作不可撤销。`}
+        onConfirm={handleDeleteConfirm}
+        variant="destructive"
       />
     </div>
   );

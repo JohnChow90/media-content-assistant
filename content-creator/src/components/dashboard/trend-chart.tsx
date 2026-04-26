@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useAnalytics } from '@/lib/hooks/use-analytics';
+import { useMounted } from '@/lib/hooks/use-mounted';
 import { PLATFORMS } from '@/lib/constants/platforms';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
@@ -18,9 +19,10 @@ import { format, subDays } from 'date-fns';
 
 export function TrendChart() {
   const { analytics, isLoading } = useAnalytics();
+  const mounted = useMounted();
 
   const chartData = useMemo(() => {
-    if (analytics.length === 0) return [];
+    if (!mounted || analytics.length === 0) return [];
 
     // 获取最近7天的日期
     const today = new Date();
@@ -49,7 +51,7 @@ export function TrendChart() {
       date: format(new Date(date), 'MM/dd'),
       ...dataMap[date],
     }));
-  }, [analytics]);
+  }, [analytics, mounted]);
 
   if (isLoading) {
     return (
@@ -59,7 +61,7 @@ export function TrendChart() {
           <CardDescription>近7天各平台阅读量变化</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-[300px] animate-pulse bg-muted rounded-lg" />
+          <div className="h-[280px] animate-pulse bg-muted rounded-lg" />
         </CardContent>
       </Card>
     );
@@ -72,17 +74,21 @@ export function TrendChart() {
         <CardDescription>近7天各平台阅读量变化</CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={280}>
           <LineChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+            <CartesianGrid strokeDasharray="" className="stroke-black/[0.04]" />
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: 11 }}
               className="text-muted-foreground"
+              axisLine={false}
+              tickLine={false}
             />
             <YAxis
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: 11 }}
               className="text-muted-foreground"
+              axisLine={false}
+              tickLine={false}
               tickFormatter={(value: number) =>
                 value >= 10000 ? `${(value / 10000).toFixed(1)}万` : value.toString()
               }
@@ -92,9 +98,12 @@ export function TrendChart() {
                 const platform = PLATFORMS.find((p) => p.code === name);
                 return [Number(value ?? 0).toLocaleString('zh-CN'), platform?.name || name];
               }}
-              labelStyle={{ color: '#374151' }}
+              labelStyle={{ color: 'oklch(0.13 0 0)' }}
+              contentStyle={{ border: '1px solid oklch(0.93 0 0)', borderRadius: '12px', boxShadow: 'none' }}
             />
             <Legend
+              iconType="circle"
+              wrapperStyle={{ fontSize: 12 }}
               formatter={(value: string) => {
                 const platform = PLATFORMS.find((p) => p.code === value);
                 return platform?.name || value;
@@ -106,9 +115,9 @@ export function TrendChart() {
                 type="monotone"
                 dataKey={platform.code}
                 stroke={platform.color}
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                activeDot={{ r: 5 }}
+                strokeWidth={1.5}
+                dot={false}
+                activeDot={{ r: 4, strokeWidth: 0 }}
               />
             ))}
           </LineChart>

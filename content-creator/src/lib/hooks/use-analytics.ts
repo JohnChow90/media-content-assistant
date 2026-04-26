@@ -6,6 +6,20 @@ import {
   getAnalyticsData,
   getAnalyticsSummary as storeGetAnalyticsSummary,
 } from '@/lib/store/analytics';
+import { useMounted } from './use-mounted';
+
+const DEFAULT_SUMMARY = {
+  totalViews: 0,
+  totalLikes: 0,
+  totalComments: 0,
+  totalShares: 0,
+  totalFollowers: 0,
+  avgViews: 0,
+  avgLikes: 0,
+  avgComments: 0,
+  avgShares: 0,
+  recordCount: 0,
+};
 
 interface AnalyticsFilters {
   platform?: string;
@@ -26,10 +40,11 @@ interface UseAnalyticsReturn {
  */
 export function useAnalytics(filters?: AnalyticsFilters): UseAnalyticsReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const analytics = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
 
     let result = getAnalyticsData();
 
@@ -44,13 +59,13 @@ export function useAnalytics(filters?: AnalyticsFilters): UseAnalyticsReturn {
 
     result.sort((a, b) => a.date.localeCompare(b.date));
     return result;
-  }, [filters, version]);
+  }, [filters, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { analytics, isLoading: false, mutate };
+  return { analytics, isLoading: !mounted, mutate };
 }
 
 interface AnalyticsSummary {
@@ -77,29 +92,19 @@ interface UseAnalyticsSummaryReturn {
  */
 export function useAnalyticsSummary(platform?: string): UseAnalyticsSummaryReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const summary = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') {
-      return {
-        totalViews: 0,
-        totalLikes: 0,
-        totalComments: 0,
-        totalShares: 0,
-        totalFollowers: 0,
-        avgViews: 0,
-        avgLikes: 0,
-        avgComments: 0,
-        avgShares: 0,
-        recordCount: 0,
-      };
+    if (!mounted) {
+      return DEFAULT_SUMMARY;
     }
     return storeGetAnalyticsSummary(platform);
-  }, [platform, version]);
+  }, [platform, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { summary, isLoading: false, mutate };
+  return { summary, isLoading: !mounted, mutate };
 }

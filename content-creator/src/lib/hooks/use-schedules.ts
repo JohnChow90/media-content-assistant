@@ -8,6 +8,7 @@ import {
   updateSchedule as storeUpdateSchedule,
   deleteSchedule as storeDeleteSchedule,
 } from '@/lib/store/schedules';
+import { useMounted } from './use-mounted';
 
 interface SchedulesFilters {
   date?: string;
@@ -25,10 +26,11 @@ interface UseSchedulesReturn {
  */
 export function useSchedules(filters?: SchedulesFilters): UseSchedulesReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const schedules = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
 
     let result = getSchedules();
 
@@ -47,13 +49,13 @@ export function useSchedules(filters?: SchedulesFilters): UseSchedulesReturn {
     });
 
     return result;
-  }, [filters, version]);
+  }, [filters, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { schedules, isLoading: false, mutate };
+  return { schedules, isLoading: !mounted, mutate };
 }
 
 type CreateScheduleData = Omit<Schedule, 'id'>;
@@ -67,9 +69,6 @@ interface UseCreateScheduleReturn {
  */
 export function useCreateSchedule(): UseCreateScheduleReturn {
   const create = useCallback((data: CreateScheduleData): Schedule => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot create schedule on the server side');
-    }
     return storeCreateSchedule(data);
   }, []);
 
@@ -87,9 +86,6 @@ interface UseUpdateScheduleReturn {
  */
 export function useUpdateSchedule(): UseUpdateScheduleReturn {
   const update = useCallback((id: string, data: UpdateScheduleData): Schedule | undefined => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot update schedule on the server side');
-    }
     return storeUpdateSchedule(id, data);
   }, []);
 
@@ -105,9 +101,6 @@ interface UseDeleteScheduleReturn {
  */
 export function useDeleteSchedule(): UseDeleteScheduleReturn {
   const remove = useCallback((id: string): Schedule[] => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot delete schedule on the server side');
-    }
     return storeDeleteSchedule(id);
   }, []);
 

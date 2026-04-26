@@ -10,6 +10,7 @@ import {
   deleteArticle as storeDeleteArticle,
   getCategories,
 } from '@/lib/store/knowledge';
+import { useMounted } from './use-mounted';
 
 interface KnowledgeFilters {
   category?: string;
@@ -26,18 +27,19 @@ interface UseKnowledgeArticlesReturn {
  */
 export function useKnowledgeArticles(filters?: KnowledgeFilters): UseKnowledgeArticlesReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const articles = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
     return getArticles(filters);
-  }, [filters, version]);
+  }, [filters, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { articles, isLoading: false, mutate };
+  return { articles, isLoading: !mounted, mutate };
 }
 
 interface UseKnowledgeArticleReturn {
@@ -51,18 +53,19 @@ interface UseKnowledgeArticleReturn {
  */
 export function useKnowledgeArticle(id: string | null): UseKnowledgeArticleReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const article = useMemo(() => {
     void version;
-    if (typeof window === 'undefined' || !id) return undefined;
+    if (!mounted || !id) return undefined;
     return getArticle(id);
-  }, [id, version]);
+  }, [id, version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { article, isLoading: false, mutate };
+  return { article, isLoading: !mounted, mutate };
 }
 
 type CreateArticleData = Omit<KnowledgeArticle, 'id' | 'createdAt' | 'updatedAt'>;
@@ -76,9 +79,6 @@ interface UseCreateArticleReturn {
  */
 export function useCreateArticle(): UseCreateArticleReturn {
   const create = useCallback((data: CreateArticleData): KnowledgeArticle => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot create article on the server side');
-    }
     return storeAddArticle(data);
   }, []);
 
@@ -96,9 +96,6 @@ interface UseUpdateArticleReturn {
  */
 export function useUpdateArticle(): UseUpdateArticleReturn {
   const update = useCallback((id: string, data: UpdateArticleData): KnowledgeArticle | undefined => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot update article on the server side');
-    }
     return storeUpdateArticle(id, data);
   }, []);
 
@@ -114,9 +111,6 @@ interface UseDeleteArticleReturn {
  */
 export function useDeleteArticle(): UseDeleteArticleReturn {
   const remove = useCallback((id: string): boolean => {
-    if (typeof window === 'undefined') {
-      throw new Error('Cannot delete article on the server side');
-    }
     return storeDeleteArticle(id);
   }, []);
 
@@ -134,16 +128,17 @@ interface UseCategoriesReturn {
  */
 export function useCategories(): UseCategoriesReturn {
   const [version, setVersion] = useState(0);
+  const mounted = useMounted();
 
   const categories = useMemo(() => {
     void version;
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
     return getCategories();
-  }, [version]);
+  }, [version, mounted]);
 
   const mutate = useCallback(() => {
     setVersion((prev) => prev + 1);
   }, []);
 
-  return { categories, isLoading: false, mutate };
+  return { categories, isLoading: !mounted, mutate };
 }

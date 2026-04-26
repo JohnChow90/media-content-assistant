@@ -24,15 +24,15 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 z-40 flex h-full flex-col bg-slate-900 text-slate-300 transition-all duration-300 ease-in-out md:flex",
-        collapsed ? "w-16" : "w-60",
+        "fixed left-0 top-0 z-40 flex h-full flex-col bg-white/80 backdrop-blur-xl border-r border-black/[0.06] text-foreground/60 transition-all duration-300 ease-in-out md:flex",
+        collapsed ? "w-[72px]" : "w-56",
         "max-md:hidden"
       )}
     >
       {/* 品牌区域 */}
-      <div className="flex h-14 items-center border-b border-slate-700/50 px-4">
+      <div className="flex h-14 items-center px-4">
         <div className="flex items-center gap-3 overflow-hidden">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground text-sm font-bold">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background text-sm font-bold">
             {APP_CONFIG.name.charAt(0)}
           </div>
           <div
@@ -41,10 +41,10 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
               collapsed ? "opacity-0 w-0" : "opacity-100"
             )}
           >
-            <h1 className="truncate text-sm font-semibold text-white">
+            <h1 className="truncate text-sm font-semibold text-foreground">
               {APP_CONFIG.name}
             </h1>
-            <p className="truncate text-xs text-slate-400">
+            <p className="truncate text-xs text-muted-foreground">
               {APP_CONFIG.subtitle}
             </p>
           </div>
@@ -58,17 +58,18 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
             const Icon = item.icon;
             const isActive =
               pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              (item.href !== "/dashboard" && pathname.startsWith(item.href + "/")) ||
+              (item.href !== "/dashboard" && pathname.startsWith(item.href) && item.href.split("/").length === pathname.split("/").length);
 
             const navLink = (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-white/10 text-white"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
+                    ? "bg-black/[0.06] text-foreground font-medium"
+                    : "text-foreground/60 hover:bg-black/[0.04] hover:text-foreground"
                 )}
               >
                 <Icon className="size-5 shrink-0" />
@@ -110,13 +111,13 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
       </nav>
 
       {/* 折叠切换按钮 */}
-      <div className="border-t border-slate-700/50 p-2">
+      <div className="border-t border-black/[0.06] p-2">
         <Button
           variant="ghost"
           size={collapsed ? "icon" : "default"}
           onClick={onToggle}
           className={cn(
-            "w-full text-slate-400 hover:bg-white/5 hover:text-white",
+            "w-full text-muted-foreground hover:bg-black/[0.04] hover:text-foreground",
             collapsed ? "justify-center" : "justify-start"
           )}
         >

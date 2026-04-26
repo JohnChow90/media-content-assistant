@@ -15,16 +15,42 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { format } from 'date-fns';
+import { useMounted } from '@/lib/hooks/use-mounted';
 
 export function RecentArticles() {
+  const mounted = useMounted();
+
   const articles = useMemo(() => {
-    if (typeof window === 'undefined') return [];
+    if (!mounted) return [];
     const topics = getTopics();
     return topics
       .filter((t) => t.status === TopicStatus.Published)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, 5);
-  }, []);
+  }, [mounted]);
+
+  if (!mounted) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>最近发布</CardTitle>
+          <CardDescription>已发布的文章列表</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 animate-pulse">
+                <div className="h-4 w-40 bg-muted rounded" />
+                <div className="h-4 w-16 bg-muted rounded" />
+                <div className="h-4 w-24 bg-muted rounded" />
+                <div className="h-4 w-12 bg-muted rounded" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -34,7 +60,7 @@ export function RecentArticles() {
       </CardHeader>
       <CardContent>
         {articles.length === 0 ? (
-          <div className="flex items-center justify-center h-[200px] text-muted-foreground text-sm">
+          <div className="flex items-center justify-center h-[180px] text-muted-foreground text-sm">
             暂无已发布文章
           </div>
         ) : (
@@ -58,6 +84,7 @@ export function RecentArticles() {
                     <TableCell>
                       <Badge
                         variant="secondary"
+                        className="text-[10px] px-1.5 py-0"
                         style={{
                           backgroundColor: platform
                             ? `${platform.color}15`
