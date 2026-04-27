@@ -145,3 +145,16 @@ export const PLATFORMS: Platform[] = [
 export function getPlatformByCode(code: string): Platform | undefined {
   return PLATFORMS.find((p) => p.code === code);
 }
+
+/** 热点数据来源平台 */
+export const HOT_TOPIC_SOURCES = [
+  { code: 'weibo', name: '微博热搜', color: '#E6162D' },
+  { code: 'toutiao', name: '头条热榜', color: '#FF0000' },
+  { code: 'baidu', name: '百度热搜', color: '#2932E1' },
+  { code: 'zhihu', name: '知乎热榜', color: '#0066FF' },
+  { code: 'bilibili', name: 'B站热门', color: '#00A1D6' },
+] as const;
+
+export function getHotTopicSourceByCode(code: string): typeof HOT_TOPIC_SOURCES[number] | undefined {
+  return HOT_TOPIC_SOURCES.find((s) => s.code === code);
+}

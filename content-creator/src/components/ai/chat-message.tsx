@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Copy, Check } from "lucide-react";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -106,7 +107,17 @@ export function ChatMessage({ message }: ChatMessageProps) {
             <p className="whitespace-pre-wrap">{message.content}</p>
           ) : (
             <div className="prose prose-sm max-w-none prose-p:my-1 prose-headings:my-2 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-1 prose-table:text-xs">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  a: ({ href, children }) => {
+                    if (href?.startsWith('/')) {
+                      return <Link href={href} className="text-primary hover:underline">{children}</Link>;
+                    }
+                    return <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{children}</a>;
+                  },
+                }}
+              >
                 {message.content}
               </ReactMarkdown>
             </div>

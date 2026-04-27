@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Shield, BookOpen } from 'lucide-react';
+import { Plus, Shield, BookOpen, RefreshCw } from 'lucide-react';
 import { PlatformTab } from '@/components/platform-rules/platform-tab';
 import { RuleList } from '@/components/platform-rules/rule-list';
 import { ViolationWords } from '@/components/platform-rules/violation-words';
@@ -23,6 +23,7 @@ import {
   addRule,
   updateRule,
   deleteRule,
+  fetchLatestRulesFromAI,
 } from '@/lib/store/platform-rules';
 import { PLATFORMS } from '@/lib/constants/platforms';
 import { seedData } from '@/lib/store/seed';
@@ -36,6 +37,8 @@ export default function PlatformRulesPage() {
   const [version, setVersion] = useState(0);
   const [showRuleDialog, setShowRuleDialog] = useState(false);
   const [editingRule, setEditingRule] = useState<PlatformRule | null>(null);
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   // 表单状态
   const [formTitle, setFormTitle] = useState('');
@@ -85,6 +88,19 @@ export default function PlatformRulesPage() {
     }
   };
 
+  const handleFetchLatest = async () => {
+    setFetching(true);
+    setFetchError(null);
+    try {
+      await fetchLatestRulesFromAI(activePlatform ?? undefined);
+      setVersion((prev) => prev + 1);
+    } catch (err) {
+      setFetchError(err instanceof Error ? err.message : '获取规则失败');
+    } finally {
+      setFetching(false);
+    }
+  };
+
   const handleSaveRule = () => {
     if (!formTitle.trim() || !formContent.trim() || !formPlatform) return;
 
@@ -120,12 +136,29 @@ export default function PlatformRulesPage() {
           </p>
         </div>
         {activeTab === 'rules' && (
-          <Button onClick={handleAddRule}>
-            <Plus className="size-4" />
-            添加规则
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleFetchLatest}
+              disabled={fetching}
+            >
+              <RefreshCw className={`size-3.5 mr-1.5 ${fetching ? 'animate-spin' : ''}`} />
+              {fetching ? '获取中...' : '获取最新规则'}
+            </Button>
+            <Button onClick={handleAddRule}>
+              <Plus className="size-4" />
+              添加规则
+            </Button>
+          </div>
         )}
       </div>
+
+      {fetchError && (
+        <div className="text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+          {fetchError}
+        </div>
+      )}
 
       {/* 平台筛选 */}
       <PlatformTab selected={activePlatform} onChange={setActivePlatform} />

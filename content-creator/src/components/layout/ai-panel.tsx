@@ -2,6 +2,7 @@
 
 import { X, Bot, Loader2, Trash2 } from "lucide-react";
 import { useState, useRef, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -17,6 +18,8 @@ import { ChatMessage } from "@/components/ai/chat-message";
 import { ChatInput } from "@/components/ai/chat-input";
 import { ModelSelector } from "@/components/ai/model-selector";
 import { QuickActions } from "@/components/ai/quick-actions";
+import { getPageContext } from "@/lib/ai/page-context";
+import { getDefaultSystemPrompt } from "@/lib/ai/prompts";
 
 interface AIPanelProps {
   open: boolean;
@@ -32,6 +35,7 @@ function useChatLogic() {
   const [models, setModels] = useState<AIModel[]>(initialSettings.models);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const pathname = usePathname();
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -85,9 +89,17 @@ function useChatLogic() {
       const currentModel = models.find((m) => m.id === activeModelId);
       const providerName = currentModel?.provider || "qwen";
 
-      const chatMessages = [...messages, userMessage]
-        .filter((m) => m.role !== "system" && m.content.trim())
-        .map((m) => ({ role: m.role, content: m.content }));
+      // Build system prompt with page context
+      const pageContext = getPageContext(pathname);
+      const systemPromptContent = `${initialSettings.systemPrompt}\n\n【当前页面】\n用户当前在：${pageContext}`;
+
+      const chatMessages = [
+        { role: "system", content: systemPromptContent },
+        ...messages
+          .filter((m) => m.role !== "system" && m.content.trim())
+          .map((m) => ({ role: m.role, content: m.content })),
+        { role: "user", content: content.trim() },
+      ];
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;

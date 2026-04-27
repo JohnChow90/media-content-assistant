@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import {
-  startOfMonth,
-  addMonths,
-  subMonths,
+  subDays,
+  addDays,
   format,
 } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
@@ -24,9 +23,7 @@ import { seedData } from '@/lib/store/seed';
 import type { Schedule } from '@/lib/types';
 
 export default function CalendarPage() {
-  const [currentMonth, setCurrentMonth] = useState<Date>(() =>
-    startOfMonth(new Date())
-  );
+  const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
@@ -55,16 +52,16 @@ export default function CalendarPage() {
     return () => clearTimeout(timer);
   }, [mutate]);
 
-  const handlePrevMonth = useCallback(() => {
-    setCurrentMonth((prev) => subMonths(prev, 1));
+  const handlePrevWeek = useCallback(() => {
+    setCurrentDate((prev) => subDays(prev, 7));
   }, []);
 
-  const handleNextMonth = useCallback(() => {
-    setCurrentMonth((prev) => addMonths(prev, 1));
+  const handleNextWeek = useCallback(() => {
+    setCurrentDate((prev) => addDays(prev, 7));
   }, []);
 
   const handleToday = useCallback(() => {
-    setCurrentMonth(startOfMonth(new Date()));
+    setCurrentDate(new Date());
   }, []);
 
   const handleCreate = useCallback(
@@ -127,8 +124,6 @@ export default function CalendarPage() {
     setShowCreateDialog(true);
   }, []);
 
-  const monthLabel = format(currentMonth, 'yyyy年M月', { locale: zhCN });
-
   return (
     <div className="flex flex-col gap-6">
       {/* 页面头部 */}
@@ -146,26 +141,25 @@ export default function CalendarPage() {
       {/* 平台筛选 */}
       <PlatformFilter selected={platformFilter} onChange={setPlatformFilter} />
 
-      {/* 月导航 */}
+      {/* 周导航 */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon-sm" onClick={handlePrevMonth} aria-label="上一月">
+          <Button variant="outline" size="icon-sm" onClick={handlePrevWeek} aria-label="上一周">
             <ChevronLeft className="size-4" />
           </Button>
-          <Button variant="outline" size="icon-sm" onClick={handleNextMonth} aria-label="下一月">
+          <Button variant="outline" size="icon-sm" onClick={handleNextWeek} aria-label="下一周">
             <ChevronRight className="size-4" />
           </Button>
           <Button variant="ghost" size="sm" onClick={handleToday}>
             今天
           </Button>
         </div>
-        <span className="text-sm font-medium text-foreground">{monthLabel}</span>
       </div>
 
       {/* 日历 */}
       <ScheduleCalendar
         schedules={schedules}
-        currentMonth={currentMonth}
+        currentDate={currentDate}
         onEdit={handleEditClick}
         onCreate={handleDayCreate}
         onDelete={handleDeleteClick}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -74,6 +74,10 @@ export function ScheduleForm({
   const [formData, setFormData] = useState<ScheduleFormData>(() =>
     getInitialFormData(schedule, defaultDate)
   );
+
+  useEffect(() => {
+    setFormData(getInitialFormData(schedule, defaultDate));
+  }, [schedule, defaultDate]);
 
   const updateField = <K extends keyof ScheduleFormData>(key: K, value: ScheduleFormData[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
