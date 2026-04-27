@@ -26,6 +26,15 @@ function formatHeat(heat: number): string {
   return heat.toLocaleString();
 }
 
+function isValidUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
   const platform = getPlatformByCode(topic.platform);
 
@@ -95,7 +104,7 @@ export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
         <span>{topic.category}</span>
 
         {/* 原文链接 */}
-        {topic.url && (
+        {topic.url && isValidUrl(topic.url) && (
           <>
             <span className="text-black/[0.08]">|</span>
             <a

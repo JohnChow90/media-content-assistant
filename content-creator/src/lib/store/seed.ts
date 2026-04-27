@@ -78,7 +78,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 98500,
       category: '科技',
       platform: 'toutiao',
-      url: 'https://example.com/gpt5',
+      url: '',
       tags: ['AI', 'GPT-5', '人工智能', '内容创作'],
     },
     {
@@ -88,7 +88,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 87200,
       category: '财经',
       platform: 'toutiao',
-      url: 'https://example.com/short-video',
+      url: '',
       tags: ['短视频', '行业报告', '用户增长'],
     },
     {
@@ -98,7 +98,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 92100,
       category: '科技',
       platform: 'wechat',
-      url: 'https://example.com/wechat-shop',
+      url: '',
       tags: ['微信', '视频号', '带货', '变现'],
     },
     {
@@ -108,7 +108,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 65400,
       category: '教育',
       platform: 'baijiahao',
-      url: 'https://example.com/edu-rule',
+      url: '',
       tags: ['教育', '自媒体', '监管', '合规'],
     },
     {
@@ -118,7 +118,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 78900,
       category: '健康',
       platform: 'pengpai',
-      url: 'https://example.com/health-tcm',
+      url: '',
       tags: ['健康', '中医', '养生', '年轻人'],
     },
     {
@@ -128,7 +128,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 85600,
       category: '科技',
       platform: 'toutiao',
-      url: 'https://example.com/qwen-price',
+      url: '',
       tags: ['AI', '大模型', '通义千问', '价格'],
     },
     {
@@ -138,7 +138,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 95800,
       category: '文化',
       platform: 'pengpai',
-      url: 'https://example.com/wukong-tga',
+      url: '',
       tags: ['游戏', '黑神话悟空', '文化输出', 'TGA'],
     },
     {
@@ -148,7 +148,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 72300,
       category: '财经',
       platform: 'baijiahao',
-      url: 'https://example.com/bjh-incentive',
+      url: '',
       tags: ['百家号', '创作者', '激励计划', '补贴'],
     },
     {
@@ -158,7 +158,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 81400,
       category: '财经',
       platform: 'wechat',
-      url: 'https://example.com/koc-report',
+      url: '',
       tags: ['种草', 'KOC', '品牌营销', '小红书'],
     },
     {
@@ -168,7 +168,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 69800,
       category: '科技',
       platform: 'toutiao',
-      url: 'https://example.com/ai-writing',
+      url: '',
       tags: ['AI', '写作工具', '内容创作', '评测'],
     },
     {
@@ -178,7 +178,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 88700,
       category: '文化',
       platform: 'pengpai',
-      url: 'https://example.com/intangible-heritage',
+      url: '',
       tags: ['非遗', '传统文化', '短视频', '文化复兴'],
     },
     {
@@ -188,7 +188,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 74600,
       category: '教育',
       platform: 'baijiahao',
-      url: 'https://example.com/kaoyan-2025',
+      url: '',
       tags: ['考研', '教育', '内容需求', '在线教育'],
     },
     {
@@ -198,7 +198,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 76200,
       category: '财经',
       platform: 'wechat',
-      url: 'https://example.com/livestream-rule',
+      url: '',
       tags: ['直播电商', '监管', '合规', '带货'],
     },
     {
@@ -208,7 +208,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 83500,
       category: '健康',
       platform: 'toutiao',
-      url: 'https://example.com/mental-health',
+      url: '',
       tags: ['心理健康', '焦虑', '压力管理', '自我成长'],
     },
     {
@@ -218,7 +218,7 @@ function createHotTopics(): Omit<HotTopic, 'id' | 'createdAt'>[] {
       heat: 90200,
       category: '娱乐',
       platform: 'pengpai',
-      url: 'https://example.com/short-drama',
+      url: '',
       tags: ['短剧', '娱乐', '内容创业', '市场增长'],
     },
   ];

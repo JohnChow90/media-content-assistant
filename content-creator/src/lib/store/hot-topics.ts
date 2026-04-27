@@ -88,9 +88,9 @@ export async function refreshHotTopicsFromAI(
 - platform: 平台代码（weibo/toutiao/baidu/zhihu/bilibili）
 - heat: 热度数值（整数）
 - category: 分类（科技/财经/文化/教育/健康/娱乐/体育/社会）
-- url: 原文链接（如果没有真实链接可填空字符串）
 - tags: 标签数组（2-3个）
 
+注意：不要包含 url 字段，因为你无法知道真实链接地址。
 请返回至少 15 条热点，覆盖多个平台和分类。只返回 JSON 数组，不要其他内容。`;
 
   try {
