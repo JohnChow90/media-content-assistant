@@ -36,10 +36,14 @@ function setToStorage<T>(key: string, value: T): void {
 // ─── Seed guard ──────────────────────────────────────────────────────────────
 
 const SEEDED_KEY = 'cc_seeded';
+const SEED_VERSION_KEY = 'cc_seed_version';
+const CURRENT_SEED_VERSION = 2;
 
 /** 检查是否已经初始化过种子数据 */
 export function isSeeded(): boolean {
-  return getFromStorage<boolean>(SEEDED_KEY, false);
+  const seeded = getFromStorage<boolean>(SEEDED_KEY, false);
+  const version = getFromStorage<number>(SEED_VERSION_KEY, 0);
+  return seeded && version >= CURRENT_SEED_VERSION;
 }
 
 // ─── Date helpers ────────────────────────────────────────────────────────────
@@ -793,4 +797,5 @@ export function seedData(): void {
 
   // 标记已初始化
   setToStorage(SEEDED_KEY, true);
+  setToStorage(SEED_VERSION_KEY, CURRENT_SEED_VERSION);
 }
