@@ -123,3 +123,110 @@ export function searchViolationWords(query: string): ViolationWord[] {
       w.description.toLowerCase().includes(lowerQuery),
   );
 }
+
+/**
+ * 通过 AI 获取各平台最新运营规则
+ * 调用 AI API 生成 4 大平台（微信、抖音、百度、小红书）的最新规则摘要
+ */
+export async function fetchLatestRulesFromAI(
+  platform?: string,
+): Promise<PlatformRule[]> {
+  const settings = typeof window !== 'undefined'
+    ? JSON.parse(localStorage.getItem('cc_ai_settings') || '{}')
+    : {};
+  const activeModelId = settings.activeModelId || '';
+  const modelList = settings.models || [];
+  const currentModel = modelList.find((m: { id: string }) => m.id === activeModelId) || modelList[0];
+
+  if (!currentModel) {
+    throw new Error('未配置 AI 模型，请先在设置中配置 API Key');
+  }
+
+  const platformFilter = platform
+    ? `请重点获取 ${platform} 平台的规则`
+    : '请覆盖微信公众号、抖音、百家号、企鹅号 4 个平台';
+
+  const prompt = `你是一个平台运营规则专家。请生成当前最新的各平台内容运营规则，要求信息准确、实用。
+
+${platformFilter}。
+
+返回格式为 JSON 数组，每个元素包含：
+- platform: 平台代码（wechat/toutiao/baijiahao/pengpai）
+- title: 规则标题，简洁明了
+- content: 规则详细内容，包括具体要求和注意事项
+- category: 分类（内容规范/审核标准/原创保护/广告规范/运营技巧/违规处罚）
+
+规则内容要精简提炼，去掉冗余信息，突出关键要点和数值要求。
+请返回至少 10 条规则，只返回 JSON 数组，不要其他内容。`;
+
+  try {
+    const response = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: prompt }],
+        model: currentModel.id,
+        provider: currentModel.provider,
+        apiKey: currentModel.apiKey,
+        endpoint: currentModel.endpoint,
+      }),
+    });
+
+    if (!response.ok || !response.body) {
+      throw new Error(`API 请求失败 (${response.status})`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let fullContent = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || !trimmed.startsWith('data:')) continue;
+        const data = trimmed.slice(5).trim();
+        if (data === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(data);
+          if (parsed.content) fullContent += parsed.content;
+        } catch {}
+      }
+    }
+
+    const jsonMatch = fullContent.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) throw new Error('未能从 AI 回复中解析出规则数据');
+
+    const newRules = JSON.parse(jsonMatch[0]) as Array<{
+      platform: string;
+      title: string;
+      content: string;
+      category: string;
+    }>;
+
+    const rules = getFromStorage<PlatformRule[]>(RULES_KEY, []);
+    const now = new Date().toISOString();
+
+    for (const r of newRules) {
+      rules.unshift({
+        id: `rule_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        platform: r.platform,
+        title: r.title,
+        content: r.content,
+        category: r.category || '未分类',
+        updatedAt: now,
+      });
+    }
+
+    setToStorage(RULES_KEY, rules);
+    return rules;
+  } catch (error) {
+    console.error('获取规则失败:', error);
+    throw error;
+  }
+}

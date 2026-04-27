@@ -18,8 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Flame, Sparkles } from "lucide-react";
+import { Flame, Sparkles, RefreshCw } from "lucide-react";
 import type { HotTopic } from "@/lib/types";
+import { refreshHotTopicsFromAI } from "@/lib/store/hot-topics";
 
 /** 根据热点话题生成选题预览 */
 function generateTopicPreview(hotTopic: HotTopic) {
@@ -44,6 +45,8 @@ export default function HotTopicsPage() {
   // 选择状态
   const [selectedTopics, setSelectedTopics] = useState<Set<string>>(new Set());
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
   // 初始化种子数据
   useEffect(() => {
@@ -60,7 +63,7 @@ export default function HotTopicsPage() {
     [search, category, platform]
   );
 
-  const { topics, isLoading } = useHotTopics(filters);
+  const { topics, isLoading, mutate } = useHotTopics(filters);
 
   // 排序
   const sortedTopics = useMemo(() => {
@@ -136,6 +139,20 @@ export default function HotTopicsPage() {
     }
   }, [selectedTopics]);
 
+  // AI 刷新热点
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    setRefreshError(null);
+    try {
+      await refreshHotTopicsFromAI();
+      mutate();
+    } catch (err) {
+      setRefreshError(err instanceof Error ? err.message : "刷新热点失败");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [mutate]);
+
   return (
     <div className="space-y-6">
       {/* 页面标题 */}
@@ -148,6 +165,25 @@ export default function HotTopicsPage() {
           实时追踪各平台热点话题
         </p>
       </div>
+
+      {/* 操作栏 */}
+      <div className="flex items-center justify-between">
+        <div />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRefresh}
+          disabled={refreshing}
+        >
+          <RefreshCw className={`size-3.5 mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
+          {refreshing ? '刷新中...' : '刷新热点'}
+        </Button>
+      </div>
+      {refreshError && (
+        <div className="text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+          {refreshError}
+        </div>
+      )}
 
       {/* 筛选栏 */}
       <TopicFilter

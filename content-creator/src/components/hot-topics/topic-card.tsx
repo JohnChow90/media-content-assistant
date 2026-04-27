@@ -1,6 +1,6 @@
 'use client';
 
-import { Flame, Check } from 'lucide-react';
+import { Flame, Check, ExternalLink } from 'lucide-react';
 import type { HotTopic } from '@/lib/types';
 import { getPlatformByCode } from '@/lib/constants/platforms';
 import { PlatformIcon } from '@/components/shared/platform-icon';
@@ -93,6 +93,23 @@ export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
 
         {/* 分类 */}
         <span>{topic.category}</span>
+
+        {/* 原文链接 */}
+        {topic.url && (
+          <>
+            <span className="text-black/[0.08]">|</span>
+            <a
+              href={topic.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline inline-flex items-center gap-0.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <ExternalLink className="size-3" />
+              原文
+            </a>
+          </>
+        )}
       </div>
     </div>
   );

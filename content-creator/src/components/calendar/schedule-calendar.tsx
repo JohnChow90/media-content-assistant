@@ -2,24 +2,23 @@
 
 import { useMemo } from 'react';
 import {
-  startOfMonth,
-  endOfMonth,
   startOfWeek,
-  endOfWeek,
+  addDays,
   eachDayOfInterval,
   format,
   isToday,
-  isSameMonth,
+  isSameDay,
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { CalendarCell } from './calendar-cell';
 import type { Schedule } from '@/lib/types';
 
 const DAY_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
+const TOTAL_DAYS = 35; // 7 columns x 5 rows
 
 interface ScheduleCalendarProps {
   schedules: Schedule[];
-  currentMonth: Date;
+  currentDate: Date;
   onEdit: (schedule: Schedule) => void;
   onCreate: (date: Date) => void;
   onDelete?: (schedule: Schedule) => void;
@@ -27,30 +26,23 @@ interface ScheduleCalendarProps {
 
 export function ScheduleCalendar({
   schedules,
-  currentMonth,
+  currentDate,
   onEdit,
   onCreate,
   onDelete,
 }: ScheduleCalendarProps) {
-  const { days, schedulesByDate } = useMemo(() => {
-    const monthStart = startOfMonth(currentMonth);
-    const monthEnd = endOfMonth(currentMonth);
-    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
-    const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
-
+  const { days, schedulesByDate, label } = useMemo(() => {
+    // Start from the Monday of the week containing currentDate
+    const calendarStart = startOfWeek(currentDate, { weekStartsOn: 1 });
+    const calendarEnd = addDays(calendarStart, TOTAL_DAYS - 1);
     const allDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
-    // 如果天数不足 35，补齐到 35 天（5行）
-    // 如果超过 35 但不足 42，补齐到 42 天（6行）
-    const targetDays = allDays.length <= 35 ? 35 : 42;
-    while (allDays.length < targetDays) {
-      const lastDay = allDays[allDays.length - 1];
-      const nextDay = new Date(lastDay);
-      nextDay.setDate(nextDay.getDate() + 1);
-      allDays.push(nextDay);
-    }
+    // Build date label for the header
+    const startLabel = format(calendarStart, 'M月d日');
+    const endLabel = format(calendarEnd, 'M月d日');
+    const viewLabel = `${startLabel} - ${endLabel}`;
 
-    // 按日期分组排期
+    // Group schedules by date
     const map = new Map<string, Schedule[]>();
     for (const schedule of schedules) {
       const dateStr = schedule.date;
@@ -62,19 +54,19 @@ export function ScheduleCalendar({
       items.sort((a, b) => a.time.localeCompare(b.time));
     }
 
-    return { days: allDays, schedulesByDate: map };
-  }, [currentMonth, schedules]);
+    return { days: allDays, schedulesByDate: map, label: viewLabel };
+  }, [currentDate, schedules]);
 
   return (
     <div className="rounded-2xl border border-black/[0.06] overflow-hidden">
       {/* 星期头部 */}
-      <div className="grid grid-cols-7 border-b border-black/[0.06]">
+      <div className="grid grid-cols-7 border-b border-black/[0.06] bg-muted/20">
         {DAY_NAMES.map((name, index) => (
           <div
             key={name}
             className={cn(
-              'flex items-center justify-center py-3 text-xs font-medium',
-              (index === 5 || index === 6) ? 'text-muted-foreground/60' : 'text-muted-foreground'
+              'flex items-center justify-center py-2.5 text-xs font-medium tracking-wide',
+              (index === 5 || index === 6) ? 'text-muted-foreground/50' : 'text-muted-foreground'
             )}
           >
             {name}
@@ -87,7 +79,7 @@ export function ScheduleCalendar({
         {days.map((day) => {
           const dateStr = format(day, 'yyyy-MM-dd');
           const daySchedules = schedulesByDate.get(dateStr) ?? [];
-          const isCurrentMonthDay = isSameMonth(day, currentMonth);
+          const isCurrentMonth = true; // All days are in the visible range
 
           return (
             <CalendarCell
@@ -95,7 +87,7 @@ export function ScheduleCalendar({
               date={day}
               schedules={daySchedules}
               isToday={isToday(day)}
-              isCurrentMonth={isCurrentMonthDay}
+              isCurrentMonth={isCurrentMonth}
               onEdit={onEdit}
               onCreate={onCreate}
               onDelete={onDelete}
