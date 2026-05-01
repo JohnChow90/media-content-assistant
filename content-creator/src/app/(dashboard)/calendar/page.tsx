@@ -6,7 +6,6 @@ import {
   addDays,
   format,
 } from 'date-fns';
-import { zhCN } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScheduleCalendar } from '@/components/calendar/schedule-calendar';

@@ -19,7 +19,6 @@ import { ChatInput } from "@/components/ai/chat-input";
 import { ModelSelector } from "@/components/ai/model-selector";
 import { QuickActions } from "@/components/ai/quick-actions";
 import { getPageContext } from "@/lib/ai/page-context";
-import { getDefaultSystemPrompt } from "@/lib/ai/prompts";
 
 interface AIPanelProps {
   open: boolean;
@@ -195,7 +194,7 @@ function useChatLogic() {
         abortControllerRef.current = null;
       }
     },
-    [isStreaming, messages, activeModelId, models]
+    [isStreaming, messages, activeModelId, models, initialSettings.systemPrompt, pathname]
   );
 
   const handleClearMessages = useCallback(() => {
