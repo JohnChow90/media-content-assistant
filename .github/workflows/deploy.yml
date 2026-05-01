@@ -49,7 +49,7 @@ jobs:
             git fetch origin
             git reset --hard origin/master
             cd content-creator
-            npm ci
+            npm ci --prefer-offline --no-audit --no-fund
             npm run build
             pm2 restart content-creator
             echo "Deploy completed!"
