@@ -6,6 +6,7 @@ import {
   BookOpen,
   ClipboardList,
   Settings,
+  FileText,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -31,6 +32,11 @@ export const NAV_ITEMS: NavItem[] = [
     label: '选题规划',
     href: '/topics',
     icon: Lightbulb,
+  },
+  {
+    label: '微信草稿箱',
+    href: '/wechat-drafts',
+    icon: FileText,
   },
   {
     label: '排期日历',
