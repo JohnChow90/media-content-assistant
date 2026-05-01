@@ -45,8 +45,9 @@ jobs:
           command_timeout: 15m
           script: |
             cd ${{ secrets.PROJECT_PATH }}
+            git config --global url."https://${{ secrets.GH_TOKEN }}@github.com/".insteadOf "https://github.com/"
             git fetch origin
-            git reset --hard origin/main
+            git reset --hard origin/master
             cd content-creator
             npm ci
             npm run build
