@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:  # 允许在 GitHub 页面手动触发部署
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -31,10 +31,10 @@ jobs:
       - name: Run lint check
         run: cd content-creator && npm run lint
 
-      - name: Build project (verify)
+      - name: Build project
         run: cd content-creator && npm run build
 
-      - name: Deploy to server via SSH
+      - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -44,40 +44,12 @@ jobs:
           script_stop: true
           command_timeout: 15m
           script: |
-            # 检查部署脚本是否存在，如果不存在就创建
-            if [ ! -f "${{ secrets.PROJECT_PATH }}/server-deploy.sh" ]; then
-              echo "📝 Creating deployment script on server..."
-              cat > "${{ secrets.PROJECT_PATH }}/server-deploy.sh" << 'EOF'
-#!/bin/bash
-set -e
-PROJECT_DIR="${{ secrets.PROJECT_PATH }}"
-APP_DIR="$PROJECT_DIR/content-creator"
-APP_NAME="content-creator"
-echo "🚀 Starting deployment at $(date)"
-cd $PROJECT_DIR
-echo "🔄 Pulling latest code..."
-git fetch origin main
-git reset --hard origin/main
-cd $APP_DIR
-echo "📦 Installing dependencies..."
-npm ci
-echo "🔨 Building..."
-npm run build
-echo "🔄 Restarting app..."
-if pm2 list | grep -q "$APP_NAME"; then
-  pm2 restart $APP_NAME
-else
-  pm2 start ecosystem.config.cjs
-  pm2 save
-fi
-echo "✅ Deployment done!"
-pm2 status $APP_NAME
-EOF
-              chmod +x "${{ secrets.PROJECT_PATH }}/server-deploy.sh"
-            fi
-            
-            # 运行部署脚本
-            echo "🚀 Executing deployment script..."
-            cd "${{ secrets.PROJECT_PATH }}"
-            chmod +x server-deploy.sh || true
-            ./server-deploy.sh
+            cd ${{ secrets.PROJECT_PATH }}
+            git fetch origin
+            git reset --hard origin/main
+            cd content-creator
+            npm ci
+            npm run build
+            pm2 restart content-creator
+            echo "Deploy completed!"
+            pm2 status content-creator
