@@ -97,8 +97,8 @@ export function QuickActions({ onAction, disabled = false }: QuickActionsProps) 
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
       <Sparkles className="size-3.5 text-muted-foreground shrink-0" />
-      {actions.map((action) => (
-        <TooltipProvider key={action.label} delay={300}>
+      {actions.map((action, index) => (
+        <TooltipProvider key={`${action.label}-${index}`} delay={300}>
           <Tooltip>
             <TooltipTrigger
               render={<div className="inline-flex" />}
