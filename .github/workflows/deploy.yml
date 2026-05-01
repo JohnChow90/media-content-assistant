@@ -34,6 +34,19 @@ jobs:
       - name: Build project
         run: cd content-creator && npm run build
 
+      - name: Prepare deployment package
+        run: |
+          cd content-creator
+          rm -rf .next/cache
+          tar czf ../deploy.tar.gz \
+            package.json package-lock.json \
+            .next \
+            public \
+            src \
+            next.config.mjs \
+            tsconfig.json \
+            .env.local 2>/dev/null || true
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -45,12 +58,36 @@ jobs:
           command_timeout: 15m
           script: |
             cd ${{ secrets.PROJECT_PATH }}
-            git remote set-url origin https://${{ secrets.GH_TOKEN }}@github.com/JohnChow90/media-content-assistant.git
-            git fetch origin
-            git reset --hard origin/master
+            mkdir -p content-creator
             cd content-creator
-            npm ci --prefer-offline --no-audit --no-fund
-            npm run build
+            rm -rf .next public src package.json package-lock.json next.config.mjs tsconfig.json .env.local
+            cd ..
+            rm -f deploy.tar.gz
+
+      - name: Upload package to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          source: "content-creator/deploy.tar.gz"
+          target: ${{ secrets.PROJECT_PATH }}
+
+      - name: Extract and restart on server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          script_stop: true
+          command_timeout: 15m
+          script: |
+            cd ${{ secrets.PROJECT_PATH }}/content-creator
+            tar xzf ../deploy.tar.gz
+            rm -f ../deploy.tar.gz
+            npm ci --production --prefer-offline --no-audit --no-fund
             pm2 restart content-creator
             echo "Deploy completed!"
             pm2 status content-creator
