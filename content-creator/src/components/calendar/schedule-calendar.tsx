@@ -7,7 +7,6 @@ import {
   eachDayOfInterval,
   format,
   isToday,
-  isSameDay,
 } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { CalendarCell } from './calendar-cell';
@@ -31,16 +30,11 @@ export function ScheduleCalendar({
   onCreate,
   onDelete,
 }: ScheduleCalendarProps) {
-  const { days, schedulesByDate, label } = useMemo(() => {
+  const { days, schedulesByDate } = useMemo(() => {
     // Start from the Monday of the week containing currentDate
     const calendarStart = startOfWeek(currentDate, { weekStartsOn: 1 });
     const calendarEnd = addDays(calendarStart, TOTAL_DAYS - 1);
     const allDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
-
-    // Build date label for the header
-    const startLabel = format(calendarStart, 'M月d日');
-    const endLabel = format(calendarEnd, 'M月d日');
-    const viewLabel = `${startLabel} - ${endLabel}`;
 
     // Group schedules by date
     const map = new Map<string, Schedule[]>();
@@ -54,7 +48,7 @@ export function ScheduleCalendar({
       items.sort((a, b) => a.time.localeCompare(b.time));
     }
 
-    return { days: allDays, schedulesByDate: map, label: viewLabel };
+    return { days: allDays, schedulesByDate: map };
   }, [currentDate, schedules]);
 
   return (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -85,10 +85,6 @@ function getInitialFormData(topic?: Topic | null): TopicFormData {
 export function TopicForm({ open, onOpenChange, topic, onSubmit }: TopicFormProps) {
   const isEditing = !!topic;
   const [formData, setFormData] = useState<TopicFormData>(() => getInitialFormData(topic));
-
-  useEffect(() => {
-    setFormData(getInitialFormData(topic));
-  }, [topic]);
 
   const updateField = <K extends keyof TopicFormData>(key: K, value: TopicFormData[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
