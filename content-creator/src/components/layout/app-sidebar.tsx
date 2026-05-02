@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, MessageSquare, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { APP_CONFIG } from "@/lib/config";
 import { NAV_ITEMS } from "@/lib/constants/navigation";
@@ -22,11 +23,13 @@ const NAV_GROUPS = [
   { label: "概览", items: NAV_ITEMS.slice(0, 1) },
   { label: "内容", items: NAV_ITEMS.slice(1, 4) },
   { label: "运营", items: NAV_ITEMS.slice(4, 7) },
-  { label: "系统", items: NAV_ITEMS.slice(7) },
+  { label: "AI", items: NAV_ITEMS.slice(7, 8) },
+  { label: "系统", items: NAV_ITEMS.slice(8) },
 ];
 
 export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   const pathname = usePathname();
+  const [isChatExpanded, setIsChatExpanded] = useState(false);
 
   return (
     <aside
@@ -69,6 +72,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
               <ul className="flex flex-col gap-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  const isChatItem = item.href === '/chat';
                   const isActive =
                     pathname === item.href ||
                     (item.href !== "/dashboard" &&
@@ -77,6 +81,78 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
                       pathname.startsWith(item.href) &&
                       item.href.split("/").length ===
                         pathname.split("/").length);
+
+                  if (isChatItem && !collapsed) {
+                    return (
+                      <li key={item.href}>
+                        <div>
+                          <Link
+                            href="/chat"
+                            className={cn(
+                              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
+                              isActive || isChatExpanded
+                                ? "bg-primary/10 text-primary shadow-sm"
+                                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                            )}
+                            onClick={() => setIsChatExpanded(true)}
+                          >
+                            <Icon
+                              className={cn(
+                                "size-[18px] shrink-0 transition-colors",
+                                isActive || isChatExpanded ? "text-primary" : "text-muted-foreground"
+                              )}
+                            />
+                            <span className="truncate flex-1 text-left">
+                              {item.label}
+                            </span>
+                            <button
+                              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsChatExpanded(!isChatExpanded); }}
+                              className="shrink-0 p-0.5 rounded hover:bg-primary/8 transition-colors"
+                            >
+                              {isChatExpanded ? (
+                                <ChevronUp className="size-4 text-muted-foreground" />
+                              ) : (
+                                <ChevronDown className="size-4 text-muted-foreground" />
+                              )}
+                            </button>
+                          </Link>
+                          <div
+                            className={cn(
+                              "overflow-hidden transition-all duration-200 space-y-0.5",
+                              isChatExpanded ? "max-h-28 opacity-100" : "max-h-0 opacity-0"
+                            )}
+                          >
+                            <Link
+                              href="/chat"
+                              className={cn(
+                                "flex items-center gap-3 rounded-lg pl-8 pr-3 py-2 text-sm transition-all duration-200 relative",
+                                pathname === '/chat' && !pathname.startsWith('/chat/history')
+                                  ? "bg-primary/10 text-primary shadow-sm"
+                                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                              )}
+                            >
+                              <span className="absolute left-6 w-1 h-4 bg-primary/30 rounded-full" />
+                              <MessageCircle className="size-[16px] shrink-0" />
+                              <span>聊天</span>
+                            </Link>
+                            <Link
+                              href="/chat/history"
+                              className={cn(
+                                "flex items-center gap-3 rounded-lg pl-8 pr-3 py-2 text-sm transition-all duration-200 relative",
+                                pathname === '/chat/history' || pathname.startsWith('/chat/history')
+                                  ? "bg-primary/10 text-primary shadow-sm"
+                                  : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                              )}
+                            >
+                              <span className="absolute left-6 w-1 h-4 bg-primary/30 rounded-full" />
+                              <MessageSquare className="size-[16px] shrink-0" />
+                              <span>对话记录</span>
+                            </Link>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  }
 
                   const navLink = (
                     <Link

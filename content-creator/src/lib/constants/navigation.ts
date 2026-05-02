@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Settings,
   FileText,
+  Bot,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -52,6 +53,11 @@ export const NAV_ITEMS: NavItem[] = [
     label: '平台规则',
     href: '/platform-rules',
     icon: ClipboardList,
+  },
+  {
+    label: '智能助手',
+    href: '/chat',
+    icon: Bot,
   },
   {
     label: '系统设置',
