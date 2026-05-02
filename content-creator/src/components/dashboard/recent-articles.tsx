@@ -31,7 +31,7 @@ export function RecentArticles() {
 
   if (!mounted) {
     return (
-      <Card>
+      <Card className="shadow-card">
         <CardHeader>
           <CardTitle>最近发布</CardTitle>
           <CardDescription>已发布的文章列表</CardDescription>
@@ -40,10 +40,10 @@ export function RecentArticles() {
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4 animate-pulse">
-                <div className="h-4 w-40 bg-muted rounded" />
-                <div className="h-4 w-16 bg-muted rounded" />
-                <div className="h-4 w-24 bg-muted rounded" />
-                <div className="h-4 w-12 bg-muted rounded" />
+                <div className="h-4 w-40 bg-muted/50 rounded" />
+                <div className="h-4 w-16 bg-muted/50 rounded" />
+                <div className="h-4 w-24 bg-muted/50 rounded" />
+                <div className="h-4 w-12 bg-muted/50 rounded" />
               </div>
             ))}
           </div>
@@ -53,7 +53,7 @@ export function RecentArticles() {
   }
 
   return (
-    <Card>
+    <Card className="shadow-card">
       <CardHeader>
         <CardTitle>最近发布</CardTitle>
         <CardDescription>已发布的文章列表</CardDescription>
@@ -84,25 +84,25 @@ export function RecentArticles() {
                     <TableCell>
                       <Badge
                         variant="secondary"
-                        className="text-[10px] px-1.5 py-0"
+                        className="text-[10px] px-1.5 py-0 font-medium"
                         style={{
                           backgroundColor: platform
-                            ? `${platform.color}15`
+                            ? `${platform.color}12`
                             : undefined,
                           color: platform?.color,
                           borderColor: platform
-                            ? `${platform.color}30`
+                            ? `${platform.color}25`
                             : undefined,
                         }}
                       >
                         {platform?.name || article.platform}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="text-muted-foreground tabular-nums">
                       {format(new Date(article.updatedAt), 'yyyy-MM-dd HH:mm')}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="default" className="bg-green-100 text-green-700 border-green-200">
+                      <Badge className="bg-success/10 text-success border-success/20 text-[10px] px-1.5 py-0 font-medium">
                         {TOPIC_STATUS_LABELS[article.status]}
                       </Badge>
                     </TableCell>

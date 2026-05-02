@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { KnowledgeArticle } from '@/lib/types';
 import {
   getArticles,
@@ -29,15 +29,24 @@ export function useKnowledgeArticles(filters?: KnowledgeFilters): UseKnowledgeAr
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'knowledge') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const articles = useMemo(() => {
     void version;
     if (!mounted) return [];
     return getArticles(filters);
   }, [filters, version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { articles, isLoading: !mounted, mutate };
 }
@@ -55,15 +64,24 @@ export function useKnowledgeArticle(id: string | null): UseKnowledgeArticleRetur
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'knowledge') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const article = useMemo(() => {
     void version;
     if (!mounted || !id) return undefined;
     return getArticle(id);
   }, [id, version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { article, isLoading: !mounted, mutate };
 }
@@ -130,15 +148,24 @@ export function useCategories(): UseCategoriesReturn {
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'knowledge') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const categories = useMemo(() => {
     void version;
     if (!mounted) return [];
     return getCategories();
   }, [version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { categories, isLoading: !mounted, mutate };
 }

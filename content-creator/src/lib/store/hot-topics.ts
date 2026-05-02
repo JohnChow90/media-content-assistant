@@ -1,4 +1,5 @@
 import type { HotTopic } from '@/lib/types';
+import { emitStoreChange } from './store-events';
 
 const STORAGE_KEY = 'cc_hot_topics';
 
@@ -43,6 +44,7 @@ export function addHotTopic(topic: Omit<HotTopic, 'id' | 'createdAt'>): HotTopic
   };
   topics.unshift(newTopic);
   setToStorage(STORAGE_KEY, topics);
+  emitStoreChange('hot-topics');
   return newTopic;
 }
 
@@ -51,12 +53,14 @@ export function removeHotTopic(id: string): HotTopic[] {
   const topics = getHotTopics();
   const filtered = topics.filter((t) => t.id !== id);
   setToStorage(STORAGE_KEY, filtered);
+  emitStoreChange('hot-topics');
   return filtered;
 }
 
 /** 清空所有热点话题 */
 export function clearHotTopics(): HotTopic[] {
   setToStorage(STORAGE_KEY, []);
+  emitStoreChange('hot-topics');
   return [];
 }
 
@@ -99,7 +103,7 @@ export async function refreshHotTopicsFromAI(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         messages: [{ role: 'user', content: prompt }],
-        model: currentModel.id,
+        model: currentModel.modelCode || currentModel.id,
         provider: currentModel.provider,
         apiKey: currentModel.apiKey,
         endpoint: currentModel.endpoint,
@@ -164,6 +168,7 @@ export async function refreshHotTopicsFromAI(
 
     // Replace existing data
     setToStorage(STORAGE_KEY, hotTopics);
+    emitStoreChange('hot-topics');
     return hotTopics;
   } catch (error) {
     console.error('刷新热点失败:', error);

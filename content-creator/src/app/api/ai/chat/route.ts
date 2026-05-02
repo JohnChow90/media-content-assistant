@@ -3,6 +3,10 @@
  *
  * 接收前端聊天请求，调用对应的 AI 提供者，返回流式响应。
  * 支持所有 OpenAI 兼容接口的大模型。
+ *
+ * 支持两种模式：
+ * 1. 流式对话模式（默认）：纯文本流式响应
+ * 2. 工具调用模式：先获取工具调用，再由前端执行工具后重新请求
  */
 
 import { NextRequest } from 'next/server';
@@ -11,13 +15,40 @@ import {
   getOrCreateOpenAICompatibleProvider,
 } from '@/lib/ai/providers';
 import { getDefaultSystemPrompt } from '@/lib/ai/prompts';
+import { getToolDefinitions } from '@/lib/ai/tools';
 import { OpenAIProvider } from '@/lib/ai/openai';
+import type {
+  ChatMessage,
+  ExtendedChatMessage,
+  ToolCall,
+  ToolDefinition,
+  ToolResultMessage,
+} from '@/lib/ai/base-provider';
 
 export const runtime = 'edge';
 
+interface ChatRequestBody {
+  messages: { role: string; content: string }[];
+  model?: string;
+  provider?: string;
+  apiKey?: string;
+  endpoint?: string;
+  systemPrompt?: string;
+  /** 启用工具调用模式（非流式） */
+  toolsEnabled?: boolean;
+  /** 工具执行结果（上一轮工具执行后传回） */
+  toolResults?: {
+    tool_call_id: string;
+    name: string;
+    result: string;
+  }[];
+  /** 页面上下文数据（结构化） */
+  pageContext?: string;
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body: ChatRequestBody = await request.json();
     const {
       messages,
       model,
@@ -25,14 +56,10 @@ export async function POST(request: NextRequest) {
       apiKey,
       endpoint,
       systemPrompt,
-    } = body as {
-      messages: { role: string; content: string }[];
-      model?: string;
-      provider?: string;
-      apiKey?: string;
-      endpoint?: string;
-      systemPrompt?: string;
-    };
+      toolsEnabled = false,
+      toolResults,
+      pageContext,
+    } = body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return new Response(
@@ -41,11 +68,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 构建完整的消息列表（包含系统提示词）
-    const fullMessages = [
+    // 构建系统提示词
+    let finalSystemPrompt = systemPrompt || getDefaultSystemPrompt();
+    if (pageContext) {
+      finalSystemPrompt += `\n\n## 当前页面上下文\n${pageContext}`;
+    }
+
+    // 构建完整的消息列表
+    const fullMessages: ExtendedChatMessage[] = [
       {
         role: 'system' as const,
-        content: systemPrompt || getDefaultSystemPrompt(),
+        content: finalSystemPrompt,
       },
       ...messages.map((m) => ({
         role: m.role as 'user' | 'assistant' | 'system',
@@ -53,12 +86,24 @@ export async function POST(request: NextRequest) {
       })),
     ];
 
-    // 获取或创建提供者（支持自定义 provider 名称）
+    // 如果有工具执行结果，添加到消息列表
+    if (toolResults && toolResults.length > 0) {
+      for (const result of toolResults) {
+        const toolMsg: ToolResultMessage = {
+          role: 'tool',
+          tool_call_id: result.tool_call_id,
+          name: result.name,
+          content: result.result,
+        };
+        fullMessages.push(toolMsg);
+      }
+    }
+
+    // 获取或创建提供者
     let provider = providerName
       ? getProvider(providerName)
       : undefined;
 
-    // 如果提供者不存在，尝试创建一个 OpenAI 兼容的
     if (!provider && providerName && endpoint) {
       provider = getOrCreateOpenAICompatibleProvider(providerName, endpoint);
     }
@@ -67,7 +112,7 @@ export async function POST(request: NextRequest) {
       return createMockStreamResponse(messages);
     }
 
-    // 动态更新提供者配置（apiKey / endpoint）
+    // 动态更新提供者配置
     if (provider instanceof OpenAIProvider) {
       provider.updateConfig({
         apiKey: apiKey || undefined,
@@ -77,37 +122,44 @@ export async function POST(request: NextRequest) {
 
     const modelId = model || 'deepseek-chat';
 
-    // 创建流式响应
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      async start(controller) {
-        try {
-          for await (const chunk of provider.sendMessage(
-            fullMessages,
-            modelId,
-          )) {
-            const data = `data: ${JSON.stringify({ content: chunk })}\n\n`;
-            controller.enqueue(encoder.encode(data));
-          }
-          controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-          controller.close();
-        } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : '未知错误';
-          const errorData = `data: ${JSON.stringify({ error: errorMessage })}\n\n`;
-          controller.enqueue(encoder.encode(errorData));
-          controller.close();
-        }
-      },
-    });
+    // ── 工具调用模式（非流式） ──
+    if (toolsEnabled && provider instanceof OpenAIProvider) {
+      const toolDefs = getToolDefinitions() as unknown as ToolDefinition[];
+      const completion = await provider.sendMessageWithTools({
+        messages: fullMessages,
+        model: modelId,
+        tools: toolDefs,
+      });
 
-    return new Response(stream, {
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-      },
-    });
+      if (completion.tool_calls && completion.tool_calls.length > 0) {
+        // 返回工具调用信息，由前端执行
+        return new Response(
+          JSON.stringify({
+            type: 'tool_calls',
+            tool_calls: completion.tool_calls,
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
+      }
+
+      // 没有工具调用，直接返回内容
+      return new Response(
+        JSON.stringify({
+          type: 'content',
+          content: completion.content || '',
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    }
+
+    // ── 流式对话模式（默认） ──
+    return createStreamResponse(provider, fullMessages as ChatMessage[], modelId);
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : '服务器内部错误';
@@ -116,6 +168,47 @@ export async function POST(request: NextRequest) {
       { status: 500, headers: { 'Content-Type': 'application/json' } },
     );
   }
+}
+
+/**
+ * 创建流式响应
+ */
+function createStreamResponse(
+  provider: ReturnType<typeof getProvider>,
+  messages: ChatMessage[],
+  modelId: string,
+): Response {
+  if (!provider) {
+    return createMockStreamResponse([]);
+  }
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        for await (const chunk of provider.sendMessage(messages, modelId)) {
+          const data = `data: ${JSON.stringify({ content: chunk })}\n\n`;
+          controller.enqueue(encoder.encode(data));
+        }
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+        controller.close();
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : '未知错误';
+        const errorData = `data: ${JSON.stringify({ error: errorMessage })}\n\n`;
+        controller.enqueue(encoder.encode(errorData));
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+    },
+  });
 }
 
 /**

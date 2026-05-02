@@ -9,11 +9,11 @@ import { getPlatformByCode } from '@/lib/constants/platforms';
 import type { Topic } from '@/lib/types';
 
 const COLUMN_COLORS: Record<string, string> = {
-  idea: 'bg-slate-400',
-  draft: 'bg-blue-400',
-  in_progress: 'bg-yellow-400',
-  review: 'bg-orange-400',
-  published: 'bg-green-500',
+  idea: 'bg-muted-foreground',
+  draft: 'bg-info',
+  in_progress: 'bg-warning',
+  review: 'bg-chart-3',
+  published: 'bg-success',
 };
 
 const STATUS_ORDER: TopicStatus[] = [
@@ -40,22 +40,19 @@ export function TopicKanban({ topics, onEdit, onDelete }: TopicKanbanProps) {
 
         return (
           <div key={status} className="flex min-w-[280px] max-w-[320px] flex-1 flex-col">
-            {/* 列头 */}
             <div className="mb-3 flex items-center gap-2">
-              <div className={`h-2.5 w-2.5 rounded-full ${colorClass}`} />
+              <div className={`h-2 w-2 rounded-full ${colorClass}`} />
               <h3 className="text-sm font-semibold text-foreground">{label}</h3>
-              <Badge variant="secondary" className="ml-auto text-xs">
+              <Badge variant="secondary" className="ml-auto text-xs tabular-nums">
                 {columnTopics.length}
               </Badge>
             </div>
 
-            {/* 列头色条 */}
-            <div className={`h-1 rounded-full ${colorClass} opacity-60 mb-3`} />
+            <div className={`h-0.5 rounded-full ${colorClass} opacity-40 mb-3`} />
 
-            {/* 卡片列表 */}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {columnTopics.length === 0 && (
-                <div className="flex items-center justify-center rounded-lg border border-dashed border-border py-8 text-xs text-muted-foreground">
+                <div className="flex items-center justify-center rounded-xl border border-dashed border-border/60 py-8 text-xs text-muted-foreground">
                   暂无选题
                 </div>
               )}
@@ -85,12 +82,11 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
   const platform = getPlatformByCode(topic.platform);
 
   return (
-    <Card size="sm" className="group/card cursor-default transition-shadow hover:shadow-md">
+    <Card size="sm" className="group/card cursor-default transition-all duration-200 hover:shadow-card-hover shadow-card border-border/60">
       <CardContent className="p-3">
-        {/* 顶部：拖拽手柄 + 操作按钮 */}
         <div className="mb-2 flex items-center justify-between">
-          <GripVertical className="size-4 text-muted-foreground/40 cursor-grab" />
-          <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover/card:opacity-100">
+          <GripVertical className="size-4 text-muted-foreground/30 cursor-grab" />
+          <div className="flex items-center gap-1 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100">
             <Button variant="ghost" size="icon-xs" onClick={onEdit} aria-label="编辑选题">
               <Edit className="size-3" />
             </Button>
@@ -100,22 +96,18 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
           </div>
         </div>
 
-        {/* 标题 */}
         <h4 className="mb-1.5 text-sm font-medium leading-snug line-clamp-2">
           {topic.title}
         </h4>
 
-        {/* 描述 */}
         {topic.description && (
           <p className="mb-3 text-xs text-muted-foreground line-clamp-2">
             {topic.description}
           </p>
         )}
 
-        {/* 底部信息 */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            {/* 平台 */}
             {platform && (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <span
@@ -127,7 +119,6 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
             )}
           </div>
 
-          {/* 优先级 */}
           <span className="flex items-center gap-1 text-xs">
             <span
               className="inline-block size-2 rounded-full"
@@ -137,16 +128,15 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
           </span>
         </div>
 
-        {/* 标签 */}
         {topic.tags.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {topic.tags.slice(0, 3).map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0">
+              <Badge key={tag} variant="secondary" className="text-[10px] px-1.5 py-0 font-medium">
                 {tag}
               </Badge>
             ))}
             {topic.tags.length > 3 && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-medium">
                 +{topic.tags.length - 3}
               </Badge>
             )}

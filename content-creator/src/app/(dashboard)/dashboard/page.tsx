@@ -9,9 +9,7 @@ import { RecentArticles } from '@/components/dashboard/recent-articles';
 import { HotTopicPreview } from '@/components/dashboard/hot-topic-preview';
 
 export default function DashboardPage() {
-  // 用 key 控制：seedData 完成后递增，强制子组件重新挂载读取最新数据
   const [dataKey] = useState(() => {
-    // 初始化时同步 seed，避免在 effect 中调用 setState
     if (typeof window !== 'undefined') {
       seedData();
     }
@@ -19,17 +17,14 @@ export default function DashboardPage() {
   });
 
   return (
-    <div className="space-y-6">
-      {/* 页面标题 */}
+    <div className="space-y-8 animate-in-fade">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">仪表盘</h1>
-        <p className="text-muted-foreground">多平台内容运营数据总览</p>
+        <p className="mt-1 text-sm text-muted-foreground">多平台内容运营数据总览</p>
       </div>
 
-      {/* 统计卡片 - 4列 */}
       <StatsCards key={`stats-${dataKey}`} />
 
-      {/* 阅读趋势 (2/3) + 热门话题 (1/3) */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <TrendChart key={`trend-${dataKey}`} />
@@ -39,7 +34,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 平台对比 (1/2) + 最近发布 (1/2) */}
       <div className="grid gap-6 lg:grid-cols-2">
         <PlatformComparison key={`comparison-${dataKey}`} />
         <RecentArticles key={`articles-${dataKey}`} />

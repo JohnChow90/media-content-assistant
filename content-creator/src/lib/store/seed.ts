@@ -8,12 +8,12 @@ import type {
   ViolationWord,
 } from '@/lib/types';
 
-import { addHotTopic } from './hot-topics';
-import { createTopic } from './topics';
-import { createSchedule } from './schedules';
-import { addAnalyticsData } from './analytics';
-import { addArticle } from './knowledge';
-import { addRule, addViolationWord } from './platform-rules';
+import { addHotTopic, clearHotTopics } from './hot-topics';
+import { createTopic, clearTopics } from './topics';
+import { createSchedule, clearSchedules } from './schedules';
+import { addAnalyticsData, clearAnalyticsData } from './analytics';
+import { addArticle, clearArticles } from './knowledge';
+import { addRule, addViolationWord, clearRules, clearViolationWords } from './platform-rules';
 
 // ─── localStorage helpers ────────────────────────────────────────────────────
 
@@ -36,7 +36,7 @@ function setToStorage<T>(key: string, value: T): void {
 
 const SEEDED_KEY = 'cc_seeded';
 const SEED_VERSION_KEY = 'cc_seed_version';
-const CURRENT_SEED_VERSION = 3;
+const CURRENT_SEED_VERSION = 4; // Bumped to clear old mock data from localStorage
 
 /** 检查是否已经初始化过种子数据 */
 export function isSeeded(): boolean {
@@ -79,8 +79,21 @@ function createViolationWords(): Omit<ViolationWord, 'id'>[] {
 
 // ─── Main seed function ──────────────────────────────────────────────────────
 
-/** 初始化种子数据（仅在首次运行时执行） */
+/** 初始化种子数据（仅在首次运行或版本升级时执行） */
 export function seedData(): void {
+  const version = getFromStorage<number>(SEED_VERSION_KEY, 0);
+
+  // 版本升级时：先清除旧数据，再初始化空数据
+  if (version < CURRENT_SEED_VERSION) {
+    clearHotTopics();
+    clearTopics();
+    clearSchedules();
+    clearAnalyticsData();
+    clearArticles();
+    clearRules();
+    clearViolationWords();
+  }
+
   if (isSeeded()) return;
 
   // 1. 热点话题

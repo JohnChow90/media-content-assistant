@@ -24,12 +24,10 @@ export default function TopicsPage() {
   const { update } = useUpdateTopic();
   const { remove } = useDeleteTopic();
 
-  // 初始化种子数据
   useEffect(() => {
     seedData();
   }, []);
 
-  // 种子数据写入后刷新列表
   useEffect(() => {
     const timer = setTimeout(() => {
       mutate();
@@ -92,12 +90,11 @@ export default function TopicsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* 页面头部 */}
+    <div className="flex flex-col gap-6 animate-in-fade">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">选题规划</h1>
-          <p className="text-sm text-muted-foreground">管理和追踪内容选题</p>
+          <p className="mt-1 text-sm text-muted-foreground">管理和追踪内容选题</p>
         </div>
         <Button onClick={() => setShowCreateDialog(true)}>
           <Plus className="size-4" />
@@ -105,7 +102,6 @@ export default function TopicsPage() {
         </Button>
       </div>
 
-      {/* 视图切换 + 内容 */}
       <Tabs value={view} onValueChange={(v) => setView(v as ViewMode)}>
         <TabsList>
           <TabsTrigger value="kanban">
@@ -135,14 +131,12 @@ export default function TopicsPage() {
         </TabsContent>
       </Tabs>
 
-      {/* 新建选题对话框 */}
       <TopicForm
         open={showCreateDialog}
         onOpenChange={setShowCreateDialog}
         onSubmit={handleCreate}
       />
 
-      {/* 编辑选题对话框 */}
       <TopicForm
         open={showEditDialog}
         onOpenChange={(open) => {

@@ -6,8 +6,53 @@
  */
 
 export interface ChatMessage {
-  role: 'user' | 'assistant' | 'system';
+  role: 'user' | 'assistant' | 'system' | 'tool';
   content: string;
+  tool_call_id?: string;
+  name?: string;
+}
+
+export interface ToolCall {
+  id: string;
+  type: 'function';
+  function: {
+    name: string;
+    arguments: string;
+  };
+}
+
+export interface ToolDefinition {
+  type: 'function';
+  function: {
+    name: string;
+    description: string;
+    parameters: {
+      type: 'object';
+      properties: Record<string, unknown>;
+      required?: string[];
+    };
+  };
+}
+
+export interface ToolResultMessage {
+  role: 'tool';
+  content: string;
+  tool_call_id: string;
+  name: string;
+}
+
+export type ExtendedChatMessage = ChatMessage | ToolResultMessage;
+
+export interface SendMessageOptions {
+  messages: ExtendedChatMessage[];
+  model: string;
+  tools?: ToolDefinition[];
+  stream?: boolean;
+}
+
+export interface ChatCompletion {
+  content: string | null;
+  tool_calls?: ToolCall[];
 }
 
 export abstract class BaseAIProvider {
@@ -25,4 +70,14 @@ export abstract class BaseAIProvider {
     messages: ChatMessage[],
     model: string,
   ): AsyncGenerator<string>;
+
+  /**
+   * 发送消息并获取完整回复（非流式），支持工具调用
+   *
+   * 当启用 tools 时，模型可能返回 tool_calls 而非文本内容。
+   * 此时需要执行工具后再次调用此方法获取最终回复。
+   */
+  abstract sendMessageWithTools(
+    options: SendMessageOptions,
+  ): Promise<ChatCompletion>;
 }

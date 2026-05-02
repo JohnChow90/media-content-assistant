@@ -69,15 +69,9 @@ export async function getWeChatAccessToken(appId: string, appSecret: string): Pr
     return cachedToken;
   }
 
-  // 从服务器获取新 token
-  const response = await fetch(`${WECHAT_API_BASE}/cgi-bin/token`, {
-    method: 'POST',
-    body: JSON.stringify({
-      grant_type: 'client_credential',
-      appid: appId,
-      secret: appSecret,
-    }),
-  });
+  // 从服务器获取新 token（微信官方要求使用 GET 请求）
+  const url = `${WECHAT_API_BASE}/cgi-bin/token?grant_type=client_credential&appid=${appId}&secret=${appSecret}`;
+  const response = await fetch(url);
 
   if (!response.ok) {
     throw new Error(`获取 access_token 失败: ${response.statusText}`);

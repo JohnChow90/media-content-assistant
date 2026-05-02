@@ -124,6 +124,16 @@ export function searchViolationWords(query: string): ViolationWord[] {
   );
 }
 
+/** 清空所有规则 */
+export function clearRules(): void {
+  setToStorage(RULES_KEY, []);
+}
+
+/** 清空所有违规词 */
+export function clearViolationWords(): void {
+  setToStorage(VIOLATION_WORDS_KEY, []);
+}
+
 /**
  * 通过 AI 获取各平台最新运营规则
  * 调用 AI API 生成 4 大平台（微信、抖音、百度、小红书）的最新规则摘要
@@ -165,7 +175,7 @@ ${platformFilter}。
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         messages: [{ role: 'user', content: prompt }],
-        model: currentModel.id,
+        model: currentModel.modelCode || currentModel.id,
         provider: currentModel.provider,
         apiKey: currentModel.apiKey,
         endpoint: currentModel.endpoint,

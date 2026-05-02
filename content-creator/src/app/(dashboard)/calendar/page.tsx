@@ -38,12 +38,10 @@ export default function CalendarPage() {
   const { update } = useUpdateSchedule();
   const { remove } = useDeleteSchedule();
 
-  // 初始化种子数据
   useEffect(() => {
     seedData();
   }, []);
 
-  // 种子数据写入后刷新列表
   useEffect(() => {
     const timer = setTimeout(() => {
       mutate();
@@ -124,12 +122,11 @@ export default function CalendarPage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* 页面头部 */}
+    <div className="flex flex-col gap-6 animate-in-fade">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">排期日历</h1>
-          <p className="text-sm text-muted-foreground">管理内容发布排期</p>
+          <p className="mt-1 text-sm text-muted-foreground">管理内容发布排期</p>
         </div>
         <Button onClick={handleOpenCreateDialog}>
           <Plus className="size-4" />
@@ -137,10 +134,8 @@ export default function CalendarPage() {
         </Button>
       </div>
 
-      {/* 平台筛选 */}
       <PlatformFilter selected={platformFilter} onChange={setPlatformFilter} />
 
-      {/* 周导航 */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon-sm" onClick={handlePrevWeek} aria-label="上一周">
@@ -155,7 +150,6 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      {/* 日历 */}
       <ScheduleCalendar
         schedules={schedules}
         currentDate={currentDate}
@@ -164,7 +158,6 @@ export default function CalendarPage() {
         onDelete={handleDeleteClick}
       />
 
-      {/* 新建排期对话框 */}
       <ScheduleForm
         open={showCreateDialog}
         onOpenChange={setShowCreateDialog}
@@ -172,7 +165,6 @@ export default function CalendarPage() {
         onSubmit={handleCreate}
       />
 
-      {/* 编辑排期对话框 */}
       <ScheduleForm
         open={showEditDialog}
         onOpenChange={(open) => {
@@ -183,7 +175,6 @@ export default function CalendarPage() {
         onSubmit={handleEdit}
       />
 
-      {/* 删除确认对话框 */}
       <ConfirmDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}

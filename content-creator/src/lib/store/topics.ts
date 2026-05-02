@@ -1,5 +1,6 @@
 import type { Topic } from '@/lib/types';
 import { TopicStatus } from '@/lib/constants/status';
+import { emitStoreChange } from './store-events';
 
 const STORAGE_KEY = 'cc_topics';
 
@@ -46,6 +47,7 @@ export function createTopic(data: Omit<Topic, 'id' | 'createdAt' | 'updatedAt'>)
   };
   topics.unshift(newTopic);
   setToStorage(STORAGE_KEY, topics);
+  emitStoreChange('topics');
   return newTopic;
 }
 
@@ -64,6 +66,7 @@ export function updateTopic(
     updatedAt: new Date().toISOString(),
   };
   setToStorage(STORAGE_KEY, topics);
+  emitStoreChange('topics');
   return topics[index];
 }
 
@@ -72,7 +75,14 @@ export function deleteTopic(id: string): Topic[] {
   const topics = getTopics();
   const filtered = topics.filter((t) => t.id !== id);
   setToStorage(STORAGE_KEY, filtered);
+  emitStoreChange('topics');
   return filtered;
+}
+
+/** 清空所有选题 */
+export function clearTopics(): void {
+  setToStorage(STORAGE_KEY, []);
+  emitStoreChange('topics');
 }
 
 /** 获取按状态统计的选题数量 */

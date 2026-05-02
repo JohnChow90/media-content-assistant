@@ -20,12 +20,10 @@ export default function KnowledgePage() {
   );
   const { categories, mutate: mutateCategories } = useCategories();
 
-  // 初始化种子数据
   useEffect(() => {
     seedData();
   }, []);
 
-  // 种子数据写入后刷新列表
   useEffect(() => {
     const timer = setTimeout(() => {
       mutate();
@@ -40,12 +38,11 @@ export default function KnowledgePage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* 页面头部 */}
+    <div className="flex flex-col gap-6 animate-in-fade">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">运营宝典</h1>
-          <p className="text-sm text-muted-foreground">内容运营知识库</p>
+          <p className="mt-1 text-sm text-muted-foreground">内容运营知识库</p>
         </div>
         <Button onClick={() => router.push('/knowledge/new')}>
           <Plus className="size-4" />
@@ -53,11 +50,9 @@ export default function KnowledgePage() {
         </Button>
       </div>
 
-      {/* 主体内容：左侧分类 + 右侧文章列表 */}
       <div className="flex flex-col gap-6 md:flex-row">
-        {/* 左侧分类树 */}
         <aside className="w-full shrink-0 md:w-56">
-          <div className="sticky top-24 rounded-xl border bg-card p-4">
+          <div className="sticky top-24 rounded-xl border border-border/60 bg-card p-4 shadow-card">
             <CategoryTree
               categories={categories}
               selected={selectedCategory}
@@ -66,23 +61,20 @@ export default function KnowledgePage() {
           </div>
         </aside>
 
-        {/* 右侧文章列表 */}
         <div className="flex flex-1 flex-col gap-4">
-          {/* 搜索栏 */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="搜索文章..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
+              className="pl-9 bg-muted/30 border-transparent focus-visible:border-border focus-visible:bg-background transition-colors"
             />
           </div>
 
-          {/* 文章列表 */}
           {isLoading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-              <BookOpen className="size-10 animate-pulse" />
+              <BookOpen className="size-10 animate-pulse text-primary/40" />
               <p className="text-sm">加载中...</p>
             </div>
           ) : (

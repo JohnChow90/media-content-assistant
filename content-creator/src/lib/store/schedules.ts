@@ -1,4 +1,5 @@
 import type { Schedule } from '@/lib/types';
+import { emitStoreChange } from './store-events';
 
 const STORAGE_KEY = 'cc_schedules';
 
@@ -42,6 +43,7 @@ export function createSchedule(data: Omit<Schedule, 'id'>): Schedule {
   };
   schedules.unshift(newSchedule);
   setToStorage(STORAGE_KEY, schedules);
+  emitStoreChange('schedules');
   return newSchedule;
 }
 
@@ -56,6 +58,7 @@ export function updateSchedule(
 
   schedules[index] = { ...schedules[index], ...updates };
   setToStorage(STORAGE_KEY, schedules);
+  emitStoreChange('schedules');
   return schedules[index];
 }
 
@@ -64,5 +67,12 @@ export function deleteSchedule(id: string): Schedule[] {
   const schedules = getSchedules();
   const filtered = schedules.filter((s) => s.id !== id);
   setToStorage(STORAGE_KEY, filtered);
+  emitStoreChange('schedules');
   return filtered;
+}
+
+/** 清空所有排期 */
+export function clearSchedules(): void {
+  setToStorage(STORAGE_KEY, []);
+  emitStoreChange('schedules');
 }

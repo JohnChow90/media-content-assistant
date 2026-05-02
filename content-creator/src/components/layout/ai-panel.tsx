@@ -1,16 +1,10 @@
 "use client";
 
 import { X, Bot, Loader2, Trash2 } from "lucide-react";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { getAISettings, setActiveModel } from "@/lib/store/ai-settings";
 import type { AIChatMessage, AIModel } from "@/lib/types";
@@ -25,7 +19,6 @@ interface AIPanelProps {
   onClose: () => void;
 }
 
-/** 共享的聊天逻辑 Hook */
 function useChatLogic() {
   const initialSettings = getAISettings();
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
@@ -57,7 +50,6 @@ function useChatLogic() {
       const settings = getAISettings();
       setModels(settings.models);
     } catch {
-      // 静默处理
     }
   }, []);
 
@@ -88,7 +80,6 @@ function useChatLogic() {
       const currentModel = models.find((m) => m.id === activeModelId);
       const providerName = currentModel?.provider || "qwen";
 
-      // Build system prompt with page context
       const pageContext = getPageContext(pathname);
       const systemPromptContent = `${initialSettings.systemPrompt}\n\n【当前页面】\n用户当前在：${pageContext}`;
 
@@ -109,7 +100,7 @@ function useChatLogic() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             messages: chatMessages,
-            model: activeModelId,
+            model: currentModel?.modelCode || activeModelId,
             provider: providerName,
             apiKey: currentModel?.apiKey,
             endpoint: currentModel?.endpoint,
@@ -165,7 +156,6 @@ function useChatLogic() {
                 );
               }
             } catch {
-              // 忽略解析错误
             }
           }
         }
@@ -206,6 +196,22 @@ function useChatLogic() {
     setIsStreaming(false);
   }, []);
 
+  const handleStopStream = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsStreaming(false);
+  }, []);
+
+  const modelName = useMemo(() => {
+    const model = models.find((m) => m.id === activeModelId);
+    if (!model) return activeModelId;
+    const provider = model.provider || 'unknown';
+    const code = model.modelCode || activeModelId.split('-').slice(1).join('-');
+    return `${provider}｜${code}`;
+  }, [activeModelId, models]);
+
   const handleQuickAction = useCallback(
     (prompt: string) => {
       sendMessage(prompt);
@@ -219,14 +225,165 @@ function useChatLogic() {
     activeModelId,
     models,
     scrollRef,
+    modelName,
     handleModelChange,
     sendMessage,
     handleClearMessages,
+    handleStopStream,
     handleQuickAction,
   };
 }
 
-/** 桌面端面板 */
+function ChatEmptyState() {
+  return (
+    <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-4">
+      <div className="size-14 rounded-2xl bg-primary/8 flex items-center justify-center">
+        <Bot className="size-7 text-primary/60" />
+      </div>
+      <div>
+        <p className="text-sm font-medium text-foreground">
+          有什么可以帮助你的？
+        </p>
+        <p className="text-xs text-muted-foreground mt-1.5 max-w-[240px]">
+          我是你的内容创作助手，可以帮你选题策划、优化标题、分析数据
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function StreamingIndicator() {
+  return (
+    <div className="flex items-center gap-2 pl-9">
+      <div className="flex gap-1">
+        <span className="size-1.5 rounded-full bg-primary/40 animate-bounce [animation-delay:0ms]" />
+        <span className="size-1.5 rounded-full bg-primary/40 animate-bounce [animation-delay:150ms]" />
+        <span className="size-1.5 rounded-full bg-primary/40 animate-bounce [animation-delay:300ms]" />
+      </div>
+    </div>
+  );
+}
+
+function PanelHeader({
+  isStreaming,
+  activeModelId,
+  models,
+  onModelChange,
+  onClear,
+  onClose,
+  messagesLength,
+}: {
+  isStreaming: boolean;
+  activeModelId: string;
+  models: AIModel[];
+  onModelChange: (id: string) => void;
+  onClear: () => void;
+  onClose: () => void;
+  messagesLength: number;
+}) {
+  return (
+    <div className="relative z-10 flex items-center justify-between border-b border-border/60 px-4 h-13 shrink-0">
+      <div className="flex items-center gap-2.5">
+        <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10">
+          <Bot className="size-4 text-primary" />
+        </div>
+        <h2 className="text-sm font-semibold text-foreground">AI 助手</h2>
+        {isStreaming && (
+          <Loader2 className="size-3.5 text-primary animate-spin" />
+        )}
+      </div>
+      <div className="flex items-center gap-1">
+        <ModelSelector
+          selected={activeModelId}
+          onChange={onModelChange}
+          models={models}
+        />
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          onClick={onClear}
+          disabled={messagesLength === 0 || isStreaming}
+          aria-label="清空对话"
+        >
+          <Trash2 className="size-3.5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onClose}
+          aria-label="关闭"
+        >
+          <X className="size-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function ChatBody({
+  messages,
+  isStreaming,
+  scrollRef,
+  onQuickAction,
+  modelName,
+}: {
+  messages: AIChatMessage[];
+  isStreaming: boolean;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  onQuickAction: (prompt: string) => void;
+  modelName?: string;
+}) {
+  return (
+    <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
+      {messages.length === 0 && <ChatEmptyState />}
+      {messages.map((message) => (
+        <div key={message.id} className="group/message">
+          <ChatMessage message={message} modelName={modelName} />
+        </div>
+      ))}
+      {isStreaming &&
+        messages.length > 0 &&
+        messages[messages.length - 1].role === "assistant" &&
+        !messages[messages.length - 1].content && (
+          <StreamingIndicator />
+        )}
+    </div>
+  );
+}
+
+function ChatFooter({
+  messages,
+  isStreaming,
+  onQuickAction,
+  onSend,
+  onStop,
+}: {
+  messages: AIChatMessage[];
+  isStreaming: boolean;
+  onQuickAction: (prompt: string) => void;
+  onSend: (content: string) => void;
+  onStop?: () => void;
+}) {
+  return (
+    <div className="border-t border-border/60 shrink-0">
+      {messages.length === 0 && (
+        <div className="px-3 pt-3">
+          <QuickActions onAction={onQuickAction} disabled={isStreaming} />
+        </div>
+      )}
+      <Separator className="my-0 opacity-0" />
+      <div className="p-3">
+        <ChatInput
+          onSend={onSend}
+          onStop={onStop}
+          streaming={isStreaming}
+          placeholder="输入消息，Shift+Enter 换行..."
+        />
+      </div>
+    </div>
+  );
+}
+
 function AIDesktopPanel({ open, onClose }: AIPanelProps) {
   const {
     messages,
@@ -234,223 +391,120 @@ function AIDesktopPanel({ open, onClose }: AIPanelProps) {
     activeModelId,
     models,
     scrollRef,
+    modelName,
     handleModelChange,
     sendMessage,
     handleClearMessages,
+    handleStopStream,
     handleQuickAction,
   } = useChatLogic();
 
   return (
     <div
       className={cn(
-        "fixed right-0 top-0 h-full w-[400px] border-l bg-background z-30 flex flex-col transition-transform duration-300 ease-in-out",
+        "fixed right-0 top-0 h-full w-[25vw] min-w-[320px] max-w-[480px] border-l border-border/60 bg-background z-30 flex flex-col overflow-visible transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shadow-float",
         open ? "translate-x-0" : "translate-x-full"
       )}
     >
-      {/* 头部 */}
-      <div className="flex items-center justify-between border-b px-4 h-14 shrink-0">
-        <div className="flex items-center gap-2">
-          <Bot className="size-4 text-primary" />
-          <h2 className="text-sm font-semibold text-foreground">AI 助手</h2>
-          {isStreaming && (
-            <Loader2 className="size-3.5 text-muted-foreground animate-spin" />
-          )}
-        </div>
-        <div className="flex items-center gap-1">
-          <ModelSelector
-            selected={activeModelId}
-            onChange={handleModelChange}
-            models={models}
-          />
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            onClick={handleClearMessages}
-            disabled={messages.length === 0 || isStreaming}
-            aria-label="清空对话"
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onClose}
-            aria-label="关闭"
-          >
-            <X className="size-4" />
-          </Button>
-        </div>
-      </div>
+      <PanelHeader
+        isStreaming={isStreaming}
+        activeModelId={activeModelId}
+        models={models}
+        onModelChange={handleModelChange}
+        onClear={handleClearMessages}
+        onClose={onClose}
+        messagesLength={messages.length}
+      />
 
-      {/* 消息列表 */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
-            <div className="size-12 rounded-full bg-muted flex items-center justify-center">
-              <Bot className="size-6 text-muted-foreground" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">
-                有什么可以帮助你的？
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                我是你的内容创作助手，可以帮你选题策划、优化标题、分析数据
-              </p>
-            </div>
-          </div>
-        )}
-        {messages.map((message) => (
-          <div key={message.id} className="group/message">
-            <ChatMessage message={message} />
-          </div>
-        ))}
-        {isStreaming &&
-          messages.length > 0 &&
-          messages[messages.length - 1].role === "assistant" &&
-          !messages[messages.length - 1].content && (
-            <div className="flex items-center gap-2 pl-9">
-              <div className="flex gap-1">
-                <span className="size-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:0ms]" />
-                <span className="size-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:150ms]" />
-                <span className="size-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:300ms]" />
-              </div>
-            </div>
-          )}
-      </div>
+      <ChatBody
+        messages={messages}
+        isStreaming={isStreaming}
+        scrollRef={scrollRef}
+        onQuickAction={handleQuickAction}
+        modelName={modelName}
+      />
 
-      {/* 快捷操作 + 输入区域 */}
-      <div className="border-t shrink-0">
-        {messages.length === 0 && (
-          <div className="px-3 pt-3">
-            <QuickActions onAction={handleQuickAction} disabled={isStreaming} />
-          </div>
-        )}
-        <Separator className="my-0" />
-        <div className="p-3">
-          <ChatInput
-            onSend={sendMessage}
-            disabled={isStreaming}
-            placeholder="输入消息，Shift+Enter 换行..."
-          />
-        </div>
-      </div>
+      <ChatFooter
+        messages={messages}
+        isStreaming={isStreaming}
+        onQuickAction={handleQuickAction}
+        onSend={sendMessage}
+        onStop={handleStopStream}
+      />
     </div>
   );
 }
 
-/** 移动端 Sheet 面板 */
-function AIMobileSheet({ open, onClose }: AIPanelProps) {
+function AIMobilePanel({ open, onClose }: AIPanelProps) {
   const {
     messages,
     isStreaming,
     activeModelId,
     models,
+    modelName,
     scrollRef,
     handleModelChange,
     sendMessage,
+    handleStopStream,
     handleClearMessages,
     handleQuickAction,
   } = useChatLogic();
 
   return (
-    <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <SheetContent side="bottom" className="h-[85vh] rounded-t-xl flex flex-col">
-        <SheetHeader className="shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bot className="size-4 text-primary" />
-              <SheetTitle>AI 助手</SheetTitle>
-              {isStreaming && (
-                <Loader2 className="size-3.5 text-muted-foreground animate-spin" />
-              )}
-            </div>
-            <div className="flex items-center gap-1">
-              <ModelSelector
-                selected={activeModelId}
-                onChange={handleModelChange}
-                models={models}
-              />
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleClearMessages}
-                disabled={messages.length === 0 || isStreaming}
-                aria-label="清空对话"
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </div>
-          </div>
-        </SheetHeader>
-
-        {/* 消息列表 */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
-          {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
-              <div className="size-12 rounded-full bg-muted flex items-center justify-center">
-                <Bot className="size-6 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  有什么可以帮助你的？
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  我是你的内容创作助手，可以帮你选题策划、优化标题、分析数据
-                </p>
-              </div>
-            </div>
-          )}
-          {messages.map((message) => (
-            <div key={message.id} className="group/message">
-              <ChatMessage message={message} />
-            </div>
-          ))}
-          {isStreaming &&
-            messages.length > 0 &&
-            messages[messages.length - 1].role === "assistant" &&
-            !messages[messages.length - 1].content && (
-              <div className="flex items-center gap-2 pl-9">
-                <div className="flex gap-1">
-                  <span className="size-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:0ms]" />
-                  <span className="size-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:150ms]" />
-                  <span className="size-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:300ms]" />
-                </div>
-              </div>
-            )}
+    <>
+      <div
+        className={cn(
+          "fixed inset-0 z-40 bg-foreground/30 transition-opacity duration-300 md:hidden",
+          open ? "opacity-100" : "opacity-0 pointer-events-none"
+        )}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        className={cn(
+          "fixed bottom-0 left-0 right-0 z-50 h-[33vh] min-h-[260px] bg-background/70 backdrop-blur-2xl rounded-t-2xl border-t border-border/60 flex flex-col overflow-visible transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shadow-float md:hidden",
+          open ? "translate-y-0" : "translate-y-full"
+        )}
+      >
+        <div className="flex items-center justify-center pt-2 pb-1 shrink-0">
+          <div className="w-10 h-1 rounded-full bg-muted-foreground/20" />
         </div>
 
-        {/* 快捷操作 + 输入区域 */}
-        <div className="border-t shrink-0">
-          {messages.length === 0 && (
-            <div className="px-3 pt-3">
-              <QuickActions onAction={handleQuickAction} disabled={isStreaming} />
-            </div>
-          )}
-          <Separator className="my-0" />
-          <div className="p-3">
-            <ChatInput
-              onSend={sendMessage}
-              disabled={isStreaming}
-              placeholder="输入消息，Shift+Enter 换行..."
-            />
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
+        <PanelHeader
+          isStreaming={isStreaming}
+          activeModelId={activeModelId}
+          models={models}
+          onModelChange={handleModelChange}
+          onClear={handleClearMessages}
+          onClose={onClose}
+          messagesLength={messages.length}
+        />
+
+        <ChatBody
+          messages={messages}
+          isStreaming={isStreaming}
+          modelName={modelName}
+          scrollRef={scrollRef}
+          onQuickAction={handleQuickAction}
+        />
+
+        <ChatFooter
+          messages={messages}
+          isStreaming={isStreaming}
+          onQuickAction={handleQuickAction}
+          onSend={sendMessage}
+          onStop={handleStopStream}
+        />
+      </div>
+    </>
   );
 }
 
 export function AIPanel({ open, onClose }: AIPanelProps) {
   return (
     <>
-      {/* Desktop: fixed right panel */}
-      <div className="hidden md:block">
-        <AIDesktopPanel open={open} onClose={onClose} />
-      </div>
-      {/* Mobile: Sheet overlay */}
-      <div className="md:hidden">
-        <AIMobileSheet open={open} onClose={onClose} />
-      </div>
+      <AIDesktopPanel open={open} onClose={onClose} />
+      <AIMobilePanel open={open} onClose={onClose} />
     </>
   );
 }

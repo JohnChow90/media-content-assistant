@@ -1,20 +1,24 @@
 "use client";
 
 import { useState, useRef, useCallback, type KeyboardEvent } from "react";
-import { Send } from "lucide-react";
+import { Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 interface ChatInputProps {
   onSend: (content: string) => void;
+  onStop?: () => void;
   disabled?: boolean;
+  streaming?: boolean;
   placeholder?: string;
 }
 
 export function ChatInput({
   onSend,
+  onStop,
   disabled = false,
+  streaming = false,
   placeholder = "输入消息，Shift+Enter 换行...",
 }: ChatInputProps) {
   const [value, setValue] = useState("");
@@ -22,26 +26,33 @@ export function ChatInput({
 
   const handleSend = useCallback(() => {
     const trimmed = value.trim();
-    if (!trimmed || disabled) return;
+    if (!trimmed || disabled || streaming) return;
     onSend(trimmed);
     setValue("");
-    // 重置 textarea 高度
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
-  }, [value, disabled, onSend]);
+  }, [value, disabled, streaming, onSend]);
+
+  const handleStop = useCallback(() => {
+    onStop?.();
+  }, [onStop]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (streaming && e.key === "Escape") {
+        e.preventDefault();
+        handleStop();
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey && !streaming) {
         e.preventDefault();
         handleSend();
       }
     },
-    [handleSend]
+    [handleSend, handleStop, streaming]
   );
 
-  // 自动调整 textarea 高度
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       setValue(e.target.value);
@@ -51,6 +62,8 @@ export function ChatInput({
     },
     []
   );
+
+  const isStreamingActive = streaming;
 
   return (
     <div className="flex items-end gap-2">
@@ -67,15 +80,27 @@ export function ChatInput({
         )}
         rows={1}
       />
-      <Button
-        size="icon"
-        onClick={handleSend}
-        disabled={!value.trim() || disabled}
-        aria-label="发送消息"
-        className="shrink-0"
-      >
-        <Send className="size-4" />
-      </Button>
+      {isStreamingActive ? (
+        <Button
+          size="icon"
+          variant="destructive"
+          onClick={handleStop}
+          aria-label="停止生成"
+          className="shrink-0 animate-pulse"
+        >
+          <Square className="size-3.5 fill-current" />
+        </Button>
+      ) : (
+        <Button
+          size="icon"
+          onClick={handleSend}
+          disabled={!value.trim() || disabled}
+          aria-label="发送消息"
+          className="shrink-0"
+        >
+          <Send className="size-4" />
+        </Button>
+      )}
     </div>
   );
 }
