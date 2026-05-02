@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Copy, Check, Wrench, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Copy, Check, Wrench, CheckCircle, XCircle, Clock, Trash2, Undo2, ThumbsUp, ThumbsDown, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -15,6 +15,11 @@ import type { AIChatMessage } from "@/lib/types";
 interface ChatMessageProps {
   message: AIChatMessage;
   modelName?: string;
+  onDelete?: (id: string) => void;
+  onRecall?: (id: string) => void;
+  onLike?: (id: string) => void;
+  onDislike?: (id: string) => void;
+  onRetry?: (id: string) => void;
 }
 
 function formatTimestamp(timestamp: string): string {
@@ -55,8 +60,9 @@ function getToolStatusIcon(status: string) {
   }
 }
 
-export function ChatMessage({ message, modelName }: ChatMessageProps) {
+export function ChatMessage({ message, modelName, onDelete, onRecall, onLike, onDislike, onRetry }: ChatMessageProps) {
   const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState<"like" | "dislike" | null>(null);
   const mounted = useMounted();
   const isUser = message.role === "user";
 
@@ -165,42 +171,115 @@ export function ChatMessage({ message, modelName }: ChatMessageProps) {
           )}
         </div>
 
-        {/* 底部信息栏：时间戳 + 复制按钮 */}
+        {/* 底部信息栏：时间戳 + 操作按钮 */}
         <div
           className={cn(
-            "flex items-center gap-1.5 text-[11px] text-muted-foreground",
+            "flex items-center gap-1 text-[11px] text-muted-foreground",
             isUser ? "flex-row-reverse" : "flex-row"
           )}
         >
           <span>{formattedTimestamp}</span>
-          {modelName && (
+          {!isUser && modelName && (
             <span className="opacity-60">· {modelName}</span>
           )}
-          {!isUser && (
+          <div className={cn("flex items-center gap-0.5", isUser ? "opacity-0 group-hover/message:opacity-100 hover:opacity-100 transition-opacity" : "")}>
+            {!isUser && onLike && (
+              <TooltipProvider delay={300}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={(
+                      <button
+                        onClick={() => { setFeedback(feedback === "like" ? null : "like"); onLike(message.id); }}
+                        className={cn("p-1 rounded hover:bg-muted-foreground/10 transition-colors", feedback === "like" && "text-primary")}
+                      />
+                    )}
+                  >
+                    <ThumbsUp className={cn("size-3", feedback === "like" && "fill-current text-primary")} />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    {feedback === "like" ? "已点赞" : "赞"}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            {!isUser && onDislike && (
+              <TooltipProvider delay={300}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={(
+                      <button
+                        onClick={() => { setFeedback(feedback === "dislike" ? null : "dislike"); onDislike(message.id); }}
+                        className={cn("p-1 rounded hover:bg-muted-foreground/10 transition-colors", feedback === "dislike" && "text-red-500")}
+                      />
+                    )}
+                  >
+                    <ThumbsDown className={cn("size-3", feedback === "dislike" && "fill-current text-red-500")} />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    {feedback === "dislike" ? "已反馈" : "踩"}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
             <TooltipProvider delay={300}>
               <Tooltip>
                 <TooltipTrigger
-                  render={<div className="opacity-0 group-hover/message:opacity-100 hover:opacity-100 transition-opacity" />}
-                  onClick={handleCopy}
+                  render={<button onClick={handleCopy} className="p-1 rounded hover:bg-muted-foreground/10 transition-colors" />}
                 >
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="复制消息"
-                  >
-                    {copied ? (
-                      <Check className="size-3 text-green-500" />
-                    ) : (
-                      <Copy className="size-3" />
-                    )}
-                  </Button>
+                  {copied ? (
+                    <Check className="size-3 text-green-500" />
+                  ) : (
+                    <Copy className="size-3" />
+                  )}
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="text-xs">
-                  {copied ? "已复制" : "复制内容"}
+                  {copied ? "已复制" : "复制"}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-          )}
+            {isUser && onDelete && (
+              <TooltipProvider delay={300}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={<button onClick={() => onDelete(message.id)} className="p-1 rounded hover:bg-muted-foreground/10 transition-colors" />}
+                  >
+                    <Trash2 className="size-3" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    删除
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            {isUser && onRecall && (
+              <TooltipProvider delay={300}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={<button onClick={() => onRecall(message.id)} className="p-1 rounded hover:bg-muted-foreground/10 transition-colors" />}
+                  >
+                    <Undo2 className="size-3" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    撤回
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            {!isUser && onRetry && message.content.trim() && !message.content.startsWith("[") && (
+              <TooltipProvider delay={300}>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={<button onClick={() => onRetry(message.id)} className="p-1 rounded hover:bg-muted-foreground/10 transition-colors" />}
+                  >
+                    <RefreshCw className="size-3" />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    重试
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
         </div>
       </div>
     </div>

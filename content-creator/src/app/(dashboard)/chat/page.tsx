@@ -189,6 +189,26 @@ function useChatLogic() {
     setIsStreaming(false);
   }, []);
 
+  const handleDeleteMessage = useCallback((id: string) => {
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+  }, []);
+
+  const handleRecallMessage = useCallback((id: string) => {
+    setMessages((prev) => {
+      const idx = prev.findIndex((m) => m.id === id);
+      if (idx === -1) return prev;
+      const recalled = prev[idx];
+      if (recalled.role !== "user") return prev;
+      const newMessages = [...prev.slice(0, idx), { ...recalled, content: "[消息已撤回]" }, ...prev.slice(idx + 1)];
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+      setIsStreaming(false);
+      return newMessages;
+    });
+  }, []);
+
   const handleStopStream = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -196,6 +216,42 @@ function useChatLogic() {
     }
     setIsStreaming(false);
   }, []);
+
+  const handleLike = useCallback((id: string) => {
+    console.log("用户点赞消息:", id);
+  }, []);
+
+  const handleDislike = useCallback((id: string) => {
+    console.log("用户反馈踩:", id);
+  }, []);
+
+  const handleRetry = useCallback((id: string) => {
+    if (isStreaming) return;
+    setMessages((prev) => {
+      const idx = prev.findIndex((m) => m.id === id);
+      if (idx === -1) return prev;
+      const targetMsg = prev[idx];
+      if (targetMsg.role !== "assistant" || !targetMsg.content.trim() || targetMsg.content.startsWith("[")) return prev;
+      let userContent = "";
+      for (let i = idx - 1; i >= 0; i--) {
+        if (prev[i].role === "user") {
+          userContent = prev[i].content;
+          break;
+        }
+      }
+      if (!userContent.trim()) return prev;
+      const newAssistantId = `msg_retry_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const newAssistantMessage: AIChatMessage = {
+        id: newAssistantId,
+        role: "assistant",
+        content: "",
+        timestamp: new Date().toISOString(),
+        model: activeModelId,
+      };
+      setTimeout(() => sendMessage(userContent), 50);
+      return [...prev.slice(0, idx + 1), newAssistantMessage];
+    });
+  }, [isStreaming, activeModelId, sendMessage]);
 
   const modelName = useMemo(() => {
     const model = models.find((m) => m.id === activeModelId);
@@ -222,7 +278,12 @@ function useChatLogic() {
     handleModelChange,
     sendMessage,
     handleClearMessages,
+    handleDeleteMessage,
+    handleRecallMessage,
     handleStopStream,
+    handleLike,
+    handleDislike,
+    handleRetry,
     handleQuickAction,
   };
 }
@@ -268,7 +329,12 @@ export default function ChatPage() {
     handleModelChange,
     sendMessage,
     handleClearMessages,
+    handleDeleteMessage,
+    handleRecallMessage,
     handleStopStream,
+    handleLike,
+    handleDislike,
+    handleRetry,
     handleQuickAction,
   } = useChatLogic();
 
@@ -307,7 +373,15 @@ export default function ChatPage() {
           {messages.length === 0 && <ChatEmptyState />}
           {messages.map((message) => (
             <div key={message.id} className="group/message">
-              <ChatMessage message={message} modelName={modelName} />
+              <ChatMessage
+                message={message}
+                modelName={modelName}
+                onDelete={handleDeleteMessage}
+                onRecall={handleRecallMessage}
+                onLike={handleLike}
+                onDislike={handleDislike}
+                onRetry={handleRetry}
+              />
             </div>
           ))}
           {isStreaming &&
