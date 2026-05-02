@@ -14,8 +14,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-const MAIN_TABS = NAV_ITEMS.slice(0, 4);
-const MORE_ITEMS = NAV_ITEMS.slice(4);
+const MAIN_TABS = [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[7]];
+const MORE_ITEMS = NAV_ITEMS.filter((item) => !MAIN_TABS.includes(item));
 
 export function MobileNav() {
   const pathname = usePathname();

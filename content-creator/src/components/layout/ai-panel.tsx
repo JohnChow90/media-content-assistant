@@ -366,11 +366,9 @@ function ChatFooter({
 }) {
   return (
     <div className="border-t border-border/60 shrink-0">
-      {messages.length === 0 && (
-        <div className="px-3 pt-3">
-          <QuickActions onAction={onQuickAction} disabled={isStreaming} />
-        </div>
-      )}
+      <div className="px-3 pt-3">
+        <QuickActions onAction={onQuickAction} disabled={isStreaming} />
+      </div>
       <Separator className="my-0 opacity-0" />
       <div className="p-3">
         <ChatInput

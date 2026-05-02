@@ -1,19 +1,16 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Bot, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BreadcrumbNav } from "@/components/layout/breadcrumb-nav";
 
 interface TopBarProps {
-  onToggleAI: () => void;
   sidebarCollapsed: boolean;
-  aiPanelOpen: boolean;
 }
 
-export function TopBar({ onToggleAI, sidebarCollapsed, aiPanelOpen }: TopBarProps) {
+export function TopBar({ sidebarCollapsed }: TopBarProps) {
   const pathname = usePathname();
 
   return (
@@ -36,20 +33,6 @@ export function TopBar({ onToggleAI, sidebarCollapsed, aiPanelOpen }: TopBarProp
             className="w-56 pl-8 bg-muted/50 border-transparent focus-visible:border-border focus-visible:bg-background transition-colors"
           />
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onToggleAI}
-          className={cn(
-            "transition-all duration-200",
-            aiPanelOpen
-              ? "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
-              : "text-muted-foreground hover:text-primary hover:bg-primary/8"
-          )}
-        >
-          <Bot className="size-5" />
-          <span className="sr-only">AI 助手</span>
-        </Button>
       </div>
     </header>
   );
