@@ -2,10 +2,16 @@
  * OpenAI 兼容 API 提供者
  *
  * 支持 OpenAI 官方 API 以及所有兼容 OpenAI 接口格式的服务（如通义千问）。
- * 使用原生 fetch 实现，支持流式响应（SSE）。
+ * 使用原生 fetch 实现，支持流式响应（SSE）和工具调用（Function Calling）。
  */
 
-import { BaseAIProvider, type ChatMessage } from './base-provider';
+import {
+  BaseAIProvider,
+  type ChatMessage,
+  type SendMessageOptions,
+  type ChatCompletion,
+  type ToolCall,
+} from './base-provider';
 
 export interface OpenAIProviderOptions {
   apiKey?: string;
@@ -81,7 +87,6 @@ export class OpenAIProvider extends BaseAIProvider {
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
-        // 保留最后一行（可能不完整）
         buffer = lines.pop() || '';
 
         for (const line of lines) {
@@ -105,6 +110,75 @@ export class OpenAIProvider extends BaseAIProvider {
     } catch (error) {
       const message = error instanceof Error ? error.message : '未知错误';
       yield `[OpenAI] 请求异常: ${message}`;
+    }
+  }
+
+  async sendMessageWithTools(
+    options: SendMessageOptions,
+  ): Promise<ChatCompletion> {
+    if (!this.apiKey) {
+      return {
+        content: '[OpenAI] 未配置 API Key，请在 AI 设置中填写或设置环境变量 OPENAI_API_KEY。',
+      };
+    }
+
+    const url = `${this.endpoint.replace(/\/+$/, '')}/chat/completions`;
+
+    const requestBody: Record<string, unknown> = {
+      model: options.model,
+      messages: options.messages.map((m) => {
+        if (m.role === 'tool') {
+          return {
+            role: 'tool',
+            tool_call_id: m.tool_call_id,
+            name: m.name,
+            content: m.content,
+          };
+        }
+        return {
+          role: m.role,
+          content: m.content,
+        };
+      }),
+      stream: false,
+    };
+
+    if (options.tools && options.tools.length > 0) {
+      requestBody.tools = options.tools;
+      requestBody.tool_choice = 'auto';
+    }
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        return {
+          content: `[OpenAI] API 请求失败 (${response.status}): ${errorText}`,
+        };
+      }
+
+      const data = await response.json();
+      const choice = data.choices?.[0]?.message;
+
+      if (!choice) {
+        return { content: '[OpenAI] 响应中没有消息内容。' };
+      }
+
+      const content: string | null = choice.content || null;
+      const tool_calls: ToolCall[] | undefined = choice.tool_calls;
+
+      return { content, tool_calls };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      return { content: `[OpenAI] 请求异常: ${message}` };
     }
   }
 }

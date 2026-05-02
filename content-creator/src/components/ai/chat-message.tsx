@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, Wrench, CheckCircle, XCircle, Clock } from "lucide-react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -14,6 +14,7 @@ import type { AIChatMessage } from "@/lib/types";
 
 interface ChatMessageProps {
   message: AIChatMessage;
+  modelName?: string;
 }
 
 function formatTimestamp(timestamp: string): string {
@@ -38,7 +39,23 @@ function formatTimestamp(timestamp: string): string {
   });
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+function getToolStatusIcon(status: string) {
+  switch (status) {
+    case "pending":
+      return <Clock className="size-3 text-muted-foreground" />;
+    case "executing":
+    case "confirmed":
+      return <Wrench className="size-3 text-blue-500 animate-spin" />;
+    case "done":
+      return <CheckCircle className="size-3 text-green-500" />;
+    case "rejected":
+      return <XCircle className="size-3 text-red-500" />;
+    default:
+      return <Wrench className="size-3 text-muted-foreground" />;
+  }
+}
+
+export function ChatMessage({ message, modelName }: ChatMessageProps) {
   const [copied, setCopied] = useState(false);
   const mounted = useMounted();
   const isUser = message.role === "user";
@@ -95,6 +112,30 @@ export function ChatMessage({ message }: ChatMessageProps) {
           isUser ? "items-end" : "items-start"
         )}
       >
+        {/* 工具调用展示 */}
+        {!isUser && message.toolCalls && message.toolCalls.length > 0 && (
+          <div className="bg-muted/50 border rounded-lg p-2 space-y-1.5">
+            {message.toolCalls.map((tc) => (
+              <div key={tc.id} className="flex items-center gap-2 text-xs">
+                {getToolStatusIcon(tc.status)}
+                <span className="font-mono text-muted-foreground">{tc.name}</span>
+                {tc.status === "executing" && (
+                  <span className="text-blue-500">执行中...</span>
+                )}
+                {tc.status === "confirmed" && (
+                  <span className="text-green-500">已确认</span>
+                )}
+                {tc.status === "done" && (
+                  <span className="text-green-500">完成</span>
+                )}
+                {tc.status === "rejected" && (
+                  <span className="text-red-500">已取消</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         <div
           className={cn(
             "rounded-xl px-3.5 py-2.5 text-sm leading-relaxed",
@@ -106,15 +147,15 @@ export function ChatMessage({ message }: ChatMessageProps) {
           {isUser ? (
             <p className="whitespace-pre-wrap">{message.content}</p>
           ) : (
-            <div className="prose prose-sm max-w-none prose-p:my-1 prose-headings:my-2 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-1 prose-table:text-xs">
+            <div className="prose prose-sm max-w-none prose-p:my-1 prose-headings:my-2 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-pre:my-2 prose-blockquote:my-1 prose-table:text-xs [&_p]:break-words [&_pre]:whitespace-pre-wrap [&_code]:break-all [&_a]:break-all">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
                   a: ({ href, children }) => {
                     if (href?.startsWith('/')) {
-                      return <Link href={href} className="text-primary hover:underline">{children}</Link>;
+                      return <Link href={href} className="text-primary hover:underline break-all">{children}</Link>;
                     }
-                    return <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{children}</a>;
+                    return <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">{children}</a>;
                   },
                 }}
               >
@@ -132,8 +173,8 @@ export function ChatMessage({ message }: ChatMessageProps) {
           )}
         >
           <span>{formattedTimestamp}</span>
-          {message.model && (
-            <span className="opacity-60">· {message.model}</span>
+          {modelName && (
+            <span className="opacity-60">· {modelName}</span>
           )}
           {!isUser && (
             <TooltipProvider delay={300}>

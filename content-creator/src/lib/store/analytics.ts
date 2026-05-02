@@ -46,6 +46,11 @@ export function getAnalyticsByPlatform(platform?: string): AnalyticsData[] {
   return records.filter((r) => r.platform === platform);
 }
 
+/** 清空所有分析数据 */
+export function clearAnalyticsData(): void {
+  setToStorage(STORAGE_KEY, []);
+}
+
 /** 获取汇总统计 */
 export function getAnalyticsSummary(platform?: string) {
   const records = platform

@@ -25,7 +25,7 @@ export function ArticleList({ articles, searchQuery }: ArticleListProps) {
   if (filtered.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-        <FileText className="size-10" />
+        <FileText className="size-10 stroke-1" />
         <p className="text-sm">
           {searchQuery ? '没有找到匹配的文章' : '暂无文章'}
         </p>
@@ -40,13 +40,13 @@ export function ArticleList({ articles, searchQuery }: ArticleListProps) {
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {filtered.map((article) => (
         <Link key={article.id} href={`/knowledge/${article.id}`}>
-          <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
+          <Card className="h-full cursor-pointer transition-all duration-200 hover:shadow-card-hover shadow-card border-border/60">
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
                 <CardTitle className="line-clamp-2 leading-snug">
                   {article.title}
                 </CardTitle>
-                <Badge variant="secondary" className="shrink-0 text-xs">
+                <Badge variant="secondary" className="shrink-0 text-xs font-medium">
                   {article.category}
                 </Badge>
               </div>
@@ -59,7 +59,7 @@ export function ArticleList({ articles, searchQuery }: ArticleListProps) {
             <CardFooter className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1">
                 {article.tags.slice(0, 3).map((tag) => (
-                  <Badge key={tag} variant="outline" className="text-xs">
+                  <Badge key={tag} variant="outline" className="text-xs font-medium">
                     {tag}
                   </Badge>
                 ))}
@@ -69,7 +69,7 @@ export function ArticleList({ articles, searchQuery }: ArticleListProps) {
                   </span>
                 )}
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                 {format(new Date(article.updatedAt), 'yyyy-MM-dd')}
               </span>
             </CardFooter>

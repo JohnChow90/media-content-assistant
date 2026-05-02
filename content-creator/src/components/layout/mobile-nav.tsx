@@ -14,10 +14,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-// The 4 main tabs shown in the bottom bar (excluding "更多")
 const MAIN_TABS = NAV_ITEMS.slice(0, 4);
-
-// The remaining items shown in the "更多" sheet
 const MORE_ITEMS = NAV_ITEMS.slice(4);
 
 export function MobileNav() {
@@ -33,8 +30,7 @@ export function MobileNav() {
 
   return (
     <>
-      {/* Bottom Tab Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 h-14 border-t border-black/[0.06] bg-white/90 backdrop-blur-xl md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 h-14 border-t border-border/60 bg-background/90 backdrop-blur-xl md:hidden safe-area-bottom">
         <div className="flex items-center justify-around h-full px-2">
           {MAIN_TABS.map((item) => {
             const Icon = item.icon;
@@ -51,12 +47,11 @@ export function MobileNav() {
                 )}
               >
                 <Icon className="size-5" />
-                <span className="truncate max-w-[4rem]">{item.label}</span>
+                <span className="truncate max-w-[4rem] font-medium">{item.label}</span>
               </Link>
             );
           })}
 
-          {/* 更多 button */}
           <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
             <SheetTrigger
               render={
@@ -71,9 +66,9 @@ export function MobileNav() {
               }
             >
                 <MoreHorizontal className="size-5" />
-                <span>更多</span>
+                <span className="font-medium">更多</span>
             </SheetTrigger>
-            <SheetContent side="bottom" className="rounded-t-xl">
+            <SheetContent side="bottom" className="rounded-t-2xl">
               <SheetHeader>
                 <SheetTitle>更多功能</SheetTitle>
               </SheetHeader>
@@ -87,7 +82,7 @@ export function MobileNav() {
                       href={item.href}
                       onClick={() => setMoreOpen(false)}
                       className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors",
+                        "flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
                         active
                           ? "bg-primary/10 text-primary font-medium"
                           : "text-foreground hover:bg-muted"

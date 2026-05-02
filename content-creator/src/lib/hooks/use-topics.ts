@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { Topic } from '@/lib/types';
 import type { TopicStatus } from '@/lib/constants/status';
 import {
@@ -30,6 +30,19 @@ export function useTopics(filters?: TopicsFilters): UseTopicsReturn {
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'topics') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const topics = useMemo(() => {
     void version;
     if (!mounted) return [];
@@ -47,10 +60,6 @@ export function useTopics(filters?: TopicsFilters): UseTopicsReturn {
     return result;
   }, [filters, version, mounted]);
 
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
-
   return { topics, isLoading: !mounted, mutate };
 }
 
@@ -67,15 +76,24 @@ export function useTopic(id: string | null): UseTopicReturn {
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'topics') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const topic = useMemo(() => {
     void version;
     if (!mounted || !id) return undefined;
     return getTopicById(id);
   }, [id, version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { topic, isLoading: !mounted, mutate };
 }

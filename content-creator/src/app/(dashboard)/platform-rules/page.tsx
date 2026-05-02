@@ -40,13 +40,11 @@ export default function PlatformRulesPage() {
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // 表单状态
   const [formTitle, setFormTitle] = useState('');
   const [formContent, setFormContent] = useState('');
   const [formCategory, setFormCategory] = useState('');
   const [formPlatform, setFormPlatform] = useState('');
 
-  // 初始化种子数据
   useEffect(() => {
     seedData();
   }, []);
@@ -126,12 +124,11 @@ export default function PlatformRulesPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* 页面头部 */}
+    <div className="flex flex-col gap-6 animate-in-fade">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">平台规则</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             各平台运营规则与违规词库
           </p>
         </div>
@@ -155,15 +152,13 @@ export default function PlatformRulesPage() {
       </div>
 
       {fetchError && (
-        <div className="text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+        <div className="text-xs text-destructive bg-destructive/8 rounded-lg px-3 py-2 border border-destructive/15">
           {fetchError}
         </div>
       )}
 
-      {/* 平台筛选 */}
       <PlatformTab selected={activePlatform} onChange={setActivePlatform} />
 
-      {/* 主内容标签页 */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as MainTab)}>
         <TabsList>
           <TabsTrigger value="rules">
@@ -189,7 +184,6 @@ export default function PlatformRulesPage() {
         </TabsContent>
       </Tabs>
 
-      {/* 添加/编辑规则对话框 */}
       <Dialog
         open={showRuleDialog}
         onOpenChange={(open) => {

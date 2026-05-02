@@ -16,6 +16,13 @@ import {
 } from 'recharts';
 import { useMounted } from '@/lib/hooks/use-mounted';
 
+const BAR_COLORS = [
+  'oklch(0.50 0.18 265)',
+  'oklch(0.62 0.16 155)',
+  'oklch(0.60 0.14 300)',
+  'oklch(0.70 0.14 75)',
+];
+
 export function PlatformComparison() {
   const mounted = useMounted();
 
@@ -35,20 +42,20 @@ export function PlatformComparison() {
 
   if (!mounted) {
     return (
-      <Card>
+      <Card className="shadow-card">
         <CardHeader>
           <CardTitle>平台对比</CardTitle>
           <CardDescription>各平台核心指标对比</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-[280px] animate-pulse bg-muted rounded-lg" />
+          <div className="h-[280px] animate-pulse bg-muted/50 rounded-xl" />
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card>
+    <Card className="shadow-card">
       <CardHeader>
         <CardTitle>平台对比</CardTitle>
         <CardDescription>各平台核心指标对比</CardDescription>
@@ -56,7 +63,7 @@ export function PlatformComparison() {
       <CardContent>
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="" className="stroke-black/[0.04]" />
+            <CartesianGrid strokeDasharray="" className="stroke-border/50" />
             <XAxis
               dataKey="name"
               tick={{ fontSize: 11 }}
@@ -75,14 +82,23 @@ export function PlatformComparison() {
             />
             <Tooltip
               formatter={(value) => Number(value ?? 0).toLocaleString('zh-CN')}
-              labelStyle={{ color: 'oklch(0.13 0 0)' }}
-              contentStyle={{ border: '1px solid oklch(0.93 0 0)', borderRadius: '12px', boxShadow: 'none' }}
+              labelStyle={{ color: 'oklch(0.17 0.02 260)', fontWeight: 600 }}
+              contentStyle={{
+                border: '1px solid oklch(0.915 0.008 265)',
+                borderRadius: '12px',
+                boxShadow: '0 4px 12px oklch(0.45 0.05 265 / 0.08)',
+                background: 'oklch(1 0 0)',
+              }}
             />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="阅读量" fill="#3B82F6" radius={[3, 3, 0, 0]} />
-            <Bar dataKey="点赞数" fill="#F59E0B" radius={[3, 3, 0, 0]} />
-            <Bar dataKey="评论数" fill="#10B981" radius={[3, 3, 0, 0]} />
-            <Bar dataKey="分享数" fill="#8B5CF6" radius={[3, 3, 0, 0]} />
+            {['阅读量', '点赞数', '评论数', '分享数'].map((key, i) => (
+              <Bar
+                key={key}
+                dataKey={key}
+                fill={BAR_COLORS[i]}
+                radius={[4, 4, 0, 0]}
+              />
+            ))}
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

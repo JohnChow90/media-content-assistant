@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { Schedule } from '@/lib/types';
 import {
   getSchedules,
@@ -28,6 +28,19 @@ export function useSchedules(filters?: SchedulesFilters): UseSchedulesReturn {
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'schedules') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const schedules = useMemo(() => {
     void version;
     if (!mounted) return [];
@@ -50,10 +63,6 @@ export function useSchedules(filters?: SchedulesFilters): UseSchedulesReturn {
 
     return result;
   }, [filters, version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { schedules, isLoading: !mounted, mutate };
 }

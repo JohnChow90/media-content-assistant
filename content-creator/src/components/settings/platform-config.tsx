@@ -9,6 +9,7 @@ import {
 } from '@/lib/store/platforms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { RotateCcw, Save, Check, ChevronDown, ChevronUp, CircleHelp, Eye, EyeOff } from 'lucide-react';
 import { WechatIcon, ToutiaoIcon, BaijiahaoIcon, PengpaiIcon } from '@/components/icons/platform-logos';
@@ -81,10 +82,12 @@ export function PlatformConfig() {
     setTimeout(() => setSaved(false), 2000);
   }, [platforms]);
 
-  /** 检查平台是否已配置完成 */
+  /** 检查平台是否已配置完成（仅检查必填项） */
   const isConfigured = (platform: Platform) => {
     if (!platform.apiFields.length) return false;
-    return platform.apiFields.every(
+    const requiredFields = platform.apiFields.filter((field) => field.required);
+    if (!requiredFields.length) return false;
+    return requiredFields.every(
       (field) => platform.apiValues[field.key]?.trim()
     );
   };
@@ -211,6 +214,11 @@ export function PlatformConfig() {
                             <label className="text-[13px] font-medium">
                               {field.label}
                             </label>
+                            {field.required && (
+                              <span className="text-[10px] font-medium text-red-500">
+                                必填
+                              </span>
+                            )}
                             {/* 帮助提示 */}
                             <div className="group/help relative">
                               <CircleHelp className="size-3.5 text-muted-foreground/60 cursor-help" />
@@ -224,19 +232,34 @@ export function PlatformConfig() {
 
                           {/* 输入框行 */}
                           <div className="flex items-center gap-2">
-                            <Input
-                              type={field.secret && !secretVisible ? 'password' : 'text'}
-                              value={platform.apiValues[field.key] || ''}
-                              onChange={(e) =>
-                                handleApiValueChange(
-                                  platform.code,
-                                  field.key,
-                                  e.target.value
-                                )
-                              }
-                              placeholder={field.placeholder}
-                              className="h-9 text-sm"
-                            />
+                            {field.multiline ? (
+                              <Textarea
+                                value={platform.apiValues[field.key] || ''}
+                                onChange={(e) =>
+                                  handleApiValueChange(
+                                    platform.code,
+                                    field.key,
+                                    e.target.value
+                                  )
+                                }
+                                placeholder={field.placeholder}
+                                className="text-sm min-h-[60px]"
+                              />
+                            ) : (
+                              <Input
+                                type={field.secret && !secretVisible ? 'password' : 'text'}
+                                value={platform.apiValues[field.key] || ''}
+                                onChange={(e) =>
+                                  handleApiValueChange(
+                                    platform.code,
+                                    field.key,
+                                    e.target.value
+                                  )
+                                }
+                                placeholder={field.placeholder}
+                                className="h-9 text-sm"
+                              />
+                            )}
                             {field.secret && (
                               <Button
                                 variant="ghost"
@@ -262,6 +285,22 @@ export function PlatformConfig() {
                       );
                     })}
                   </div>
+
+                  {/* 注意事项 */}
+                  {platform.notes && platform.notes.length > 0 && (
+                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                      <div className="mb-2 text-xs font-medium text-amber-800">
+                        ⚠️ 注意事项
+                      </div>
+                      <ul className="flex flex-col gap-1.5">
+                        {platform.notes.map((note, index) => (
+                          <li key={index} className="text-[11px] leading-relaxed text-amber-700">
+                            {index + 1}. {note}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

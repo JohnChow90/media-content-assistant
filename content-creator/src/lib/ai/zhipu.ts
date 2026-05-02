@@ -10,7 +10,7 @@
  * - 注意：智谱 API 也支持 OpenAI 兼容格式，可直接复用 OpenAIProvider
  */
 
-import { BaseAIProvider, type ChatMessage } from './base-provider';
+import { BaseAIProvider, type ChatMessage, type SendMessageOptions, type ChatCompletion } from './base-provider';
 
 export class ZhipuProvider extends BaseAIProvider {
   name = 'zhipu';
@@ -29,5 +29,15 @@ export class ZhipuProvider extends BaseAIProvider {
     yield `- API 地址：https://open.bigmodel.cn/api/paas/v4/chat/completions\n`;
     yield `- 智谱 API 兼容 OpenAI 格式，后续可直接复用 OpenAIProvider\n`;
     yield `- 请在 AI 设置中配置 API Key 后使用`;
+  }
+
+  async sendMessageWithTools(options: SendMessageOptions): Promise<ChatCompletion> {
+    const chunks: string[] = [];
+    for await (const chunk of this.sendMessage(options.messages, options.model)) {
+      chunks.push(chunk);
+    }
+    return {
+      content: chunks.join(''),
+    };
   }
 }

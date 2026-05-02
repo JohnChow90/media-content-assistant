@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { HotTopic } from '@/lib/types';
 import { getHotTopics } from '@/lib/store/hot-topics';
 import { useMounted } from './use-mounted';
@@ -24,6 +24,19 @@ interface UseHotTopicsReturn {
 export function useHotTopics(filters?: HotTopicsFilters): UseHotTopicsReturn {
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
+
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'hot-topics') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
 
   const topics = useMemo(() => {
     void version;
@@ -51,10 +64,6 @@ export function useHotTopics(filters?: HotTopicsFilters): UseHotTopicsReturn {
 
     return result;
   }, [filters, version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { topics, isLoading: !mounted, mutate };
 }

@@ -21,18 +21,60 @@ function setToStorage<T>(key: string, value: T): void {
 
 const AI_SETTINGS_KEY = 'cc_ai_settings';
 
+const DEFAULT_MODEL: AIModel = {
+  id: 'bigmodel-glm-4-7-flash',
+  name: 'GLM-4.7-Flash (BigModel)',
+  provider: 'bigmodel',
+  modelCode: 'glm-4.7-flash',
+  apiKey: 'REDACTED_API_KEY',
+  endpoint: 'https://open.bigmodel.cn/api/paas/v4',
+  enabled: true,
+  maxTokens: 8192,
+  temperature: 0.7,
+  topP: 0.9,
+};
+
 const DEFAULT_SETTINGS: AISettings = {
-  activeModelId: '',
-  systemPrompt:
-    '你是内容创作助手，擅长帮助用户进行多平台内容运营管理。你可以协助用户进行选题策划、标题优化、内容创作、数据分析等工作。请用专业、友好的语气回答问题，并提供实用的建议。',
-  models: [],
+  activeModelId: DEFAULT_MODEL.id,
+  systemPrompt: '',
+  models: [DEFAULT_MODEL],
 };
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
+const KNOWN_MODEL_CODES: Record<string, string> = {
+  'bigmodel-glm-4-7-flash': 'glm-4.7-flash',
+  'glm-4-flash': 'glm-4-flash',
+  'glm-4-plus': 'glm-4-plus',
+  'glm-4-long': 'glm-4-long',
+  'deepseek-chat': 'deepseek-chat',
+  'deepseek-reasoner': 'deepseek-reasoner',
+  'qwen-turbo': 'qwen-turbo',
+  'qwen-plus': 'qwen-plus',
+  'qwen-max': 'qwen-max',
+};
+
+function migrateSettings(settings: AISettings): AISettings {
+  let changed = false;
+  const migratedModels = settings.models.map((m) => {
+    if (!m.modelCode && KNOWN_MODEL_CODES[m.id]) {
+      changed = true;
+      return { ...m, modelCode: KNOWN_MODEL_CODES[m.id] };
+    }
+    return m;
+  });
+  if (changed) {
+    const migrated = { ...settings, models: migratedModels };
+    setToStorage(AI_SETTINGS_KEY, migrated);
+    return migrated;
+  }
+  return settings;
+}
+
 /** 获取 AI 设置（如果从未设置过则返回默认值） */
 export function getAISettings(): AISettings {
-  return getFromStorage<AISettings>(AI_SETTINGS_KEY, DEFAULT_SETTINGS);
+  const settings = getFromStorage<AISettings>(AI_SETTINGS_KEY, DEFAULT_SETTINGS);
+  return migrateSettings(settings);
 }
 
 /** 更新 AI 设置（合并传入字段） */

@@ -12,6 +12,10 @@ export interface PlatformApiField {
   helpText: string;
   /** 是否为敏感信息（密码类型） */
   secret?: boolean;
+  /** 是否为多行文本输入 */
+  multiline?: boolean;
+  /** 是否为必填项 */
+  required?: boolean;
 }
 
 /** 平台配置 */
@@ -26,6 +30,8 @@ export interface Platform {
   apiFields: PlatformApiField[];
   /** API 参数值（key-value 存储） */
   apiValues: Record<string, string>;
+  /** 配置说明/注意事项 */
+  notes?: string[];
 }
 
 /** 热点话题 */
@@ -116,6 +122,8 @@ export interface AIModel {
   id: string;
   name: string;
   provider: string;
+  /** 发送到大模型 API 的实际模型代码（如 glm-4.7-flash） */
+  modelCode?: string;
   apiKey?: string;
   endpoint?: string;
   enabled: boolean;
@@ -135,6 +143,15 @@ export interface AIChatMessage {
   content: string;
   timestamp: string;
   model?: string;
+  toolCalls?: Array<{
+    id: string;
+    name: string;
+    args: Record<string, unknown>;
+    arguments?: string;
+    status: 'pending' | 'executing' | 'confirmed' | 'rejected' | 'done' | 'completed' | 'error' | 'requires_confirmation';
+    requiresConfirmation?: boolean;
+    result?: string;
+  }>;
 }
 
 /** AI 设置 */

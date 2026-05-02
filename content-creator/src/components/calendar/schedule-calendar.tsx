@@ -13,7 +13,7 @@ import { CalendarCell } from './calendar-cell';
 import type { Schedule } from '@/lib/types';
 
 const DAY_NAMES = ['一', '二', '三', '四', '五', '六', '日'];
-const TOTAL_DAYS = 35; // 7 columns x 5 rows
+const TOTAL_DAYS = 35;
 
 interface ScheduleCalendarProps {
   schedules: Schedule[];
@@ -31,12 +31,10 @@ export function ScheduleCalendar({
   onDelete,
 }: ScheduleCalendarProps) {
   const { days, schedulesByDate } = useMemo(() => {
-    // Start from the Monday of the week containing currentDate
     const calendarStart = startOfWeek(currentDate, { weekStartsOn: 1 });
     const calendarEnd = addDays(calendarStart, TOTAL_DAYS - 1);
     const allDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
-    // Group schedules by date
     const map = new Map<string, Schedule[]>();
     for (const schedule of schedules) {
       const dateStr = schedule.date;
@@ -52,9 +50,8 @@ export function ScheduleCalendar({
   }, [currentDate, schedules]);
 
   return (
-    <div className="rounded-2xl border border-black/[0.06] overflow-hidden">
-      {/* 星期头部 */}
-      <div className="grid grid-cols-7 border-b border-black/[0.06] bg-muted/20">
+    <div className="rounded-2xl border border-border/60 overflow-hidden shadow-card">
+      <div className="grid grid-cols-7 border-b border-border/60 bg-muted/20">
         {DAY_NAMES.map((name, index) => (
           <div
             key={name}
@@ -68,12 +65,11 @@ export function ScheduleCalendar({
         ))}
       </div>
 
-      {/* 日历主体 */}
       <div className="grid grid-cols-7">
         {days.map((day) => {
           const dateStr = format(day, 'yyyy-MM-dd');
           const daySchedules = schedulesByDate.get(dateStr) ?? [];
-          const isCurrentMonth = true; // All days are in the visible range
+          const isCurrentMonth = true;
 
           return (
             <CalendarCell

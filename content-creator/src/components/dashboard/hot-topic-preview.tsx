@@ -25,16 +25,16 @@ export function HotTopicPreview() {
   }, [topics]);
 
   return (
-    <Card>
+    <Card className="shadow-card">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-orange-500" />
+          <TrendingUp className="h-4 w-4 text-chart-5" />
           热门话题
         </CardTitle>
         <CardAction>
           <Link
             href="/hot-topics"
-            className="text-sm text-primary hover:underline"
+            className="text-sm text-primary hover:underline underline-offset-4 font-medium"
           >
             查看全部
           </Link>
@@ -42,12 +42,12 @@ export function HotTopicPreview() {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3 animate-pulse">
-                <div className="h-6 w-6 rounded bg-muted" />
-                <div className="flex-1 h-4 bg-muted rounded" />
-                <div className="h-4 w-16 bg-muted rounded" />
+                <div className="h-6 w-6 rounded bg-muted/50" />
+                <div className="flex-1 h-4 bg-muted/50 rounded" />
+                <div className="h-4 w-16 bg-muted/50 rounded" />
               </div>
             ))}
           </div>
@@ -56,15 +56,15 @@ export function HotTopicPreview() {
             暂无热门话题
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-1">
             {topTopics.map((topic, index) => {
               const platform = getPlatformByCode(topic.platform);
               return (
                 <div
                   key={topic.id}
-                  className="flex items-center gap-3 py-1"
+                  className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/40 transition-colors"
                 >
-                  <span className="w-5 text-right text-muted-foreground text-sm font-medium shrink-0">
+                  <span className={`w-5 text-right text-sm font-bold shrink-0 ${index < 3 ? 'text-primary' : 'text-muted-foreground'}`}>
                     {index + 1}
                   </span>
                   <span className="flex-1 text-sm truncate" title={topic.title}>
@@ -74,17 +74,17 @@ export function HotTopicPreview() {
                     {platform && (
                       <Badge
                         variant="secondary"
-                        className="text-[10px] px-1.5 py-0"
+                        className="text-[10px] px-1.5 py-0 font-medium"
                         style={{
-                          backgroundColor: `${platform.color}15`,
+                          backgroundColor: `${platform.color}12`,
                           color: platform.color,
-                          borderColor: `${platform.color}30`,
+                          borderColor: `${platform.color}25`,
                         }}
                       >
                         {platform.name.replace('微信公众号', '微信').replace('今日头条', '头条')}
                       </Badge>
                     )}
-                    <span className="text-xs text-foreground/60">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {formatHeat(topic.heat)}
                     </span>
                   </div>

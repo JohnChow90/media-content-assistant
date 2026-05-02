@@ -13,10 +13,10 @@ interface TopicCardProps {
 }
 
 function getHeatColor(heat: number): string {
-  if (heat > 10000) return 'text-red-500';
-  if (heat > 5000) return 'text-orange-500';
-  if (heat > 1000) return 'text-yellow-500';
-  return 'text-gray-400';
+  if (heat > 10000) return 'text-chart-5';
+  if (heat > 5000) return 'text-warning';
+  if (heat > 1000) return 'text-chart-4';
+  return 'text-muted-foreground';
 }
 
 function formatHeat(heat: number): string {
@@ -41,18 +41,19 @@ export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
   return (
     <div
       className={cn(
-        'rounded-2xl border border-black/[0.06] p-5 hover:bg-black/[0.02] transition-colors cursor-pointer relative group',
-        selected && 'border-l-[3px] border-l-primary bg-primary/[0.03]'
+        'rounded-2xl border border-border/60 p-5 transition-all duration-200 cursor-pointer relative group shadow-card hover:shadow-card-hover',
+        selected
+          ? 'border-primary/30 bg-primary/[0.03] ring-1 ring-primary/20'
+          : 'hover:bg-muted/20'
       )}
       onClick={() => onToggleSelect(topic.id)}
     >
-      {/* 选中勾选圆圈 - hover 时显示 */}
       <button
         className={cn(
-          'absolute top-3 right-3 size-5 rounded-full flex items-center justify-center transition-all opacity-0 group-hover:opacity-100',
+          'absolute top-3 right-3 size-5 rounded-full flex items-center justify-center transition-all duration-200 opacity-0 group-hover:opacity-100',
           selected
-            ? 'opacity-100 bg-primary text-primary-foreground'
-            : 'border border-muted-foreground/30 hover:border-primary bg-white'
+            ? 'opacity-100 bg-primary text-primary-foreground shadow-sm'
+            : 'border border-border hover:border-primary bg-card'
         )}
         onClick={(e) => {
           e.stopPropagation();
@@ -63,19 +64,15 @@ export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
         {selected && <Check className="size-3" />}
       </button>
 
-      {/* 标题 */}
       <h3 className="text-[15px] font-medium leading-snug mb-1.5 line-clamp-2">
         {topic.title}
       </h3>
 
-      {/* 摘要 */}
       <p className="text-xs text-muted-foreground line-clamp-1 mb-3">
         {topic.summary}
       </p>
 
-      {/* 底部元信息 - 一行 */}
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        {/* 热度 */}
+      <div className="flex items-center gap-2.5 text-xs text-muted-foreground flex-wrap">
         <span
           className={cn('flex items-center gap-1 font-medium', getHeatColor(topic.heat))}
         >
@@ -83,35 +80,28 @@ export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
           {formatHeat(topic.heat)}
         </span>
 
-        {/* 分隔符 */}
-        <span className="text-black/[0.08]">|</span>
+        <span className="text-border">·</span>
 
-        {/* 来源 */}
         <span>{topic.source}</span>
 
-        {/* 分隔符 */}
-        <span className="text-black/[0.08]">|</span>
+        <span className="text-border">·</span>
 
-        {/* 平台图标 */}
         {platform && (
           <PlatformIcon platform={topic.platform} size="sm" />
         )}
 
-        {/* 分隔符 */}
-        <span className="text-black/[0.08]">|</span>
+        <span className="text-border">·</span>
 
-        {/* 分类 */}
         <span>{topic.category}</span>
 
-        {/* 原文链接 */}
         {topic.url && isValidUrl(topic.url) && (
           <>
-            <span className="text-black/[0.08]">|</span>
+            <span className="text-border">·</span>
             <a
               href={topic.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline inline-flex items-center gap-0.5"
+              className="text-primary hover:underline inline-flex items-center gap-0.5 font-medium"
               onClick={(e) => e.stopPropagation()}
             >
               <ExternalLink className="size-3" />
