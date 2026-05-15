@@ -183,6 +183,14 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
           endpoint: currentModel?.endpoint,
           toolsEnabled: true,
           pageContext: pageContextStr,
+          toolResults: (currentMessages as unknown[]).some((m: unknown) =>
+            typeof m === 'object' && m !== null && 'role' in m && (m as { role: string }).role === 'tool'
+          )
+            ? (currentMessages as unknown[]).filter(
+                (m: unknown): m is { role: 'tool'; tool_call_id: string; name: string; content: string } =>
+                  typeof m === 'object' && m !== null && 'role' in m && (m as { role: string }).role === 'tool'
+              )
+            : undefined,
         }),
         signal: abortController.signal,
       });

@@ -95,7 +95,7 @@ export function StatsCards() {
         return (
           <div
             key={stat.label}
-            className={`animate-in-up stagger-${index + 1} rounded-2xl border border-border/60 bg-gradient-to-br ${stat.gradient} p-6 shadow-card hover:shadow-card-hover transition-shadow duration-300`}
+            className={`animate-in-up stagger-${index + 1} rounded-2xl border border-border/60 bg-gradient-to-br ${stat.gradient} p-6 shadow-card transition-all duration-300 hover:scale-[1.02] hover:shadow-card-lg cursor-default`}
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-muted-foreground">{stat.label}</span>
