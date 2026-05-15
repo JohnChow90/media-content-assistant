@@ -1,9 +1,10 @@
 'use client';
 
-import { Settings, Monitor, Bot } from 'lucide-react';
+import { Settings, Monitor, Bot, Database } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { PlatformConfig } from '@/components/settings/platform-config';
 import { AIModelConfig } from '@/components/settings/ai-model-config';
+import { DataManagement } from '@/components/settings/data-management';
 
 export default function SettingsPage() {
   return (
@@ -15,7 +16,7 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">系统设置</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            管理平台配置和AI模型设置
+            管理平台配置、AI模型和数据
           </p>
         </div>
       </div>
@@ -30,6 +31,10 @@ export default function SettingsPage() {
             <Bot className="size-4" />
             AI 模型
           </TabsTrigger>
+          <TabsTrigger value="data">
+            <Database className="size-4" />
+            数据管理
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="platforms">
@@ -38,6 +43,10 @@ export default function SettingsPage() {
 
         <TabsContent value="ai">
           <AIModelConfig />
+        </TabsContent>
+
+        <TabsContent value="data">
+          <DataManagement />
         </TabsContent>
       </Tabs>
     </div>
