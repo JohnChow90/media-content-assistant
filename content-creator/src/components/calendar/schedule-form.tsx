@@ -11,15 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { PLATFORMS } from '@/lib/constants/platforms';
 import type { Schedule } from '@/lib/types';
 
 export interface ScheduleFormData {
@@ -40,7 +32,7 @@ interface ScheduleFormProps {
 
 const DEFAULT_FORM_DATA: ScheduleFormData = {
   title: '',
-  platform: '',
+  platform: 'wechat',
   date: '',
   time: '',
   notes: '',
@@ -118,32 +110,6 @@ export function ScheduleForm({
               onChange={(e) => updateField('title', e.target.value)}
               placeholder="输入排期标题"
             />
-          </div>
-
-          {/* 平台 */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">平台</label>
-            <Select
-              value={formData.platform}
-              onValueChange={(value) => updateField('platform', value ?? '')}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="选择平台" />
-              </SelectTrigger>
-              <SelectContent>
-                {PLATFORMS.map((platform) => (
-                  <SelectItem key={platform.code} value={platform.code}>
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="inline-block size-2.5 rounded-full"
-                        style={{ backgroundColor: platform.color }}
-                      />
-                      {platform.name}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
 
           {/* 日期 + 时间 */}

@@ -1,33 +1,17 @@
 import type { AISettings, AIModel } from '@/lib/types';
-
-// ─── localStorage helpers ────────────────────────────────────────────────────
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
-}
-
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(key, JSON.stringify(value));
-}
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const AI_SETTINGS_KEY = 'cc_ai_settings';
 
 const DEFAULT_MODEL: AIModel = {
-  id: 'bigmodel-glm-4-7-flash',
-  name: 'GLM-4.7-Flash (BigModel)',
-  provider: 'bigmodel',
-  modelCode: 'glm-4.7-flash',
-  apiKey: 'a1794fb123f740c091f93e20a9900e26.IZC5ZLmtAH5Bz35s',
-  endpoint: 'https://open.bigmodel.cn/api/paas/v4',
+  id: 'deepseek-v4-flash',
+  name: 'DeepSeek-V4-Flash',
+  provider: 'deepseek',
+  modelCode: 'deepseek-v4-flash',
+  apiKey: '',
+  endpoint: 'https://api.deepseek.com/v1',
   enabled: true,
   maxTokens: 8192,
   temperature: 0.7,
@@ -43,10 +27,7 @@ const DEFAULT_SETTINGS: AISettings = {
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 const KNOWN_MODEL_CODES: Record<string, string> = {
-  'bigmodel-glm-4-7-flash': 'glm-4.7-flash',
-  'glm-4-flash': 'glm-4-flash',
-  'glm-4-plus': 'glm-4-plus',
-  'glm-4-long': 'glm-4-long',
+  'deepseek-v4-flash': 'deepseek-v4-flash',
   'deepseek-chat': 'deepseek-chat',
   'deepseek-reasoner': 'deepseek-reasoner',
   'qwen-turbo': 'qwen-turbo',
@@ -119,6 +100,12 @@ export function addModel(model: AIModel): AISettings {
   }
   setToStorage(AI_SETTINGS_KEY, current);
   return current;
+}
+
+/** 检查是否已配置任何可用的 AI 模型（有 API Key） */
+export function hasAIConfig(): boolean {
+  const settings = getAISettings();
+  return settings.models.some((m) => m.enabled && m.apiKey && m.apiKey.length > 0);
 }
 
 /** 删除模型 */

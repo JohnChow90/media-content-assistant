@@ -167,9 +167,9 @@ export function TopicTable({ topics, onEdit, onDelete }: TopicTableProps) {
                 <span className="flex items-center gap-1.5 text-sm">
                   <span
                     className="inline-block size-2.5 rounded-full"
-                    style={{ backgroundColor: PRIORITY_COLORS[topic.priority] }}
+                    style={{ backgroundColor: PRIORITY_COLORS[topic.priority] ?? '#94A3B8' }}
                   />
-                  {PRIORITY_LABELS[topic.priority]}
+                  {PRIORITY_LABELS[topic.priority] ?? topic.priority}
                 </span>
               </TableCell>
 

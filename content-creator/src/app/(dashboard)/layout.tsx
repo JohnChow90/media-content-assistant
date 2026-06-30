@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { TopBar } from "@/components/layout/top-bar";
+import { ErrorBoundary } from "@/components/shared/error-boundary";
 
 const MobileNav = dynamic(
   () => import("@/components/layout/mobile-nav").then((m) => ({ default: m.MobileNav })),
@@ -36,7 +37,9 @@ export default function DashboardLayout({
         </header>
 
         <main className="flex-1 w-full mx-auto p-6 pb-20 md:p-8 lg:p-10 max-w-[1400px]">
-          {children}
+          <ErrorBoundary>
+            {children}
+          </ErrorBoundary>
         </main>
       </div>
 

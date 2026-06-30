@@ -1,31 +1,8 @@
 import type { Platform } from '@/lib/types';
 import { PLATFORMS } from '@/lib/constants/platforms';
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 const STORAGE_KEY = 'cc_platforms';
-
-/** 从 localStorage 读取数据，服务端渲染时返回默认值 */
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return defaultValue;
-    return JSON.parse(raw) as T;
-  } catch {
-    return defaultValue;
-  }
-}
-
-/** 写入 localStorage */
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // 存储空间不足时静默失败
-  }
-}
-
-/** 获取所有平台配置 */
 export function getPlatforms(): Platform[] {
   return getFromStorage<Platform[]>(STORAGE_KEY, PLATFORMS);
 }

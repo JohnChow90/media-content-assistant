@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { X, Trash2, Loader2, Bot, Check, XCircle, AlertTriangle, Wrench } from "lucide-react";
+import { X, Trash2, Loader2, Bot, Check, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { ChatMessage } from "./chat-message";
 import { ChatInput } from "./chat-input";
 import { ModelSelector } from "./model-selector";
 import { QuickActions } from "./quick-actions";
-import { getPageContext, getPageContextData } from "@/lib/ai/page-context";
+import { getPageContextData } from "@/lib/ai/page-context";
 import {
   confirmAndExecute,
   isWriteTool,
@@ -48,6 +48,23 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
   const [pendingConfirmation, setPendingConfirmation] = useState<ConfirmationDialog | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const processToolCallLoopRef = useRef<(
+    chatMessages: { role: string; content: string }[],
+    modelId: string,
+    providerName: string,
+    currentModel: AIModel | undefined,
+    pageContextStr: string | undefined,
+    assistantId: string,
+    abortController: AbortController,
+  ) => Promise<void>>(null as unknown as (
+    chatMessages: { role: string; content: string }[],
+    modelId: string,
+    providerName: string,
+    currentModel: AIModel | undefined,
+    pageContextStr: string | undefined,
+    assistantId: string,
+    abortController: AbortController,
+  ) => Promise<void>);
 
   // 自动滚动到底部
   useEffect(() => {
@@ -112,7 +129,7 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
       abortControllerRef.current = abortController;
 
       try {
-        await processToolCallLoop(
+        await processToolCallLoopRef.current(
           chatMessages,
           currentModel?.modelCode || activeModelId,
           providerName,
@@ -149,13 +166,22 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
     [isStreaming, messages, activeModelId, models, pathname],
   );
 
-  /**
-   * 工具调用主循环：
-   * 1. 调用 API（非流式，启用 tools）
-   * 2. 如果返回 tool_calls，展示并处理（读工具直接执行，写工具弹确认框）
-   * 3. 把工具结果传回 API
-   * 4. 重复直到模型返回纯文本回复
-   */
+  function showConfirmationDialog(toolCall: ToolCallInfo): Promise<boolean> {
+    return new Promise((resolve) => {
+      setPendingConfirmation({
+        toolCall,
+        onConfirm: () => {
+          setPendingConfirmation(null);
+          resolve(true);
+        },
+        onReject: () => {
+          setPendingConfirmation(null);
+          resolve(false);
+        },
+      });
+    });
+  }
+
   async function processToolCallLoop(
     chatMessages: { role: string; content: string }[],
     modelId: string,
@@ -319,22 +345,20 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
           );
         }
 
-        // 把工具结果附加到消息中，继续下一轮
-        currentMessages = [
-          ...currentMessages,
-          { role: "assistant" as const, content: `[调用了 ${toolResults.length} 个工具]` },
-        ];
-        // 注意：toolResults 会由下一轮 API 的 toolResults 参数传递
-        // 我们需要修改 API 调用方式，改为带 toolResults 的格式
         currentMessages = [
           ...chatMessages,
+          {
+            role: "assistant" as const,
+            content: null,
+            tool_calls: toolCalls,
+          } as unknown as { role: string; content: string },
           ...toolResults.map((r) => ({
             role: "tool" as const,
             tool_call_id: r.tool_call_id,
             name: r.name,
             content: r.result,
           })),
-        ];
+        ] as { role: string; content: string }[];
         continue;
       }
 
@@ -358,24 +382,9 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
     );
   }
 
-  /**
-   * 显示确认对话框，返回用户是否确认
-   */
-  function showConfirmationDialog(toolCall: ToolCallInfo): Promise<boolean> {
-    return new Promise((resolve) => {
-      setPendingConfirmation({
-        toolCall,
-        onConfirm: () => {
-          setPendingConfirmation(null);
-          resolve(true);
-        },
-        onReject: () => {
-          setPendingConfirmation(null);
-          resolve(false);
-        },
-      });
-    });
-  }
+  useEffect(() => {
+    processToolCallLoopRef.current = processToolCallLoop;
+  });
 
   const handleClearMessages = useCallback(() => {
     if (abortControllerRef.current) {

@@ -1,0 +1,31 @@
+{
+  "name": "内容创作助手",
+  "short_name": "创作助手",
+  "description": "多平台智能内容创作运营管理系统 - 热点追踪、选题规划、排期管理",
+  "start_url": "/chat",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["productivity", "business"],
+  "lang": "zh-CN",
+  "scope": "/"
+}

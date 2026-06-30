@@ -10,6 +10,7 @@
  */
 
 import { NextRequest } from 'next/server';
+import type { ZodIssue } from 'zod';
 import {
   getProvider,
   getOrCreateOpenAICompatibleProvider,
@@ -20,35 +21,42 @@ import { OpenAIProvider } from '@/lib/ai/openai';
 import type {
   ChatMessage,
   ExtendedChatMessage,
-  ToolCall,
   ToolDefinition,
   ToolResultMessage,
 } from '@/lib/ai/base-provider';
+import { ChatRequestSchema } from '@/lib/api/schemas';
+import { checkRateLimit, createRateLimitResponse } from '@/lib/api/rate-limit';
 
 export const runtime = 'edge';
 
-interface ChatRequestBody {
-  messages: { role: string; content: string }[];
-  model?: string;
-  provider?: string;
-  apiKey?: string;
-  endpoint?: string;
-  systemPrompt?: string;
-  /** 启用工具调用模式（非流式） */
-  toolsEnabled?: boolean;
-  /** 工具执行结果（上一轮工具执行后传回） */
-  toolResults?: {
-    tool_call_id: string;
-    name: string;
-    result: string;
-  }[];
-  /** 页面上下文数据（结构化） */
-  pageContext?: string;
-}
-
 export async function POST(request: NextRequest) {
   try {
-    const body: ChatRequestBody = await request.json();
+    // IP 限流检查
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip') ||
+      '127.0.0.1';
+    const rateLimitResult = checkRateLimit(ip);
+    if (!rateLimitResult.allowed) {
+      return createRateLimitResponse(rateLimitResult);
+    }
+    const body = await request.json();
+    const parsed = ChatRequestSchema.safeParse(body);
+
+    if (!parsed.success) {
+      const zodErrors = parsed.error.issues.map((issue: ZodIssue) => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+      }));
+      return new Response(
+        JSON.stringify({
+          error: '请求参数验证失败',
+          details: zodErrors,
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
     const {
       messages,
       model,
@@ -59,7 +67,7 @@ export async function POST(request: NextRequest) {
       toolsEnabled = false,
       toolResults,
       pageContext,
-    } = body;
+    } = parsed.data;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return new Response(
@@ -80,10 +88,19 @@ export async function POST(request: NextRequest) {
         role: 'system' as const,
         content: finalSystemPrompt,
       },
-      ...messages.map((m) => ({
-        role: m.role as 'user' | 'assistant' | 'system',
-        content: m.content,
-      })),
+      ...messages.map((m) => {
+        if (m.role === 'assistant' && m.tool_calls) {
+          return {
+            role: 'assistant' as const,
+            content: m.content || '',
+            tool_calls: m.tool_calls,
+          };
+        }
+        return {
+          role: m.role as 'user' | 'assistant' | 'system',
+          content: m.content || '',
+        };
+      }),
     ];
 
     // 如果有工具执行结果，添加到消息列表
@@ -109,7 +126,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!provider) {
-      return createMockStreamResponse(messages);
+      return createMockStreamResponse(messages as { role: string; content: string }[]);
     }
 
     // 动态更新提供者配置

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { AnalyticsData } from '@/lib/types';
 import {
   getAnalyticsData,
@@ -42,6 +42,16 @@ export function useAnalytics(filters?: AnalyticsFilters): UseAnalyticsReturn {
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = () => mutate();
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const analytics = useMemo(() => {
     void version;
     if (!mounted) return [];
@@ -60,10 +70,6 @@ export function useAnalytics(filters?: AnalyticsFilters): UseAnalyticsReturn {
     result.sort((a, b) => a.date.localeCompare(b.date));
     return result;
   }, [filters, version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { analytics, isLoading: !mounted, mutate };
 }
@@ -94,6 +100,16 @@ export function useAnalyticsSummary(platform?: string): UseAnalyticsSummaryRetur
   const [version, setVersion] = useState(0);
   const mounted = useMounted();
 
+  const mutate = useCallback(() => {
+    setVersion((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const handler = () => mutate();
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [mutate]);
+
   const summary = useMemo(() => {
     void version;
     if (!mounted) {
@@ -101,10 +117,6 @@ export function useAnalyticsSummary(platform?: string): UseAnalyticsSummaryRetur
     }
     return storeGetAnalyticsSummary(platform);
   }, [platform, version, mounted]);
-
-  const mutate = useCallback(() => {
-    setVersion((prev) => prev + 1);
-  }, []);
 
   return { summary, isLoading: !mounted, mutate };
 }

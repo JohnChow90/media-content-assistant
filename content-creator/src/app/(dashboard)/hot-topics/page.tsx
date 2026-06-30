@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Flame, Sparkles, RefreshCw } from "lucide-react";
 import type { HotTopic } from "@/lib/types";
-import { refreshHotTopicsFromAI } from "@/lib/store/hot-topics";
+import { refreshHotTopics } from "@/lib/store/hot-topics";
 
 function generateTopicPreview(hotTopic: HotTopic) {
   const platform = getPlatformByCode(hotTopic.platform);
@@ -37,7 +37,6 @@ function generateTopicPreview(hotTopic: HotTopic) {
 export default function HotTopicsPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("全部");
-  const [platform, setPlatform] = useState("全部");
   const [sort, setSort] = useState("heat_desc");
 
   const [selectedTopics, setSelectedTopics] = useState<Set<string>>(new Set());
@@ -53,9 +52,8 @@ export default function HotTopicsPage() {
     () => ({
       query: search || undefined,
       category: category !== "全部" ? category : undefined,
-      platform: platform !== "全部" ? platform : undefined,
     }),
-    [search, category, platform]
+    [search, category]
   );
 
   const { topics, isLoading, mutate } = useHotTopics(filters);
@@ -132,7 +130,7 @@ export default function HotTopicsPage() {
     setRefreshing(true);
     setRefreshError(null);
     try {
-      await refreshHotTopicsFromAI();
+      await refreshHotTopics();
       mutate();
     } catch (err) {
       setRefreshError(err instanceof Error ? err.message : "刷新热点失败");
@@ -180,8 +178,6 @@ export default function HotTopicsPage() {
         onSearchChange={setSearch}
         category={category}
         onCategoryChange={setCategory}
-        platform={platform}
-        onPlatformChange={setPlatform}
         sort={sort}
         onSortChange={setSort}
       />

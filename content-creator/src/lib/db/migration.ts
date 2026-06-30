@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import type { Team, Topic, Schedule, HotTopic, KnowledgeArticle, PlatformRule, ViolationWord } from '@/lib/supabase/database.types';
+import { getFromStorage } from '@/lib/utils/storage';
 
 const supabase = createClient();
 
@@ -232,16 +233,6 @@ export async function migrateToDatabase(teamId: string): Promise<MigrationResult
   }
 
   return result;
-}
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
 }
 
 export function hasLocalData(): boolean {

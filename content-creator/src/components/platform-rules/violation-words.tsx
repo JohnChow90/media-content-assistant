@@ -36,7 +36,6 @@ import {
   deleteViolationWord,
   searchViolationWords,
 } from '@/lib/store/platform-rules';
-import { PLATFORMS } from '@/lib/constants/platforms';
 import type { ViolationWord } from '@/lib/types';
 
 interface ViolationWordsProps {
@@ -68,11 +67,11 @@ const LEVEL_CONFIG: Record<
 };
 
 function getPlatformName(code: string): string {
-  return PLATFORMS.find((p) => p.code === code)?.name ?? code;
+  return code === 'wechat' ? '微信公众号' : code;
 }
 
 function getPlatformColor(code: string): string {
-  return PLATFORMS.find((p) => p.code === code)?.color ?? '#888';
+  return code === 'wechat' ? '#07C160' : '#888';
 }
 
 export function ViolationWords({ platform }: ViolationWordsProps) {
@@ -80,7 +79,7 @@ export function ViolationWords({ platform }: ViolationWordsProps) {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [newWord, setNewWord] = useState('');
   const [newLevel, setNewLevel] = useState<ViolationWord['level']>('warning');
-  const [newPlatform, setNewPlatform] = useState('');
+  const [newPlatform, setNewPlatform] = useState('wechat');
   const [newDescription, setNewDescription] = useState('');
 
   const [version, setVersion] = useState(0);
@@ -282,18 +281,9 @@ export function ViolationWords({ platform }: ViolationWordsProps) {
 
             <div className="grid gap-2">
               <label className="text-sm font-medium">平台</label>
-              <select
-                value={newPlatform}
-                onChange={(e) => setNewPlatform(e.target.value)}
-                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <option value="">请选择平台</option>
-                {PLATFORMS.map((p) => (
-                  <option key={p.code} value={p.code}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <div className="h-8 flex items-center px-2.5 text-sm rounded-lg border border-input/50 bg-muted/30 text-muted-foreground">
+                微信公众号
+              </div>
             </div>
 
             <div className="grid gap-2">

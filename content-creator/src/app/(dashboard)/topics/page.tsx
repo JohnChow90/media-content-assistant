@@ -7,9 +7,12 @@ import { Plus, LayoutGrid, List } from 'lucide-react';
 import { TopicKanban } from '@/components/topics/topic-kanban';
 import { TopicTable } from '@/components/topics/topic-table';
 import { TopicForm, type TopicFormData } from '@/components/topics/topic-form';
+import { ExportButton } from '@/components/shared/export-button';
 import { useTopics, useCreateTopic, useUpdateTopic, useDeleteTopic } from '@/lib/hooks/use-topics';
 import { seedData } from '@/lib/store/seed';
 import type { Topic } from '@/lib/types';
+import { getTopics } from '@/lib/store/topics';
+import { TOPIC_STATUS_LABELS, PRIORITY_LABELS } from '@/lib/constants/status';
 
 type ViewMode = 'kanban' | 'table';
 
@@ -96,10 +99,35 @@ export default function TopicsPage() {
           <h1 className="text-2xl font-bold tracking-tight">选题规划</h1>
           <p className="mt-1 text-sm text-muted-foreground">管理和追踪内容选题</p>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)}>
-          <Plus className="size-4" />
-          新建选题
-        </Button>
+        <div className="flex items-center gap-2">
+          <ExportButton<Record<string, unknown>>
+            getData={() => {
+              const data = getTopics();
+              return data.map((t: Topic) => ({
+                ...t,
+                status: TOPIC_STATUS_LABELS[t.status as keyof typeof TOPIC_STATUS_LABELS] || t.status,
+                priority: PRIORITY_LABELS[t.priority as keyof typeof PRIORITY_LABELS] || t.priority,
+              })) as unknown as Record<string, unknown>[];
+            }}
+            columns={[
+              { key: 'title', label: '标题' },
+              { key: 'status', label: '状态' },
+              { key: 'priority', label: '优先级' },
+              { key: 'platform', label: '平台' },
+              { key: 'description', label: '描述' },
+              { key: 'scheduledDate', label: '计划日期' },
+              { key: 'createdAt', label: '创建时间' },
+            ]}
+            filename={`选题数据_${new Date().toISOString().slice(0, 10)}`}
+            label="导出"
+            variant="outline"
+            size="sm"
+          />
+          <Button onClick={() => setShowCreateDialog(true)}>
+            <Plus className="size-4" />
+            新建选题
+          </Button>
+        </div>
       </div>
 
       <Tabs value={view} onValueChange={(v) => setView(v as ViewMode)}>
