@@ -1,22 +1,6 @@
 import type { KnowledgeArticle } from '@/lib/types';
 import { emitStoreChange } from './store-events';
-
-// ─── localStorage helpers ────────────────────────────────────────────────────
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
-}
-
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(key, JSON.stringify(value));
-}
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -84,8 +68,9 @@ export function deleteArticle(id: string): boolean {
 
 /** 获取所有不重复的分类列表 */
 export function getCategories(): string[] {
+  const DEFAULT_CATEGORIES = ['运营技巧', '平台规则', '创作指南', '案例分析', '行业动态'];
   const articles = getFromStorage<KnowledgeArticle[]>(KNOWLEDGE_KEY, []);
-  const categories = new Set(articles.map((a) => a.category));
+  const categories = new Set([...DEFAULT_CATEGORIES, ...articles.map((a) => a.category)]);
   return Array.from(categories).sort();
 }
 

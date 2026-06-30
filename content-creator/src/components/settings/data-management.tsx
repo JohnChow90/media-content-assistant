@@ -163,7 +163,7 @@ export function DataManagement() {
               {importing ? '导入中...' : '导入数据'}
               <input
                 type="file"
-                accept=".json"
+                accept=".json,.csv,.md,.markdown,.txt,.docx,.xlsx,.xls"
                 onChange={handleImport}
                 className="hidden"
                 disabled={importing}
@@ -206,9 +206,15 @@ export function DataManagement() {
         <CardContent>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><strong>导出数据：</strong>将所有模块数据保存为 JSON 文件，可用于备份或跨设备传输</li>
-            <li><strong>导入数据：</strong>从 JSON 文件恢复数据（会合并覆盖现有数据）</li>
+            <li><strong>导入数据：</strong>支持 JSON、CSV、Markdown、TXT、Word、Excel 等格式
+              <ul className="mt-1 ml-4 space-y-0.5">
+                <li>• <strong>JSON</strong> — 全量备份恢复</li>
+                <li>• <strong>CSV / Excel</strong> — 自动识别数据类型导入：运营数据（含日期/阅读/粉丝列）→ 仪表盘；选题（含标题/描述列）→ 选题规划；文章（含内容列）→ 运营宝典</li>
+                <li>• <strong>Markdown / TXT</strong> — 导入为知识文章</li>
+                <li>• <strong>Word</strong> — 提取文本内容导入为知识文章</li>
+              </ul>
+            </li>
             <li><strong>清理无效数据：</strong>删除损坏或空的存储条目</li>
-            <li><strong>跨设备同步：</strong>A设备导出 → 文件传输 → B设备导入</li>
           </ul>
         </CardContent>
       </Card>

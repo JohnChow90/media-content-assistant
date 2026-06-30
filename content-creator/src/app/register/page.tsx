@@ -16,7 +16,7 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const { signUp } = useAuth();
+  const { signUp, isConfigured } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,8 +34,13 @@ export default function RegisterPage() {
       );
       setIsLoading(false);
     } else {
-      setSuccess(true);
-      setIsLoading(false);
+      if (!isConfigured) {
+        // 本地模式：直接跳转到首页
+        router.push('/');
+      } else {
+        setSuccess(true);
+        setIsLoading(false);
+      }
     }
   };
 

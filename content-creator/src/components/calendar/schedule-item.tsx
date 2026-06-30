@@ -57,7 +57,7 @@ export function ScheduleItem({ schedule, onEdit, onDelete }: ScheduleItemProps) 
       )}
 
       {/* 操作按钮 */}
-      <div className="absolute right-0.5 top-0.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute right-0.5 top-0.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         <button
           className="inline-flex size-4 items-center justify-center rounded hover:bg-foreground/10"
           onClick={(e) => { e.stopPropagation(); onEdit(schedule); }}

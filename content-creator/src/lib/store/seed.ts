@@ -15,22 +15,7 @@ import { addAnalyticsData, clearAnalyticsData } from './analytics';
 import { addArticle, clearArticles } from './knowledge';
 import { addRule, addViolationWord, clearRules, clearViolationWords } from './platform-rules';
 
-// ─── localStorage helpers ────────────────────────────────────────────────────
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
-}
-
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(key, JSON.stringify(value));
-}
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 // ─── Seed guard ──────────────────────────────────────────────────────────────
 

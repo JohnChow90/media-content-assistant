@@ -26,11 +26,22 @@ function hasSupabaseConfig(): boolean {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => {
+    if (typeof window === 'undefined') return null;
+    if (hasSupabaseConfig()) return null;
+    const localUserData = localStorage.getItem('cc_local_user');
+    if (localUserData) {
+      try {
+        const { email } = JSON.parse(localUserData);
+        return { id: 'local-user', email, user_metadata: {} } as unknown as User;
+      } catch {}
+    }
+    return null;
+  });
   const [profile, setProfile] = useState<Profile | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
   const [teamRole, setTeamRole] = useState<TeamMember['role'] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !hasSupabaseConfig() ? false : true);
   const isConfigured = hasSupabaseConfig();
 
   const loadUserData = useCallback(async (userId: string) => {
@@ -77,7 +88,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isConfigured) {
-      setIsLoading(false);
       return;
     }
 
@@ -124,7 +134,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     if (!isConfigured) {
-      return { error: new Error('数据库未配置，无法登录') };
+      // 本地单用户模式：直接登录成功
+      const localUser = { id: 'local-user', email, user_metadata: { display_name: email.split('@')[0] } } as unknown as User;
+      setUser(localUser);
+      localStorage.setItem('cc_local_user', JSON.stringify({ email }));
+      return { error: null };
     }
     try {
       const { createClient } = await import('./client');
@@ -138,7 +152,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = async (email: string, password: string, displayName?: string) => {
     if (!isConfigured) {
-      return { error: new Error('数据库未配置，无法注册') };
+      // 本地单用户模式：注册成功，直接登录
+      const localUser = { id: 'local-user', email, user_metadata: { display_name: displayName || email.split('@')[0] } } as unknown as User;
+      setUser(localUser);
+      localStorage.setItem('cc_local_user', JSON.stringify({ email, displayName }));
+      return { error: null };
     }
     try {
       const { createClient } = await import('./client');
@@ -157,7 +175,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
-    if (!isConfigured) return;
+    if (!isConfigured) {
+      setUser(null);
+      setProfile(null);
+      setTeam(null);
+      setTeamRole(null);
+      localStorage.removeItem('cc_local_user');
+      // 不需要 reload/server call
+      return;
+    }
     try {
       const { createClient } = await import('./client');
       const supabase = createClient();

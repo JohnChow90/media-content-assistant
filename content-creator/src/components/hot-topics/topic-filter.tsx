@@ -9,7 +9,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Search, Filter } from "lucide-react";
-import { PLATFORMS } from "@/lib/constants/platforms";
 
 const CATEGORIES = ["全部", "科技", "财经", "文化", "教育", "健康", "娱乐"];
 
@@ -23,8 +22,6 @@ interface TopicFilterProps {
   onSearchChange: (value: string) => void;
   category: string;
   onCategoryChange: (value: string) => void;
-  platform: string;
-  onPlatformChange: (value: string) => void;
   sort: string;
   onSortChange: (value: string) => void;
 }
@@ -34,8 +31,6 @@ export function TopicFilter({
   onSearchChange,
   category,
   onCategoryChange,
-  platform,
-  onPlatformChange,
   sort,
   onSortChange,
 }: TopicFilterProps) {
@@ -62,21 +57,6 @@ export function TopicFilter({
           {CATEGORIES.map((cat) => (
             <SelectItem key={cat} value={cat}>
               {cat}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      {/* 平台筛选 */}
-      <Select value={platform} onValueChange={(v) => v && onPlatformChange(v)}>
-        <SelectTrigger>
-          <SelectValue placeholder="平台" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="全部">全部</SelectItem>
-          {PLATFORMS.map((p) => (
-            <SelectItem key={p.code} value={p.code}>
-              {p.name}
             </SelectItem>
           ))}
         </SelectContent>

@@ -38,9 +38,9 @@ function NavLink({
   onSubmenuToggle,
 }: {
   href: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   label: string;
-  badge?: string;
+  badge?: string | number;
   collapsed: boolean;
   isActive: boolean;
   hasSubmenu?: boolean;

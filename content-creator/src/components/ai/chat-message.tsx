@@ -6,7 +6,6 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/hooks/use-mounted";
@@ -120,22 +119,32 @@ export function ChatMessage({ message, modelName, onDelete, onRecall, onLike, on
       >
         {/* 工具调用展示 */}
         {!isUser && message.toolCalls && message.toolCalls.length > 0 && (
-          <div className="bg-muted/50 border rounded-lg p-2 space-y-1.5">
+          <div className="bg-muted/50 border rounded-lg p-2 space-y-1.5 w-full">
             {message.toolCalls.map((tc) => (
-              <div key={tc.id} className="flex items-center gap-2 text-xs">
-                {getToolStatusIcon(tc.status)}
-                <span className="font-mono text-muted-foreground">{tc.name}</span>
-                {tc.status === "executing" && (
-                  <span className="text-blue-500">执行中...</span>
-                )}
-                {tc.status === "confirmed" && (
-                  <span className="text-green-500">已确认</span>
-                )}
-                {tc.status === "done" && (
-                  <span className="text-green-500">完成</span>
-                )}
-                {tc.status === "rejected" && (
-                  <span className="text-red-500">已取消</span>
+              <div key={tc.id} className="space-y-1">
+                <div className="flex items-center gap-2 text-xs">
+                  {getToolStatusIcon(tc.status)}
+                  <span className="font-mono text-muted-foreground">{tc.name}</span>
+                  {tc.status === "pending" && (
+                    <span className="text-muted-foreground">等待确认...</span>
+                  )}
+                  {tc.status === "executing" && (
+                    <span className="text-blue-500">执行中...</span>
+                  )}
+                  {tc.status === "confirmed" && (
+                    <span className="text-green-500">已确认</span>
+                  )}
+                  {tc.status === "done" && (
+                    <span className="text-green-500">完成</span>
+                  )}
+                  {tc.status === "rejected" && (
+                    <span className="text-red-500">已取消</span>
+                  )}
+                </div>
+                {tc.args && Object.keys(tc.args).length > 0 && (
+                  <pre className="text-[10px] text-muted-foreground bg-background/50 rounded px-1.5 py-1 overflow-x-auto max-h-20 whitespace-pre-wrap break-all">
+                    {JSON.stringify(tc.args, null, 1)}
+                  </pre>
                 )}
               </div>
             ))}

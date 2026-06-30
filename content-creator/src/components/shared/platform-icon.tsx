@@ -1,5 +1,5 @@
 import { PLATFORMS } from '@/lib/constants/platforms';
-import { WechatIcon, ToutiaoIcon, BaijiahaoIcon, PengpaiIcon } from '@/components/icons/platform-logos';
+import { WechatIcon } from '@/components/icons/platform-logos';
 import type { ComponentType } from 'react';
 
 interface PlatformIconProps {
@@ -16,9 +16,6 @@ const sizePxMap = {
 
 const PLATFORM_LOGO_COMPONENTS: Record<string, ComponentType<{ size?: number; className?: string; style?: React.CSSProperties }>> = {
   wechat: WechatIcon,
-  toutiao: ToutiaoIcon,
-  baijiahao: BaijiahaoIcon,
-  pengpai: PengpaiIcon,
 };
 
 export function PlatformIcon({

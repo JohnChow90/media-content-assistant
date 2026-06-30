@@ -4,6 +4,8 @@
  * 提供 localStorage 数据的导出、导入、备份、清理功能
  */
 
+import { parseImportFile } from '@/lib/utils/file-import';
+
 const STORAGE_KEYS = {
   topics: 'cc_topics',
   schedules: 'cc_schedules',
@@ -115,6 +117,7 @@ export function exportModuleData(moduleName: keyof typeof STORAGE_KEYS): void {
 
 /**
  * 从文件导入数据（合并模式）
+ * 支持格式：.json（备份）、.csv、.md、.txt、.docx、.xlsx/.xls
  */
 export async function importFromFile(file: File): Promise<{
   success: boolean;
@@ -128,37 +131,113 @@ export async function importFromFile(file: File): Promise<{
   };
 
   try {
-    const text = await file.text();
-    let parsed: unknown;
+    const fileName = file.name.toLowerCase();
 
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      result.success = false;
-      result.errors.push('文件格式错误，不是有效的 JSON');
-      return result;
-    }
+    // ── JSON: 全量备份导入（已有逻辑） ──
+    if (fileName.endsWith('.json')) {
+      const text = await file.text();
+      let parsed: unknown;
 
-    const backup = parsed as StorageBackup | Record<string, unknown>;
-    const data = 'data' in backup ? (backup as StorageBackup).data : backup;
-
-    Object.entries(data).forEach(([key, value]) => {
-      if (!Array.isArray(value) && typeof value !== 'object') {
-        return;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        result.success = false;
+        result.errors.push('JSON 文件格式错误');
+        return result;
       }
 
-      const storageKey = Object.values(STORAGE_KEYS).find((k) => k === key || k.endsWith(`_${key}`));
-      
-      if (storageKey && typeof value === 'object' && value !== null) {
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(value));
-          const count = Array.isArray(value) ? value.length : 1;
-          result.imported[key] = count;
-        } catch (e) {
-          result.errors.push(`导入 ${key} 失败: ${e instanceof Error ? e.message : '未知错误'}`);
+      const backup = parsed as StorageBackup | Record<string, unknown>;
+      const data = 'data' in backup ? (backup as StorageBackup).data : backup;
+
+      Object.entries(data).forEach(([key, value]) => {
+        if (!Array.isArray(value) && typeof value !== 'object') {
+          return;
         }
+
+        const storageKey = Object.values(STORAGE_KEYS).find((k) => k === key || k.endsWith(`_${key}`));
+
+        if (storageKey && typeof value === 'object' && value !== null) {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(value));
+            const count = Array.isArray(value) ? value.length : 1;
+            result.imported[key] = count;
+          } catch (e) {
+            result.errors.push(`导入 ${key} 失败: ${e instanceof Error ? e.message : '未知错误'}`);
+          }
+        }
+      });
+    } else {
+      // ── 其他格式：通过 file-import 解析 ──
+      const parsed = await parseImportFile(file);
+
+      if (parsed.type === 'knowledge' && parsed.articles) {
+        const { addArticle } = await import('./knowledge');
+        let count = 0;
+        for (const article of parsed.articles) {
+          addArticle(article);
+          count++;
+        }
+        result.imported['知识文章'] = count;
       }
-    });
+
+      if (parsed.type === 'topics' && parsed.topics) {
+        const { createTopic } = await import('./topics');
+        const statusModule = await import('@/lib/constants/status');
+        let count = 0;
+        for (const topic of parsed.topics) {
+          createTopic({
+            title: topic.title,
+            description: topic.description,
+            platform: topic.platform,
+            priority: topic.priority === 'high' || topic.priority === 'urgent' ? statusModule.Priority.High
+              : topic.priority === 'low' ? statusModule.Priority.Low
+              : topic.priority === 'medium' ? statusModule.Priority.Medium
+              : statusModule.Priority.Medium,
+            status: statusModule.TopicStatus.Idea,
+            tags: topic.tags,
+            content: topic.content,
+          });
+          count++;
+        }
+        result.imported['选题规划'] = count;
+      }
+
+      if (parsed.type === 'analytics' && parsed.analytics) {
+        const { addAnalyticsData, clearAnalyticsData } = await import('./analytics');
+        // 替换旧数据，用新导入的数据
+        clearAnalyticsData();
+        let count = 0;
+        for (const record of parsed.analytics) {
+          addAnalyticsData(record);
+          count++;
+        }
+        result.imported['运营数据'] = count;
+      }
+
+      if (parsed.type === 'schedules' && parsed.schedules) {
+        const { createSchedule } = await import('./schedules');
+        let count = 0;
+        for (const schedule of parsed.schedules) {
+          createSchedule({
+            title: schedule.title,
+            platform: schedule.platform,
+            date: schedule.date,
+            time: schedule.time || '09:00',
+            notes: schedule.notes || '',
+            topicId: '',
+            status: 'pending',
+          });
+          count++;
+        }
+        result.imported['排期日历'] = count;
+      }
+
+      // 触发所有相关 store 变更
+      window.dispatchEvent(new CustomEvent('cc:store-change', { detail: { store: 'knowledge' } }));
+      window.dispatchEvent(new CustomEvent('cc:store-change', { detail: { store: 'topics' } }));
+      window.dispatchEvent(new CustomEvent('cc:store-change', { detail: { store: 'schedules' } }));
+      window.dispatchEvent(new CustomEvent('cc:store-change', { detail: { store: 'analytics' } }));
+    }
 
     if (result.errors.length > 0) {
       result.success = false;

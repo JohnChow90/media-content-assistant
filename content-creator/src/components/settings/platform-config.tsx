@@ -12,14 +12,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { RotateCcw, Save, Check, ChevronDown, ChevronUp, CircleHelp, Eye, EyeOff } from 'lucide-react';
-import { WechatIcon, ToutiaoIcon, BaijiahaoIcon, PengpaiIcon } from '@/components/icons/platform-logos';
+import { WechatIcon } from '@/components/icons/platform-logos';
 
 /** 平台 Logo 映射 */
 const PLATFORM_LOGOS: Record<string, React.FC<{ className?: string; size?: number; style?: React.CSSProperties }>> = {
   wechat: WechatIcon,
-  toutiao: ToutiaoIcon,
-  baijiahao: BaijiahaoIcon,
-  pengpai: PengpaiIcon,
 };
 
 export function PlatformConfig() {

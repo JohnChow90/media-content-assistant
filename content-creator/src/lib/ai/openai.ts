@@ -135,6 +135,13 @@ export class OpenAIProvider extends BaseAIProvider {
             content: m.content,
           };
         }
+        if (m.role === 'assistant' && 'tool_calls' in m && m.tool_calls) {
+          return {
+            role: 'assistant',
+            content: m.content || null,
+            tool_calls: m.tool_calls,
+          };
+        }
         return {
           role: m.role,
           content: m.content,

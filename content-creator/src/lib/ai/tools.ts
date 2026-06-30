@@ -10,9 +10,9 @@
  * 工具定义（schema）在服务端发送给大模型。
  */
 
-import { getTopics, createTopic, updateTopic as storeUpdateTopic } from '@/lib/store/topics';
+import { getTopics, createTopic, updateTopic as storeUpdateTopic, deleteTopic } from '@/lib/store/topics';
 import { getHotTopics } from '@/lib/store/hot-topics';
-import { getSchedules, createSchedule as storeCreateSchedule } from '@/lib/store/schedules';
+import { getSchedules, createSchedule as storeCreateSchedule, updateSchedule, deleteSchedule } from '@/lib/store/schedules';
 import { getArticles } from '@/lib/store/knowledge';
 import { getRules, getViolationWords } from '@/lib/store/platform-rules';
 import type { Topic, Schedule } from '@/lib/types';
@@ -84,7 +84,7 @@ export function getToolDefinitions(): ToolDefinition[] {
             },
             platform: {
               type: 'string',
-              description: '按平台筛选（可选）：wechat-微信公众号, douyin-抖音, baijiahao-百家号, xiaohongshu-小红书等',
+              description: '按平台筛选（可选）：wechat-微信公众号',
             },
           },
           required: [],
@@ -173,7 +173,7 @@ export function getToolDefinitions(): ToolDefinition[] {
           properties: {
             platform: {
               type: 'string',
-              description: '按平台筛选（可选）：wechat-微信, douyin-抖音, baijiahao-百家号, pengpai-企鹅号',
+              description: '按平台筛选（可选）：wechat-微信公众号',
             },
             category: {
               type: 'string',
@@ -239,7 +239,7 @@ export function getToolDefinitions(): ToolDefinition[] {
                   },
                   platform: {
                     type: 'string',
-                    description: '目标平台（必填）：wechat, douyin, baijiahao, xiaohongshu, bilibili, toutiao 等',
+                    description: '目标平台（必填）：wechat-微信公众号',
                   },
                   tags: {
                     type: 'array',
@@ -336,6 +336,77 @@ export function getToolDefinitions(): ToolDefinition[] {
     {
       type: 'function',
       function: {
+        name: 'deleteTopic',
+        description: '删除一个选题。调用后会弹出确认框。当用户要求删除选题、移除选题时调用。',
+        parameters: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              description: '要删除的选题 ID（必填，从 getTopics 结果中获取）',
+            },
+          },
+          required: ['id'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'updateSchedule',
+        description: '更新一个已有排期的信息，如修改日期、时间、状态等。调用后会弹出确认框。当用户要求修改排期、调整发布时间时调用。',
+        parameters: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              description: '排期 ID（必填，从 getSchedules 结果中获取）',
+            },
+            title: {
+              type: 'string',
+              description: '新标题（可选）',
+            },
+            date: {
+              type: 'string',
+              description: '新日期（可选，格式 YYYY-MM-DD）',
+            },
+            time: {
+              type: 'string',
+              description: '新时间（可选，格式 HH:mm）',
+            },
+            status: {
+              type: 'string',
+              description: '新状态（可选）：pending-待发布, published-已发布, cancelled-已取消',
+            },
+            notes: {
+              type: 'string',
+              description: '新备注（可选）',
+            },
+          },
+          required: ['id'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'deleteSchedule',
+        description: '删除一个排期。调用后会弹出确认框。当用户要求删除排期、取消排期时调用。',
+        parameters: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+              description: '要删除的排期 ID（必填，从 getSchedules 结果中获取）',
+            },
+          },
+          required: ['id'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
         name: 'getCurrentPageContext',
         description: '获取用户当前所在页面的上下文信息，包括页面名称、当前模块的数据等。当不确定用户在哪里操作时调用。',
         parameters: {
@@ -356,7 +427,7 @@ export function getToolByName(name: string): ToolDefinition | undefined {
 // ─── 工具名称分类 ──────────────────────────────────────────────────────────
 
 /** 需要用户确认的写入类工具 */
-const WRITE_TOOLS = new Set(['createTopics', 'updateTopic', 'createSchedule']);
+const WRITE_TOOLS = new Set(['createTopics', 'updateTopic', 'createSchedule', 'deleteTopic', 'updateSchedule', 'deleteSchedule']);
 
 /** 判断工具是否需要用户确认 */
 export function isWriteTool(toolName: string): boolean {
@@ -470,8 +541,8 @@ export async function executeTool(
           data: {
             message: '当前数据分析模块使用模拟数据。接入真实平台 API 后可获取真实阅读量、粉丝数、互动数据等。',
             simulatedData: {
-              platforms: ['微信公众号', '抖音', '百家号', '小红书'],
-              note: '请在系统设置中配置各平台 API 以获取真实数据',
+              platforms: ['微信公众号'],
+              note: '请在系统设置中配置微信公众号 API 以获取真实数据。当前仅支持微信公众号平台。',
             },
           },
         };
@@ -529,6 +600,52 @@ export async function executeTool(
           pendingData: {
             type: 'createSchedule',
             schedule: args as unknown as CreateScheduleArgs,
+          },
+        };
+      }
+
+      case 'deleteTopic': {
+        const { id } = args;
+        if (!id) {
+          return { success: false, error: '选题 ID 不能为空' };
+        }
+        return {
+          success: true,
+          requiresConfirmation: true,
+          pendingData: {
+            type: 'deleteTopic',
+            id: id as string,
+          },
+        };
+      }
+
+      case 'updateSchedule': {
+        const { id } = args;
+        if (!id) {
+          return { success: false, error: '排期 ID 不能为空' };
+        }
+        return {
+          success: true,
+          requiresConfirmation: true,
+          pendingData: {
+            type: 'updateSchedule',
+            id: id as string,
+            updates: args,
+          },
+        };
+      }
+
+      case 'deleteSchedule': {
+        const { id } = args;
+        if (!id) {
+          return { success: false, error: '排期 ID 不能为空' };
+        }
+        return {
+          success: true,
+          requiresConfirmation: true,
+          pendingData: {
+            type: 'deleteSchedule',
+            id: id as string,
           },
         };
       }
@@ -592,6 +709,27 @@ export function confirmAndExecute(
           notes: notes || '',
         });
         return { success: true, data: { schedule: newSchedule } };
+      }
+
+      case 'deleteTopic': {
+        const { id } = pendingData;
+        const remaining = deleteTopic(id as string);
+        return { success: true, data: { deleted: true, remainingCount: remaining.length } };
+      }
+
+      case 'updateSchedule': {
+        const { id, updates } = pendingData;
+        const updated = updateSchedule(id as string, updates as Partial<Schedule>);
+        if (!updated) {
+          return { success: false, error: '排期不存在' };
+        }
+        return { success: true, data: { updated } };
+      }
+
+      case 'deleteSchedule': {
+        const { id } = pendingData;
+        const remaining = deleteSchedule(id as string);
+        return { success: true, data: { deleted: true, remainingCount: remaining.length } };
       }
 
       default:

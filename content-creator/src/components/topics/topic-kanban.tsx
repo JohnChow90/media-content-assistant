@@ -122,9 +122,9 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
           <span className="flex items-center gap-1 text-xs">
             <span
               className="inline-block size-2 rounded-full"
-              style={{ backgroundColor: PRIORITY_COLORS[topic.priority] }}
+              style={{ backgroundColor: PRIORITY_COLORS[topic.priority] ?? '#94A3B8' }}
             />
-            <span className="text-muted-foreground">{PRIORITY_LABELS[topic.priority]}</span>
+            <span className="text-muted-foreground">{PRIORITY_LABELS[topic.priority] ?? topic.priority}</span>
           </span>
         </div>
 
