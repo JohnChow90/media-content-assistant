@@ -1,0 +1,9 @@
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  extends: "./tsconfig.json",
+  compilerOptions: {
+    noEmit: false,
+    declaration: false,
+  },
+});
