@@ -1,0 +1,243 @@
+@import "tailwindcss";
+
+/* ============================================
+   Motion Fit 设计系统 — 暗色霓虹工业风
+   对齐设计稿主题变量（radius: 0px 锐角）
+   ============================================ */
+:root,
+.dark {
+  --background: #0a0a0a;
+  --foreground: #e2e8f0;
+  --card: #161616;
+  --card-foreground: #e2e8f0;
+  --popover: #161616;
+  --popover-foreground: #e2e8f0;
+  --primary: #00ff85;
+  --primary-foreground: #0a0a0a;
+  --secondary: #8a42ff;
+  --secondary-foreground: #ffffff;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #e2e8f0;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #00ff85;
+  --chart-1: #00ff85;
+  --chart-2: #8a42ff;
+  --chart-3: #ffa500;
+  --chart-4: #3b82f6;
+  --chart-5: #f472b6;
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-primary: #00ff85;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #161616;
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border: #27272a;
+  --sidebar-ring: #00ff85;
+  --radius: 0px;
+
+  --font-sans: "Noto Sans SC", system-ui, -apple-system, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --font-heading: "Orbitron", "Noto Sans SC", sans-serif;
+}
+
+/* 浅色主色（用于登录/首页等营销页的橙红主色，与设计稿 :root 一致） */
+.light {
+  --background: #292929;
+  --foreground: #e2e8f0;
+  --card: #030303;
+  --card-foreground: #e2e8f0;
+  --popover: #030303;
+  --popover-foreground: #e2e8f0;
+  --primary: #ff4000;
+  --primary-foreground: #000000;
+  --secondary: #ff3f02;
+  --secondary-foreground: #ffffff;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #e2e8f0;
+  --destructive: #ef4444;
+  --border: #292929;
+  --input: #27272a;
+  --ring: #ff4000;
+  --sidebar: #030303;
+  --sidebar-primary: #ff3f02;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #292929;
+  --sidebar-accent-foreground: #e2e8f0;
+  --sidebar-border: #27272a;
+  --sidebar-ring: #ff3f02;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-heading);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  td,
+  th {
+    word-break: break-all;
+  }
+  th {
+    white-space: nowrap;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* 滚动条 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 全局细滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+/* 网格纹理背景 */
+.grid-texture {
+  background-image: linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* 标题字体 */
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+/* 标签微样式 */
+.eyebrow {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--muted-foreground);
+}
+
+/* 按钮按压反馈 */
+.btn-press {
+  transition: transform 0.12s ease, background-color 0.16s ease,
+    border-color 0.16s ease, opacity 0.16s ease;
+}
+.btn-press:active {
+  transform: translateY(1px);
+}
+
+/* 行 hover */
+.row-hover:hover {
+  background: var(--muted);
+}
+
+/* 进入动画 */
+@keyframes mf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: mf-fade-up 0.4s ease both;
+}
+@keyframes mf-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.animate-pulse-dot {
+  animation: mf-pulse-dot 1.6s ease-in-out infinite;
+}
+@keyframes mf-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.animate-bar {
+  transform-origin: bottom;
+  animation: mf-bar-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 移动端侧边栏 */
+.sidebar-overlay {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
