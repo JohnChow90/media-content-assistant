@@ -1,0 +1,13 @@
+# ─── 内容创作助手 · Docker 部署 ────────────────────────────────────────────────
+
+version: "3.8"
+
+services:
+  app:
+    build: .
+    container_name: content-creator
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.docker
+    restart: unless-stopped

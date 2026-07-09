@@ -39,3 +39,14 @@ next-env.d.ts
 
 # temp work files
 /sessions/
+
+# 废弃的设计稿原型（已被 motion-fit-app 取代）
+/motion-fit/
+/motion-fit-ui-upgrade/
+/nerv-ui-upgrade/
+
+# 本地工作文档（规划草稿、设计稿源文件，不进代码仓库）
+.trae/
+.lark-slides/
+.workbuddy/
+内容创作助手_商业化执行计划书.docx

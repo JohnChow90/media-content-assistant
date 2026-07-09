@@ -39,25 +39,25 @@ function LoginForm() {
   return (
     <div className="flex min-h-screen">
       {/* ── Left: Brand Panel ── */}
-      <div className="relative hidden w-1/2 lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] p-12">
+      <div className="relative hidden w-1/2 lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0a0a0a] via-[#161616] to-[#0a0a0a] p-12">
         {/* Grid texture overlay */}
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.08]"
+          className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              'linear-gradient(to right, oklch(1 0 0 / 0.3) 1px, transparent 1px), linear-gradient(to bottom, oklch(1 0 0 / 0.3) 1px, transparent 1px)',
+              'linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px)',
             backgroundSize: '48px 48px',
           }}
         />
         {/* Floating decorative orbs */}
-        <div className="pointer-events-none absolute -top-40 -right-40 size-[500px] rounded-full bg-primary/10 blur-[120px] animate-float" />
-        <div className="pointer-events-none absolute -bottom-40 -left-40 size-[400px] rounded-full bg-chart-2/8 blur-[100px] animate-float-delayed" />
-        <div className="pointer-events-none absolute top-1/3 left-1/4 size-[200px] rounded-full bg-primary/5 blur-[80px] animate-float" style={{ animationDuration: '8s' }} />
+        <div className="pointer-events-none absolute -top-40 -right-40 size-[500px] bg-primary/10 animate-float" />
+        <div className="pointer-events-none absolute -bottom-40 -left-40 size-[400px] bg-chart-2/8 animate-float-delayed" />
+        <div className="pointer-events-none absolute top-1/3 left-1/4 size-[200px] bg-primary/5 animate-float" style={{ animationDuration: '8s' }} />
 
         {/* Top */}
         <div className="relative">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm shadow-glass">
+            <div className="flex size-11 items-center justify-center bg-white/10 backdrop-blur-sm shadow-glass">
               <PenLine className="size-5 text-white" />
             </div>
             <div>
@@ -90,7 +90,7 @@ function LoginForm() {
               const Icon = item.icon;
               return (
                 <div key={item.text} className="flex items-center gap-3 text-sm text-white/70">
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-white/8">
+                  <div className="flex size-7 items-center justify-center bg-white/8">
                     <Icon className="size-3.5 text-primary/70" />
                   </div>
                   {item.text}
@@ -107,11 +107,11 @@ function LoginForm() {
       </div>
 
       {/* ── Right: Form Panel ── */}
-      <div className="flex w-full lg:w-1/2 items-center justify-center bg-gradient-to-br from-background via-background to-muted/30 p-6">
+      <div className="flex w-full lg:w-1/2 items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm animate-in-up">
           {/* Mobile brand (visible only on small screens) */}
           <div className="mb-8 flex flex-col items-center lg:hidden">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/20 mb-3">
+            <div className="flex size-12 items-center justify-center bg-primary shadow-lg shadow-primary/20 mb-3">
               <PenLine className="size-6 text-primary-foreground" />
             </div>
             <h1 className="text-xl font-semibold">内容创作助手</h1>
@@ -126,7 +126,7 @@ function LoginForm() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="rounded-lg border border-destructive/20 bg-destructive/8 px-4 py-3 text-sm text-destructive animate-in-fade">
+                <div className="border border-destructive/20 bg-destructive/8 px-4 py-3 text-sm text-destructive animate-in-fade">
                   {error}
                 </div>
               )}
