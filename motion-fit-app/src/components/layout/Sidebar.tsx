@@ -1,122 +1,83 @@
-import { NavLink, useLocation } from "react-router-dom";
-import { PanelLeftClose, X, type LucideIcon } from "lucide-react";
-import { NAV_GROUPS } from "../../lib/nav";
+import { NavLink } from "react-router-dom";
+import { navItems } from "../../lib/nav";
 import { useSidebar } from "./sidebar-context";
 
-function NavButton({
-  to,
-  label,
-  icon: Icon,
-  active,
-  onClick,
-}: {
-  to: string;
-  label: string;
-  icon: LucideIcon;
-  active: boolean;
-  onClick?: () => void;
-}) {
+export function Sidebar() {
+  const { setOpen } = useSidebar();
   return (
-    <NavLink
-      to={to}
-      onClick={onClick}
-      className="btn-press flex items-center gap-3 w-full min-h-12 px-3 text-[13px] uppercase tracking-wide font-heading"
+    <aside
+      className="flex flex-col shrink-0 h-screen sticky top-0"
       style={{
-        background: active ? "var(--sidebar-primary)" : "transparent",
-        border: active
-          ? "1px solid var(--sidebar-primary)"
-          : "1px solid var(--sidebar-border)",
-        color: active
-          ? "var(--sidebar-primary-foreground)"
-          : "var(--sidebar-foreground)",
-        borderRadius: "var(--radius)",
+        width: 240,
+        background: "var(--sidebar)",
+        borderRight: "1px solid var(--sidebar-border)",
       }}
     >
-      <Icon style={{ width: 18, height: 18 }} />
-      <span>{label}</span>
-    </NavLink>
-  );
-}
-
-export function Sidebar() {
-  const { open, closeSidebar } = useSidebar();
-  const { pathname } = useLocation();
-
-  return (
-    <>
-      {/* 移动端遮罩 */}
-      {open && (
+      <div className="flex items-center gap-3 px-5 py-5 shrink-0">
         <div
-          className="sidebar-overlay fixed inset-0 z-40 md:hidden"
-          onClick={closeSidebar}
-        />
-      )}
-
-      <aside
-        className={`fixed md:sticky top-0 z-50 md:z-auto h-screen md:h-screen w-[260px] shrink-0 flex flex-col p-5 transition-transform duration-200 ${
-          open ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        }`}
-        style={{
-          background: "var(--sidebar)",
-          borderRight: "1px solid var(--sidebar-border)",
-        }}
-      >
-        {/* Brand */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="grid gap-0.5">
-            <span className="font-heading text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-              内容运营系统
-            </span>
-            <span className="font-heading text-xl leading-none">Motion Fit</span>
-          </div>
-          <button
-            onClick={closeSidebar}
-            className="hidden md:inline-flex w-10 h-10 items-center justify-center bg-muted border border-transparent text-foreground btn-press"
-            style={{ borderRadius: "var(--radius)" }}
-            aria-label="收起侧边栏"
-          >
-            <PanelLeftClose style={{ width: 18, height: 18 }} />
-          </button>
-          <button
-            onClick={closeSidebar}
-            className="md:hidden inline-flex w-10 h-10 items-center justify-center bg-muted text-foreground"
-            style={{ borderRadius: "var(--radius)" }}
-            aria-label="关闭菜单"
-          >
-            <X style={{ width: 18, height: 18 }} />
-          </button>
+          className="flex items-center justify-center shrink-0"
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: "var(--radius)",
+            background: "var(--primary)",
+            color: "var(--primary-foreground)",
+            fontFamily: "var(--font-display)",
+            fontWeight: 500,
+            fontSize: 18,
+          }}
+        >
+          C
         </div>
-
-        {/* 导航分组 */}
-        <nav className="grid gap-2 mt-5 overflow-y-auto no-scrollbar" aria-label="主导航">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.label} className="grid gap-1">
-              <span className="font-heading text-[10px] uppercase tracking-[0.14em] text-muted-foreground px-3">
-                {group.label}
-              </span>
-              {group.items.map((item) => (
-                <NavButton
-                  key={item.key}
-                  to={item.to}
-                  label={item.label}
-                  icon={item.icon}
-                  active={pathname.startsWith(item.to)}
-                  onClick={closeSidebar}
-                />
-              ))}
-            </div>
-          ))}
-        </nav>
-
-        {/* 底部数据 */}
-        <div className="mt-auto pt-4" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
-          <span className="font-heading text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-            活跃粉丝
-          </span>
-          <div className="text-2xl text-primary font-heading">2,847</div>
-          <span className="text-xs text-muted-foreground">较昨日 +12</span>
-        </div>
-      </aside>
-    </>
+        <span
+          className="truncate"
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontWeight: 600,
+            fontSize: 14,
+            letterSpacing: "0.06em",
+            color: "var(--sidebar-foreground)",
+          }}
+        >
+          CONTENT AI
+        </span>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-3 pb-4" style={{ scrollbarWidth: "thin" }}>
+        <ul className="flex flex-col gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.key}>
+                <NavLink
+                  to={item.path}
+                  onClick={() => setOpen(false)}
+                  className={({ isActive }) =>
+                    `group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors duration-150 cursor-pointer btn-press ${
+                      isActive ? "active" : ""
+                    }`
+                  }
+                  style={({ isActive }) => ({
+                    color: isActive ? "var(--primary)" : "var(--muted-foreground)",
+                    background: isActive ? "var(--brand-50)" : "transparent",
+                  })}
+                >
+                  <Icon className="shrink-0" size={20} strokeWidth={1.75} />
+                  <span
+                    className="truncate"
+                    style={{
+                      fontFamily: "var(--font-sans)",
+                      fontSize: 14,
+                      fontWeight: 500,
+                    }}
+                  >
+                    {item.label}
+                  </span>
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </aside>
   );
 }

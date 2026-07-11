@@ -1,184 +1,230 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Link } from "react-router-dom";
 
-/* 小标题标签 */
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <span className="eyebrow font-heading">{children}</span>
-  );
+/* ── Button ──────────────────────────────────────────── */
+type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
+type ButtonSize = "sm" | "md" | "lg";
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
 }
 
-/* 卡片：锐角、边框、暗底 */
-export function Card({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <article
-      className={`border bg-card p-4 ${className}`}
-      style={{ borderRadius: "var(--radius)" }}
-    >
-      {children}
-    </article>
-  );
-}
+const buttonSizes: Record<ButtonSize, string> = {
+  sm: "px-3 py-1.5 text-xs",
+  md: "px-4 py-2 text-sm",
+  lg: "px-8 py-3 text-base",
+};
 
-/* 卡片头：标题 + 副标题 + 右侧操作 */
-export function CardHeader({
-  eyebrow,
-  title,
-  action,
-}: {
-  eyebrow?: string;
-  title: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <h2 className="mt-0.5 text-lg leading-tight font-heading">{title}</h2>
-      </div>
-      {action}
-    </div>
-  );
-}
-
-/* 按钮 */
 export function Button({
-  children,
-  variant = "default",
+  variant = "primary",
   size = "md",
   className = "",
-  type = "button",
-  onClick,
-  disabled,
-}: {
-  children: ReactNode;
-  variant?: "primary" | "outline" | "ghost" | "muted";
-  size?: "sm" | "md" | "lg";
-  className?: string;
-  type?: "button" | "submit";
-  onClick?: () => void;
-  disabled?: boolean;
-}) {
-  const sizes: Record<string, string> = {
-    sm: "min-h-8 px-3 text-[11px]",
-    md: "min-h-10 px-4 text-xs",
-    lg: "min-h-12 px-6 text-sm",
-  };
-  const variants: Record<string, string> = {
-    primary:
-      "bg-primary text-primary-foreground border border-primary hover:opacity-90",
-    outline:
-      "bg-transparent text-foreground border border-border hover:bg-accent",
-    ghost:
-      "bg-transparent text-foreground border border-transparent hover:bg-accent",
-    muted: "bg-muted text-foreground border border-transparent hover:opacity-90",
-  };
+  children,
+  style,
+  ...rest
+}: ButtonProps) {
+  const base: React.CSSProperties =
+    variant === "primary"
+      ? {
+          background: "var(--primary)",
+          color: "var(--primary-foreground)",
+          border: "1px solid var(--primary)",
+          boxShadow: "var(--shadow-sm)",
+        }
+      : variant === "secondary"
+      ? {
+          background: "var(--secondary)",
+          color: "var(--secondary-foreground)",
+          border: "1px solid var(--border)",
+        }
+      : variant === "outline"
+      ? {
+          background: "transparent",
+          color: "var(--foreground)",
+          border: "1px solid var(--border)",
+        }
+      : variant === "ghost"
+      ? {
+          background: "transparent",
+          color: "var(--foreground)",
+          border: "1px solid transparent",
+        }
+      : {
+          background: "var(--destructive)",
+          color: "var(--destructive-foreground)",
+          border: "1px solid var(--destructive)",
+        };
   return (
     <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={`btn-press inline-flex items-center justify-center gap-2 uppercase tracking-[0.08em] font-heading ${sizes[size]} ${variants[variant]} ${className} disabled:opacity-50 disabled:cursor-not-allowed`}
-      style={{ borderRadius: "var(--radius)" }}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium btn-press disabled:opacity-50 disabled:cursor-not-allowed ${buttonSizes[size]} ${className}`}
+      style={{ fontFamily: "var(--font-sans)", ...base, ...style }}
+      {...rest}
     >
       {children}
     </button>
   );
 }
 
-/* 状态徽章 */
-export function Badge({
-  children,
-  tone = "muted",
-}: {
+/* ── LinkButton (路由跳转按钮) ───────────────────────── */
+interface LinkButtonProps {
+  to: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
   children: ReactNode;
-  tone?: "primary" | "chart1" | "muted" | "destructive";
-}) {
-  const tones: Record<string, string> = {
-    primary: "bg-[rgba(0,255,133,0.1)] border-primary text-primary",
-    chart1: "border-chart-1 text-chart-1 bg-[rgba(0,255,133,0.08)]",
-    muted: "bg-muted border-border text-muted-foreground",
-    destructive: "border-destructive text-destructive bg-[rgba(239,68,68,0.1)]",
+}
+export function LinkButton({ to, variant, size, className, children }: LinkButtonProps) {
+  return (
+    <Link to={to} className="inline-block">
+      <Button variant={variant} size={size} className={className} type="button">
+        {children}
+      </Button>
+    </Link>
+  );
+}
+
+/* ── Card ────────────────────────────────────────────── */
+interface CardProps {
+  children: ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}
+export function Card({ children, className = "", style }: CardProps) {
+  return (
+    <div
+      className={className}
+      style={{
+        background: "var(--card)",
+        borderRadius: 16,
+        border: "1px solid var(--border)",
+        boxShadow: "var(--shadow-xs)",
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/* ── Badge ───────────────────────────────────────────── */
+type BadgeTone = "brand" | "neutral" | "success" | "error" | "info";
+interface BadgeProps {
+  children: ReactNode;
+  tone?: BadgeTone;
+  className?: string;
+}
+export function Badge({ children, tone = "neutral", className = "" }: BadgeProps) {
+  const tones: Record<BadgeTone, React.CSSProperties> = {
+    brand: { background: "var(--brand-50)", color: "var(--primary)" },
+    neutral: { background: "var(--muted)", color: "var(--muted-foreground)" },
+    success: { background: "var(--success-50)", color: "var(--success)" },
+    error: { background: "var(--error-50)", color: "var(--error)" },
+    info: { background: "#eef0fb", color: "#5b61c9" },
   };
   return (
     <span
-      className={`inline-flex items-center min-h-6 px-2 border text-[10px] uppercase tracking-wider ${tones[tone]}`}
-      style={{ borderRadius: "var(--radius)" }}
+      className={`inline-flex items-center px-2.5 py-1 rounded-lg whitespace-nowrap ${className}`}
+      style={{
+        fontFamily: "var(--font-sans)",
+        fontWeight: 500,
+        fontSize: 12,
+        ...tones[tone],
+      }}
     >
       {children}
     </span>
   );
 }
 
-/* 输入框（带图标） */
-export function Input({
-  icon,
-  placeholder,
-  type = "text",
-  ariaLabel,
-}: {
-  icon?: ReactNode;
-  placeholder?: string;
-  type?: string;
-  ariaLabel?: string;
-}) {
-  return (
-    <span
-      className="flex items-center gap-2 px-3 py-2.5 bg-input border border-border focus-within:border-ring focus-within:outline focus-within:outline-2 focus-within:outline-ring focus-within:outline-offset-1"
-      style={{ borderRadius: "var(--radius)" }}
-    >
-      {icon}
-      <input
-        type={type}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
-        className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
-      />
-    </span>
-  );
-}
-
-/* 页面标题块 */
-export function PageHeading({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string;
+/* ── PageHeader (页面标题) ───────────────────────────── */
+interface PageHeaderProps {
   title: string;
+  description?: string;
   children?: ReactNode;
-}) {
+}
+export function PageHeader({ title, description, children }: PageHeaderProps) {
   return (
-    <header className="flex items-center justify-between gap-4 px-6 py-5 border-b border-border bg-[rgba(3,3,3,0.88)] backdrop-blur-md sticky top-0 z-30">
-      <div className="grid gap-1">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="text-2xl leading-none font-heading">{title}</h1>
+    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+      <div className="min-w-0">
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(24px, 2.5vw, 32px)",
+            fontWeight: 400,
+            color: "var(--foreground)",
+            lineHeight: 1.2,
+            textWrap: "balance",
+          }}
+        >
+          {title}
+        </h1>
+        {description && (
+          <p
+            className="mt-2"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 14,
+              color: "var(--muted-foreground)",
+            }}
+          >
+            {description}
+          </p>
+        )}
       </div>
-      {children && <div className="flex items-center gap-3">{children}</div>}
-    </header>
+      {children && <div className="flex items-center gap-2 shrink-0">{children}</div>}
+    </div>
   );
 }
 
-/* 空态 */
-export function EmptyState({
-  icon,
-  title,
-  desc,
-}: {
+/* ── EmptyState ──────────────────────────────────────── */
+interface EmptyStateProps {
   icon?: ReactNode;
   title: string;
-  desc?: string;
-}) {
+  description?: string;
+  children?: ReactNode;
+}
+export function EmptyState({ icon, title, description, children }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-      {icon && <div className="text-muted-foreground">{icon}</div>}
-      <p className="text-sm font-heading uppercase tracking-wider">{title}</p>
-      {desc && <p className="text-xs text-muted-foreground max-w-xs">{desc}</p>}
+    <div className="flex flex-col items-center justify-center text-center py-16 px-6">
+      {icon && (
+        <div
+          className="mb-4 inline-flex items-center justify-center"
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: "var(--radius)",
+            background: "var(--brand-50)",
+            color: "var(--primary)",
+          }}
+        >
+          {icon}
+        </div>
+      )}
+      <h3
+        style={{
+          fontFamily: "var(--font-sans)",
+          fontSize: 16,
+          fontWeight: 600,
+          color: "var(--foreground)",
+        }}
+      >
+        {title}
+      </h3>
+      {description && (
+        <p
+          className="mt-2 max-w-sm"
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontSize: 13,
+            color: "var(--muted-foreground)",
+          }}
+        >
+          {description}
+        </p>
+      )}
+      {children && <div className="mt-6">{children}</div>}
     </div>
   );
 }

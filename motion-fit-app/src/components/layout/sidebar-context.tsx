@@ -1,28 +1,28 @@
-import { useState, createContext, useContext, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-type SidebarCtx = {
+interface SidebarContextValue {
   open: boolean;
-  openSidebar: () => void;
-  closeSidebar: () => void;
-  toggleSidebar: () => void;
-};
-
-const Ctx = createContext<SidebarCtx | null>(null);
-
-export function useSidebar() {
-  const v = useContext(Ctx);
-  if (!v) throw new Error("useSidebar must be used within SidebarProvider");
-  return v;
+  setOpen: (v: boolean) => void;
 }
 
-export function SidebarProvider({ children }: { children: React.ReactNode }) {
+const SidebarContext = createContext<SidebarContextValue | null>(null);
+
+export function SidebarProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const openSidebar = useCallback(() => setOpen(true), []);
-  const closeSidebar = useCallback(() => setOpen(false), []);
-  const toggleSidebar = useCallback(() => setOpen((o) => !o), []);
+  // 路由切换时关闭移动端抽屉
+  useEffect(() => {
+    if (open) setOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
   return (
-    <Ctx.Provider value={{ open, openSidebar, closeSidebar, toggleSidebar }}>
+    <SidebarContext.Provider value={{ open, setOpen }}>
       {children}
-    </Ctx.Provider>
+    </SidebarContext.Provider>
   );
+}
+
+export function useSidebar() {
+  const ctx = useContext(SidebarContext);
+  if (!ctx) throw new Error("useSidebar 必须在 SidebarProvider 内使用");
+  return ctx;
 }

@@ -1,110 +1,285 @@
-import { Plus, Pencil, Trash2 } from "lucide-react";
-import { PageHeading, Button } from "../components/ui/primitives";
+import { useState } from "react";
+import { RefreshCw, Search, Edit3, Send, FileText } from "lucide-react";
+import { PageHeader, Card, Badge, Button, EmptyState } from "../components/ui/primitives";
 
-type Draft = {
+type Status = "全部" | "草稿" | "待发布" | "已发布";
+
+interface Draft {
+  id: number;
   title: string;
-  status: string;
-  tone: "primary" | "chart2" | "muted";
-  summary: string;
-  time: string;
-  words: string;
-};
-
-const DRAFTS: Draft[] = [
-  {
-    title: "AI写作工具横评：五款主流产品实测对比",
-    status: "待发布",
-    tone: "primary",
-    summary: "这篇文章从选题到完成用了整整一周，实测了Cursor、Copilot、ChatGPT、Claude、Gemini五款工具的写作体验...",
-    time: "2026-07-08 10:30",
-    words: "3,240 字",
-  },
-  {
-    title: "用AI做周报：职场人必备的效率技巧",
-    status: "已审核",
-    tone: "chart2",
-    summary: "每次写周报都头疼？教你用AI快速生成结构化周报，再手动调整细节，效率提升3倍...",
-    time: "2026-07-07 16:20",
-    words: "2,180 字",
-  },
-  {
-    title: "公众号涨粉实录：从0到1000的踩坑之路",
-    status: "草稿",
-    tone: "muted",
-    summary: "记录我从零开始运营公众号的真实经历，包括选题、排版、互动、涨粉各环节的实操经验和教训...",
-    time: "2026-07-06 09:15",
-    words: "4,520 字",
-  },
-  {
-    title: "深度测评：Claude vs GPT-4o 实际体验对比",
-    status: "草稿",
-    tone: "muted",
-    summary: "两个AI巨头对比，从写作质量、代码能力、中文理解三个维度进行真实测试，结果出乎意料...",
-    time: "2026-07-05 21:40",
-    words: "5,680 字",
-  },
-];
-
-function StatusBadge({ d }: { d: Draft }) {
-  const map = {
-    primary: "border-primary text-primary bg-[rgba(0,255,133,0.1)]",
-    chart2: "border-chart-2 text-chart-2 bg-muted",
-    muted: "border-border text-muted-foreground bg-muted",
-  };
-  return (
-    <span className={`inline-flex items-center min-h-6 px-2 border text-[10px] uppercase ${map[d.tone]}`} style={{ borderRadius: "var(--radius)" }}>
-      {d.status}
-    </span>
-  );
+  cover: string;
+  updatedAt: string;
+  status: Exclude<Status, "全部">;
 }
 
-export default function WechatDrafts() {
-  return (
-    <>
-      <PageHeading eyebrow="内容管理" title="微信草稿箱">
-        <Button variant="primary" size="md">
-          <Plus style={{ width: 16, height: 16 }} />
-          <span>新建草稿</span>
-        </Button>
-      </PageHeading>
+const statusFilters: Status[] = ["全部", "草稿", "待发布", "已发布"];
 
-      <section className="grid gap-3 p-4 md:p-6">
-        {DRAFTS.map((d) => (
-          <article
-            key={d.title}
-            className="border border-border bg-card p-4 animate-fade-up"
-            style={{ borderRadius: "var(--radius)" }}
+const statusTone: Record<Exclude<Status, "全部">, "brand" | "neutral" | "success"> = {
+  草稿: "brand",
+  待发布: "neutral",
+  已发布: "success",
+};
+
+// 草稿数据（待接入真实 API，当前为空）
+const drafts: Draft[] = [];
+
+export default function WechatDrafts() {
+  const [status, setStatus] = useState<Status>("全部");
+  const [query, setQuery] = useState("");
+
+  const filtered = drafts.filter((d) => {
+    const matchStatus = status === "全部" || d.status === status;
+    const matchQuery =
+      query.trim() === "" || d.title.toLowerCase().includes(query.toLowerCase());
+    return matchStatus && matchQuery;
+  });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="微信草稿箱" description="管理微信公众号的文章草稿和发布状态">
+        <Button variant="primary">
+          <RefreshCw size={16} strokeWidth={1.75} />
+          同步草稿
+        </Button>
+      </PageHeader>
+
+      {/* 筛选：状态 tab + 搜索框 */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <div
+          className="flex items-center gap-1 p-1 rounded-lg"
+          style={{
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+          }}
+        >
+          {statusFilters.map((s) => {
+            const isActive = status === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setStatus(s)}
+                className="px-3 py-1.5 rounded-md whitespace-nowrap cursor-pointer btn-press"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  background: isActive ? "var(--popover)" : "transparent",
+                  color: isActive
+                    ? "var(--foreground)"
+                    : "var(--muted-foreground)",
+                  border: isActive
+                    ? "1px solid var(--border)"
+                    : "1px solid transparent",
+                  boxShadow: isActive ? "var(--shadow-xs)" : "none",
+                }}
+              >
+                {s}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className="relative flex-1"
+          style={{ maxWidth: 320, minWidth: 200 }}
+        >
+          <Search
+            size={14}
+            strokeWidth={1.75}
+            className="absolute left-3 top-1/2 -translate-y-1/2 shrink-0"
+            style={{ color: "var(--muted-foreground)" }}
+          />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜索标题或内容..."
+            className="w-full pl-9 pr-3 py-2 outline-none"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 13,
+              borderRadius: "var(--radius-sm)",
+              background: "var(--card)",
+              color: "var(--foreground)",
+              border: "1px solid var(--border)",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* 草稿列表表格 */}
+      <Card className="p-5">
+        {/* 表头 */}
+        <div
+          className="hidden md:flex items-center gap-4 px-4 py-3"
+          style={{ borderBottom: "1px solid var(--border)" }}
+        >
+          <span
+            className="shrink-0"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--muted-foreground)",
+              letterSpacing: "0.08em",
+              width: 56,
+            }}
           >
-            <div className="grid gap-3 items-start" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
-              <div className="grid gap-2 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-[15px] leading-snug">{d.title}</h3>
-                  <StatusBadge d={d} />
-                </div>
-                <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">{d.summary}</p>
-                <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                  <span>最后编辑 {d.time}</span>
-                  <span>·</span>
-                  <span>{d.words}</span>
-                </div>
+            封面
+          </span>
+          <span
+            className="flex-1 min-w-0"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--muted-foreground)",
+              letterSpacing: "0.08em",
+            }}
+          >
+            标题
+          </span>
+          <span
+            className="shrink-0 whitespace-nowrap"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--muted-foreground)",
+              letterSpacing: "0.08em",
+              width: 150,
+            }}
+          >
+            更新时间
+          </span>
+          <span
+            className="shrink-0 whitespace-nowrap"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--muted-foreground)",
+              letterSpacing: "0.08em",
+              width: 72,
+            }}
+          >
+            状态
+          </span>
+          <span
+            className="shrink-0 whitespace-nowrap"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--muted-foreground)",
+              letterSpacing: "0.08em",
+              width: 132,
+              textAlign: "right",
+            }}
+          >
+            操作
+          </span>
+        </div>
+
+        {/* 空状态 */}
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={<FileText size={20} strokeWidth={1.75} />}
+            title="草稿箱为空"
+            description="同步微信草稿或新建文章后这里会显示"
+          >
+            <Button variant="primary">
+              <RefreshCw size={16} strokeWidth={1.75} />
+              同步草稿
+            </Button>
+          </EmptyState>
+        ) : (
+          /* 表格行 */
+          filtered.map((draft) => (
+            <div
+              key={draft.id}
+              className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4 px-4 py-3 row-hover"
+              style={{ borderBottom: "1px solid var(--border)" }}
+            >
+              {/* 封面缩略图 */}
+              <div
+                className="shrink-0 flex items-center justify-center"
+                style={{
+                  width: 56,
+                  height: 40,
+                  borderRadius: "var(--radius-sm)",
+                  background:
+                    "linear-gradient(135deg, var(--brand-100) 0%, var(--brand-200) 100%)",
+                  color: "var(--brand-700)",
+                  fontFamily: "var(--font-display)",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  overflow: "hidden",
+                }}
+              >
+                {draft.cover}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button variant="outline" size="sm">
-                  <Pencil style={{ width: 12, height: 12 }} />
-                  <span>编辑</span>
-                </Button>
-                <button
-                  className="inline-flex items-center justify-center w-8 h-8 border border-border text-muted-foreground hover:text-destructive hover:border-destructive btn-press"
-                  style={{ borderRadius: "var(--radius)" }}
-                  aria-label="删除"
+              {/* 标题 */}
+              <div className="flex-1 min-w-0">
+                <p
+                  className="truncate"
+                  style={{
+                    margin: 0,
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 14,
+                    fontWeight: 500,
+                    color: "var(--foreground)",
+                  }}
                 >
-                  <Trash2 style={{ width: 14, height: 14 }} />
-                </button>
+                  {draft.title}
+                </p>
+                <span
+                  className="md:hidden inline-block mt-1"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 12,
+                    color: "var(--muted-foreground)",
+                  }}
+                >
+                  {draft.updatedAt}
+                </span>
+              </div>
+              {/* 更新时间 */}
+              <span
+                className="hidden md:block shrink-0 truncate whitespace-nowrap"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: 13,
+                  color: "var(--muted-foreground)",
+                  width: 150,
+                }}
+              >
+                {draft.updatedAt}
+              </span>
+              {/* 状态 */}
+              <div className="shrink-0" style={{ width: 72 }}>
+                <Badge tone={statusTone[draft.status]}>{draft.status}</Badge>
+              </div>
+              {/* 操作 */}
+              <div
+                className="shrink-0 flex items-center gap-2 justify-end"
+                style={{ width: "auto" }}
+              >
+                <Button size="sm" variant="outline">
+                  <Edit3 size={14} strokeWidth={1.75} />
+                  编辑
+                </Button>
+                {draft.status !== "已发布" && (
+                  <Button size="sm" variant="primary">
+                    <Send size={14} strokeWidth={1.75} />
+                    发布
+                  </Button>
+                )}
               </div>
             </div>
-          </article>
-        ))}
-      </section>
-    </>
+          ))
+        )}
+      </Card>
+    </div>
   );
 }
