@@ -1,85 +1,254 @@
-import { useState } from "react";
-import { Plus, RefreshCw } from "lucide-react";
-import { PageHeading, Button } from "../components/ui/primitives";
+import { useMemo, useState } from "react";
+import { Flame, TrendingUp, TrendingDown, Plus, RefreshCw } from "lucide-react";
+import { PageHeader, Card, Badge, Button, EmptyState } from "../components/ui/primitives";
 
-type Topic = {
+type Filter = "全部" | "今日" | "本周" | "本月";
+
+interface Topic {
+  id: number;
   title: string;
-  platforms: string[];
-  heat: number;
+  summary: string;
+  source: string;
+  score: number;
+  trend: number;
+  keywords: string[];
   time: string;
-  tracked?: boolean;
-};
+}
 
-const INITIAL: Topic[] = [
-  { title: "AI写作工具横评：五款主流产品实测对比", platforms: ["微博", "知乎"], heat: 98, time: "2小时前" },
-  { title: "职场人如何用AI提升工作效率", platforms: ["抖音", "今日头条"], heat: 92, time: "3小时前" },
-  { title: "公众号涨粉实战经验分享", platforms: ["微信", "小红书"], heat: 87, time: "5小时前" },
-  { title: "自媒体变现的N种靠谱方式", platforms: ["知乎", "百家号"], heat: 76, time: "8小时前" },
-  { title: "Claude vs GPT-4o 深度使用体验对比", platforms: ["微信", "微博"], heat: 72, time: "12小时前" },
-  { title: "新手如何从零开始做自媒体账号", platforms: ["抖音", "小红书"], heat: 65, time: "1天前" },
-];
+const filters: Filter[] = ["全部", "今日", "本周", "本月"];
+
+// 热点原始数据（待接入真实 API，当前为空）
+const seedTopics: Topic[] = [];
 
 export default function HotTopics() {
-  const [topics, setTopics] = useState(INITIAL);
+  const [active, setActive] = useState<Filter>("全部");
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
-  function track(i: number) {
-    setTopics((prev) => prev.map((t, idx) => (idx === i ? { ...t, tracked: !t.tracked } : t)));
-  }
-  function refresh() {
+  // 基于 seed + refreshVersion 生成带扰动的数据，刷新后热度/趋势会变化
+  const topics = useMemo<Topic[]>(() => {
+    const jitter = (base: number, range: number) =>
+      Math.max(1, base + Math.floor((Math.sin(refreshVersion * 7 + base) * range)));
+    return seedTopics.map((t) => ({
+      ...t,
+      score: jitter(t.score, 6),
+      trend: jitter(t.trend, 4) - 2,
+    }));
+  }, [refreshVersion]);
+
+  const handleRefresh = () => {
+    if (refreshing) return;
     setRefreshing(true);
-    setTimeout(() => {
-      setTopics((prev) =>
-        prev.map((t) => ({ ...t, heat: Math.max(40, Math.min(99, t.heat + Math.floor(Math.random() * 11) - 5)) }))
-      );
+    // 模拟拉取最新热点
+    window.setTimeout(() => {
+      setRefreshVersion((v) => v + 1);
+      setLastRefresh(new Date());
       setRefreshing(false);
-    }, 500);
-  }
+    }, 1200);
+  };
+
+  const formatRefreshTime = (d: Date) => {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  };
 
   return (
-    <>
-      <PageHeading eyebrow="内容发现" title="热点追踪">
-        <Button variant="outline" size="md" onClick={refresh}>
-          <RefreshCw className={refreshing ? "animate-spin" : ""} style={{ width: 14, height: 14 }} />
-          <span>刷新数据</span>
-        </Button>
-      </PageHeading>
-
-      <section className="grid gap-4 p-4 md:p-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {topics.map((t, i) => (
-            <article
-              key={t.title}
-              className="border border-border bg-card p-4 grid gap-3 animate-fade-up"
-              style={{ borderRadius: "var(--radius)", animationDelay: `${i * 0.05}s` }}
+    <div className="flex flex-col gap-6">
+      <PageHeader title="热点追踪" description="追踪全网热点，发现内容机会">
+        <div className="flex items-center gap-3">
+          {lastRefresh && (
+            <span
+              className="hidden sm:inline whitespace-nowrap"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                color: "var(--muted-foreground)",
+              }}
             >
-              <h3 className="text-[15px] leading-snug">{t.title}</h3>
-              <div className="flex items-center gap-2 flex-wrap">
-                {t.platforms.map((p) => (
-                  <span
-                    key={p}
-                    className="inline-flex items-center min-h-[22px] px-2 bg-muted border border-border text-[10px] uppercase text-muted-foreground"
-                    style={{ borderRadius: "var(--radius)" }}
-                  >
-                    {p}
-                  </span>
-                ))}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="eyebrow">热度</span>
-                  <span className="font-heading text-xl font-bold text-chart-1">{t.heat}</span>
-                </div>
-                <span className="text-[11px] text-muted-foreground">{t.time}</span>
-              </div>
-              <Button variant={t.tracked ? "muted" : "primary"} size="sm" onClick={() => track(i)}>
-                <Plus style={{ width: 12, height: 12 }} />
-                <span>{t.tracked ? "已追踪" : "追踪"}</span>
-              </Button>
-            </article>
-          ))}
+              上次刷新 {formatRefreshTime(lastRefresh)}
+            </span>
+          )}
+          <Button
+            variant="outline"
+            size="md"
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            <RefreshCw
+              size={14}
+              strokeWidth={1.75}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            {refreshing ? "刷新中…" : "刷新热点"}
+          </Button>
         </div>
-      </section>
-    </>
+      </PageHeader>
+
+      {/* 筛选 tab 按钮组 */}
+      <div
+        className="flex items-center gap-1 p-1 rounded-lg self-start"
+        style={{
+          background: "var(--card)",
+          border: "1px solid var(--border)",
+        }}
+      >
+        {filters.map((f) => {
+          const isActive = active === f;
+          return (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setActive(f)}
+              className="px-3 py-1.5 rounded-md whitespace-nowrap cursor-pointer btn-press"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 13,
+                fontWeight: 500,
+                background: isActive ? "var(--popover)" : "transparent",
+                color: isActive
+                  ? "var(--foreground)"
+                  : "var(--muted-foreground)",
+                border: isActive ? "1px solid var(--border)" : "1px solid transparent",
+                boxShadow: isActive ? "var(--shadow-xs)" : "none",
+              }}
+            >
+              {f}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 热点卡片列表 */}
+      {topics.length === 0 ? (
+        <EmptyState
+          icon={<Flame size={20} strokeWidth={1.75} />}
+          title="暂无热点"
+          description="点击刷新获取最新热点，或稍后再试"
+        >
+          <Button variant="outline" size="md" onClick={handleRefresh} disabled={refreshing}>
+            <RefreshCw
+              size={14}
+              strokeWidth={1.75}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            {refreshing ? "刷新中…" : "刷新热点"}
+          </Button>
+        </EmptyState>
+      ) : (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {topics.map((topic) => (
+          <Card key={topic.id} className="p-5 flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                className="truncate min-w-0 flex-1"
+                style={{
+                  margin: 0,
+                  fontFamily: "var(--font-sans)",
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: "var(--foreground)",
+                  lineHeight: 1.3,
+                }}
+              >
+                {topic.title}
+              </h3>
+              <span
+                className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg whitespace-nowrap"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  background: "var(--brand-100)",
+                  color: "var(--primary)",
+                }}
+              >
+                <Flame size={12} strokeWidth={1.75} />
+                {topic.score}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge tone="neutral">{topic.source}</Badge>
+              {topic.trend >= 0 ? (
+                <span
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 12,
+                    color: "var(--primary)",
+                    fontWeight: 500,
+                  }}
+                >
+                  <TrendingUp size={14} strokeWidth={1.75} />+{topic.trend}%
+                </span>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 12,
+                    color: "var(--muted-foreground)",
+                    fontWeight: 500,
+                  }}
+                >
+                  <TrendingDown size={14} strokeWidth={1.75} />
+                  {topic.trend}%
+                </span>
+              )}
+            </div>
+
+            <p
+              className="line-clamp-2"
+              style={{
+                margin: 0,
+                fontFamily: "var(--font-serif)",
+                fontSize: 14,
+                lineHeight: 1.6,
+                color: "var(--muted-foreground)",
+              }}
+            >
+              {topic.summary}
+            </p>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {topic.keywords.map((kw) => (
+                <span
+                  key={kw}
+                  className="inline-flex items-center px-2 py-0.5 rounded-lg whitespace-nowrap"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 11,
+                    fontWeight: 500,
+                    background: "var(--brand-50)",
+                    color: "var(--primary)",
+                  }}
+                >
+                  {kw}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between mt-auto pt-2">
+              <span
+                className="whitespace-nowrap"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: 12,
+                  color: "var(--muted-foreground)",
+                }}
+              >
+                {topic.time}
+              </span>
+              <Button size="sm" variant="primary">
+                <Plus size={14} strokeWidth={1.75} />
+                加入选题
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      )}
+    </div>
   );
 }

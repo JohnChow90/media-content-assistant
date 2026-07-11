@@ -1,173 +1,411 @@
 import { useState } from "react";
-import { Plus, Search, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
-import { PageHeading, Button } from "../components/ui/primitives";
+import { Plus, LayoutGrid, List, Calendar, Inbox } from "lucide-react";
+import { PageHeader, Card, Badge, Button, EmptyState } from "../components/ui/primitives";
 
-type Status = "已发布" | "草稿" | "已归档";
+type Status = "待规划" | "进行中" | "已完成";
 type Priority = "高" | "中" | "低";
+type ViewMode = "看板" | "列表";
 
-type TopicRow = {
+interface Topic {
+  id: number;
   title: string;
-  status: Status;
+  description: string;
   priority: Priority;
-  platforms: string[];
-  date: string;
-};
+  platform: string;
+  assignee: string;
+  dueDate: string;
+  status: Status;
+}
 
-const ROWS: TopicRow[] = [
-  { title: "AI 工具测评合集 — Cursor vs Copilot 深度对比", status: "已发布", priority: "高", platforms: ["微信", "头条"], date: "2026-07-05" },
-  { title: "职场小白用 AI 写周报的实操指南", status: "草稿", priority: "高", platforms: ["微信"], date: "2026-07-04" },
-  { title: "用 AI 做 PPT 不翻车的五个关键步骤", status: "已发布", priority: "中", platforms: ["微信", "知乎"], date: "2026-07-03" },
-  { title: "公众号数据复盘 — 六月阅读量下降原因分析", status: "草稿", priority: "中", platforms: ["微信"], date: "2026-07-02" },
-  { title: "AI 编程入门避坑实录 — 小白也能看懂", status: "已归档", priority: "低", platforms: ["微信", "知乎"], date: "2026-06-28" },
-  { title: "如何用 AI 快速生成公众号封面图", status: "草稿", priority: "中", platforms: ["微信"], date: "2026-06-25" },
+const columns: { status: Status; dot: string; badgeBg: string; badgeColor: string }[] = [
+  { status: "待规划", dot: "var(--muted-foreground)", badgeBg: "var(--muted)", badgeColor: "var(--muted-foreground)" },
+  { status: "进行中", dot: "var(--primary)", badgeBg: "var(--brand-100)", badgeColor: "var(--brand-700)" },
+  { status: "已完成", dot: "var(--success-500)", badgeBg: "var(--success-100)", badgeColor: "var(--success-700)" },
 ];
 
-function StatusBadge({ s }: { s: Status }) {
-  const map: Record<Status, string> = {
-    已发布: "border-primary text-primary bg-[rgba(0,255,133,0.1)]",
-    草稿: "border-border text-muted-foreground bg-muted",
-    已归档: "border-border text-muted-foreground bg-muted",
-  };
+const priorityStyle: Record<Priority, { bg: string; color: string }> = {
+  高: { bg: "var(--error-100)", color: "var(--error-600)" },
+  中: { bg: "var(--brand-100)", color: "var(--brand-700)" },
+  低: { bg: "var(--success-100)", color: "var(--success-700)" },
+};
+
+// 选题数据（待接入真实 API，当前为空）
+const topics: Topic[] = [];
+
+function Assignee({ name }: { name: string }) {
   return (
-    <span className={`inline-flex items-center min-h-6 px-2 border text-[10px] uppercase ${map[s]}`} style={{ borderRadius: "var(--radius)" }}>
-      {s}
-    </span>
+    <div
+      className="shrink-0 inline-flex items-center justify-center"
+      style={{
+        width: 24,
+        height: 24,
+        borderRadius: "var(--radius-full)",
+        background: "var(--brand-100)",
+        color: "var(--brand-700)",
+        fontFamily: "var(--font-sans)",
+        fontSize: 11,
+        fontWeight: 600,
+      }}
+    >
+      {name}
+    </div>
   );
 }
 
-function PriorityBadge({ p }: { p: Priority }) {
-  const map: Record<Priority, string> = {
-    高: "border-destructive text-destructive bg-[rgba(239,68,68,0.15)]",
-    中: "border-ring text-ring bg-[rgba(0,255,133,0.08)]",
-    低: "border-border text-muted-foreground bg-muted",
-  };
+function TopicCard({ topic }: { topic: Topic }) {
+  const ps = priorityStyle[topic.priority];
   return (
-    <span className={`inline-flex items-center min-h-6 px-2 border text-[10px] uppercase ${map[p]}`} style={{ borderRadius: "var(--radius)" }}>
-      {p}
-    </span>
+    <div
+      className="rounded-xl p-4 cursor-pointer btn-press"
+      style={{
+        background: "var(--background)",
+        border: "1px solid var(--border)",
+      }}
+    >
+      <div className="flex items-center gap-2 mb-2">
+        <span
+          className="shrink-0 inline-flex items-center justify-center whitespace-nowrap"
+          style={{
+            minHeight: 24,
+            padding: "0 8px",
+            borderRadius: "var(--radius-sm)",
+            background: ps.bg,
+            color: ps.color,
+            fontFamily: "var(--font-sans)",
+            fontSize: 11,
+            fontWeight: 600,
+          }}
+        >
+          {topic.priority}
+        </span>
+        <span
+          className="shrink-0 inline-flex items-center justify-center whitespace-nowrap"
+          style={{
+            minHeight: 24,
+            padding: "0 8px",
+            borderRadius: "var(--radius-sm)",
+            background: "var(--muted)",
+            color: "var(--muted-foreground)",
+            fontFamily: "var(--font-sans)",
+            fontSize: 11,
+            fontWeight: 500,
+          }}
+        >
+          {topic.platform}
+        </span>
+      </div>
+      <h3
+        className="truncate mb-2"
+        style={{
+          fontFamily: "var(--font-sans)",
+          fontSize: 14,
+          fontWeight: 600,
+          color: "var(--foreground)",
+        }}
+      >
+        {topic.title}
+      </h3>
+      <p
+        className="line-clamp-2 mb-3"
+        style={{
+          fontFamily: "var(--font-serif)",
+          fontSize: 13,
+          color: "var(--muted-foreground)",
+          lineHeight: 1.5,
+        }}
+      >
+        {topic.description}
+      </p>
+      <div className="flex items-center justify-between">
+        <Assignee name={topic.assignee} />
+        <span
+          className="inline-flex items-center gap-1 whitespace-nowrap"
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontSize: 12,
+            color: "var(--muted-foreground)",
+          }}
+        >
+          <Calendar size={12} strokeWidth={1.75} />
+          {topic.dueDate}
+        </span>
+      </div>
+    </div>
   );
 }
 
 export default function Topics() {
-  const [status, setStatus] = useState("全部状态");
-  const [priority, setPriority] = useState("全部优先级");
-  const [q, setQ] = useState("");
-
-  const filtered = ROWS.filter(
-    (r) =>
-      (status === "全部状态" || r.status === status) &&
-      (priority === "全部优先级" || r.priority === priority) &&
-      r.title.includes(q)
-  );
+  const [view, setView] = useState<ViewMode>("看板");
 
   return (
-    <>
-      <PageHeading eyebrow="内容规划" title="选题规划">
-        <Button variant="primary" size="md">
-          <Plus style={{ width: 16, height: 16 }} />
-          <span>新建选题</span>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="选题规划" description="管理和追踪公众号选题的整个生命周期">
+        <Button variant="primary">
+          <Plus size={16} strokeWidth={1.75} />
+          新建选题
         </Button>
-      </PageHeading>
+      </PageHeader>
 
-      <section className="grid gap-4 p-4 md:p-6">
-        {/* 筛选栏 */}
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="h-10 px-3 bg-input border border-border text-sm text-foreground outline-none"
-            style={{ borderRadius: "var(--radius)" }}
+      {/* 视图切换 */}
+      <div
+        className="flex items-center gap-1 p-1 rounded-lg self-start"
+        style={{
+          background: "var(--card)",
+          border: "1px solid var(--border)",
+        }}
+      >
+        {(["看板", "列表"] as ViewMode[]).map((v) => {
+          const isActive = view === v;
+          return (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md whitespace-nowrap cursor-pointer btn-press"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 13,
+                fontWeight: 500,
+                background: isActive ? "var(--popover)" : "transparent",
+                color: isActive
+                  ? "var(--foreground)"
+                  : "var(--muted-foreground)",
+                border: isActive ? "1px solid var(--border)" : "1px solid transparent",
+                boxShadow: isActive ? "var(--shadow-xs)" : "none",
+              }}
+            >
+              {v === "看板" ? (
+                <LayoutGrid size={14} strokeWidth={1.75} />
+              ) : (
+                <List size={14} strokeWidth={1.75} />
+              )}
+              {v}
+            </button>
+          );
+        })}
+      </div>
+
+      {view === "看板" ? (
+        /* 看板视图 */
+        <div
+          className="flex gap-6 overflow-x-auto pb-4"
+          style={{ minHeight: 500 }}
+        >
+          {columns.map((col) => {
+            const items = topics.filter((t) => t.status === col.status);
+            return (
+              <div
+                key={col.status}
+                className="shrink-0 flex-1 min-w-[280px] flex flex-col rounded-xl p-4"
+                style={{
+                  background: "var(--card)",
+                  border: "1px solid var(--border)",
+                }}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="shrink-0"
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: "var(--radius-full)",
+                        background: col.dot,
+                      }}
+                    />
+                    <h2
+                      className="truncate"
+                      style={{
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 15,
+                        fontWeight: 600,
+                        color: "var(--foreground)",
+                      }}
+                    >
+                      {col.status}
+                    </h2>
+                    <span
+                      className="shrink-0 inline-flex items-center justify-center"
+                      style={{
+                        minWidth: 24,
+                        height: 24,
+                        padding: "0 6px",
+                        borderRadius: "var(--radius-full)",
+                        background: col.badgeBg,
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: col.badgeColor,
+                      }}
+                    >
+                      {items.length}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-3 flex-1">
+                  {items.length === 0 ? (
+                    <div
+                      className="flex items-center justify-center flex-1 py-8"
+                      style={{
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 12,
+                        color: "var(--muted-foreground)",
+                      }}
+                    >
+                      暂无选题
+                    </div>
+                  ) : (
+                    items.map((topic) => (
+                      <TopicCard key={topic.id} topic={topic} />
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* 列表视图 */
+        <Card className="p-5">
+          <div
+            className="flex items-center gap-4 px-4 py-3"
+            style={{ borderBottom: "1px solid var(--border)" }}
           >
-            <option>全部状态</option>
-            <option>草稿</option>
-            <option>已发布</option>
-            <option>已归档</option>
-          </select>
-          <select
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-            className="h-10 px-3 bg-input border border-border text-sm text-foreground outline-none"
-            style={{ borderRadius: "var(--radius)" }}
-          >
-            <option>全部优先级</option>
-            <option>高</option>
-            <option>中</option>
-            <option>低</option>
-          </select>
-          <div className="flex items-center gap-2 h-10 px-3 min-w-[200px] bg-input border border-border flex-1" style={{ borderRadius: "var(--radius)" }}>
-            <Search style={{ width: 16, height: 16, color: "var(--muted-foreground)" }} />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="搜索选题..."
-              className="flex-1 bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground min-w-0"
+            <span
+              className="flex-1 min-w-0"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                fontWeight: 600,
+                color: "var(--muted-foreground)",
+                letterSpacing: "0.08em",
+              }}
+            >
+              选题标题
+            </span>
+            <span
+              className="shrink-0 whitespace-nowrap"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                fontWeight: 600,
+                color: "var(--muted-foreground)",
+                letterSpacing: "0.08em",
+                width: 56,
+              }}
+            >
+              优先级
+            </span>
+            <span
+              className="shrink-0 whitespace-nowrap"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                fontWeight: 600,
+                color: "var(--muted-foreground)",
+                letterSpacing: "0.08em",
+                width: 72,
+              }}
+            >
+              状态
+            </span>
+            <span
+              className="shrink-0 whitespace-nowrap"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                fontWeight: 600,
+                color: "var(--muted-foreground)",
+                letterSpacing: "0.08em",
+                width: 64,
+              }}
+            >
+              负责人
+            </span>
+            <span
+              className="shrink-0 whitespace-nowrap"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                fontWeight: 600,
+                color: "var(--muted-foreground)",
+                letterSpacing: "0.08em",
+                width: 72,
+              }}
+            >
+              截止
+            </span>
+          </div>
+          {topics.length === 0 ? (
+            <EmptyState
+              icon={<Inbox size={20} strokeWidth={1.75} />}
+              title="暂无选题"
+              description="点击新建选题开始规划"
             />
-          </div>
-          <span className="text-xs text-muted-foreground ml-auto">共 {filtered.length} 条选题</span>
-        </div>
-
-        {/* 表格 */}
-        <div className="border border-border bg-card overflow-x-auto" style={{ borderRadius: "var(--radius)" }}>
-          <table className="w-full border-collapse min-w-[760px]">
-            <thead>
-              <tr>
-                {["标题", "状态", "优先级", "平台", "创建时间", "操作"].map((h, i) => (
-                  <th key={h} className={`eyebrow p-3 border-b border-border ${i === 5 ? "text-right" : "text-left"}`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((r) => (
-                <tr key={r.title} className="row-hover transition-colors">
-                  <td className="p-3 border-b border-border text-[13px]">{r.title}</td>
-                  <td className="p-3 border-b border-border"><StatusBadge s={r.status} /></td>
-                  <td className="p-3 border-b border-border"><PriorityBadge p={r.priority} /></td>
-                  <td className="p-3 border-b border-border">
-                    <div className="flex items-center gap-1 flex-wrap">
-                      {r.platforms.map((p) => (
-                        <span key={p} className="inline-flex items-center min-h-[22px] px-2 bg-muted border border-border text-[10px] uppercase text-muted-foreground" style={{ borderRadius: "var(--radius)" }}>
-                          {p}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="p-3 border-b border-border text-[13px] text-muted-foreground">{r.date}</td>
-                  <td className="p-3 border-b border-border text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <button className="inline-flex w-8 h-8 items-center justify-center text-muted-foreground hover:text-foreground btn-press" aria-label="编辑">
-                        <Pencil style={{ width: 14, height: 14 }} />
-                      </button>
-                      <button className="inline-flex w-8 h-8 items-center justify-center text-muted-foreground hover:text-destructive btn-press" aria-label="删除">
-                        <Trash2 style={{ width: 14, height: 14 }} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* 分页 */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-xs text-muted-foreground">
-            显示 1-{filtered.length} / 共 {filtered.length} 条
-          </span>
-          <div className="flex items-center gap-1">
-            <button disabled className="inline-flex w-8 h-8 items-center justify-center border border-border text-muted-foreground opacity-50 cursor-not-allowed" style={{ borderRadius: "var(--radius)" }}>
-              <ChevronLeft style={{ width: 14, height: 14 }} />
-            </button>
-            <button className="inline-flex w-8 h-8 items-center justify-center bg-primary border border-primary text-primary-foreground text-xs font-heading" style={{ borderRadius: "var(--radius)" }}>
-              1
-            </button>
-            <button disabled className="inline-flex w-8 h-8 items-center justify-center border border-border text-muted-foreground opacity-50 cursor-not-allowed" style={{ borderRadius: "var(--radius)" }}>
-              <ChevronRight style={{ width: 14, height: 14 }} />
-            </button>
-          </div>
-        </div>
-      </section>
-    </>
+          ) : (
+            topics.map((topic) => {
+            const ps = priorityStyle[topic.priority];
+            return (
+              <div
+                key={topic.id}
+                className="flex items-center gap-4 px-4 py-3 row-hover"
+                style={{ borderBottom: "1px solid var(--border)" }}
+              >
+                <div className="flex-1 min-w-0">
+                  <p
+                    className="truncate"
+                    style={{
+                      margin: 0,
+                      fontFamily: "var(--font-sans)",
+                      fontSize: 14,
+                      fontWeight: 500,
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    {topic.title}
+                  </p>
+                </div>
+                <span
+                  className="shrink-0 inline-flex items-center justify-center whitespace-nowrap"
+                  style={{
+                    minHeight: 24,
+                    padding: "0 8px",
+                    borderRadius: "var(--radius-sm)",
+                    background: ps.bg,
+                    color: ps.color,
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    width: 56,
+                  }}
+                >
+                  {topic.priority}
+                </span>
+                <div className="shrink-0" style={{ width: 72 }}>
+                  <Badge tone={topic.status === "已完成" ? "success" : topic.status === "进行中" ? "brand" : "neutral"}>
+                    {topic.status}
+                  </Badge>
+                </div>
+                <div className="shrink-0" style={{ width: 64 }}>
+                  <Assignee name={topic.assignee} />
+                </div>
+                <span
+                  className="shrink-0 whitespace-nowrap"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 13,
+                    color: "var(--muted-foreground)",
+                    width: 72,
+                  }}
+                >
+                  {topic.dueDate}
+                </span>
+              </div>
+            );
+          })
+          )}
+        </Card>
+      )}
+    </div>
   );
 }

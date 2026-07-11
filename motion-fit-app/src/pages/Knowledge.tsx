@@ -1,89 +1,317 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Plus, Eye } from "lucide-react";
-import { PageHeading, Button } from "../components/ui/primitives";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  BookOpen,
+  Plus,
+  Search,
+  FolderOpen,
+  FileText,
+  PenTool,
+  BarChart3,
+  TrendingUp,
+  BookMarked,
+  Eye,
+  ChevronRight,
+} from "lucide-react";
+import { PageHeader, Button, Badge, EmptyState } from "../components/ui/primitives";
 
-type Item = {
-  title: string;
-  category: string;
-  summary: string;
-  date: string;
-  reads: string;
-  id: number;
-};
+/* ── 分类定义 ───────────────────────────────────────── */
+type CategoryKey =
+  | "全部"
+  | "运营基础"
+  | "内容创作"
+  | "数据分析"
+  | "增长策略"
+  | "案例库";
 
-const ITEMS: Item[] = [
-  { id: 1, title: "公众号标题写作的10个套路", category: "写作技巧", summary: "标题决定了80%的打开率。分享我在实践中总结出来的10个高频标题模板，每个都附带了实际案例和适用场景分析。", date: "2026-07-05", reads: "1,240" },
-  { id: 2, title: "如何用数据指导内容选题", category: "数据分析", summary: "别再凭感觉选题了。用后台数据找出高互动内容模式，建立自己的选题数据模型，让每篇文章都有数据支撑。", date: "2026-07-03", reads: "986" },
-  { id: 3, title: "多平台内容分发的差异化策略", category: "运营策略", summary: "一稿多投不等于一稿多发。不同平台有不同的用户偏好和算法逻辑，如何高效改编一篇文章适配多个平台。", date: "2026-06-28", reads: "756" },
-  { id: 4, title: "公众号原创标识与版权规则详解", category: "平台规则", summary: "原创标识的申请条件、保护机制、以及侵权投诉的完整流程。避免踩坑，保护自己的内容权益。", date: "2026-06-25", reads: "1,032" },
-  { id: 5, title: "公众号涨粉实操手册", category: "运营策略", summary: "从0到1300粉丝的真实路径，包含裂变活动设计、互推技巧、以及我踩过的所有坑。", date: "2026-06-20", reads: "2,158" },
-  { id: 6, title: "AI辅助写作的正确姿势", category: "写作技巧", summary: "AI不是代写工具，而是效率放大器。分享我如何用AI完成选题、大纲、润色三个环节的高效工作流。", date: "2026-06-15", reads: "1,876" },
+interface CategoryDef {
+  key: CategoryKey;
+  label: string;
+  icon: typeof FolderOpen;
+  count: number;
+  tone: "brand" | "success" | "error" | "info" | "neutral";
+}
+
+const categories: CategoryDef[] = [
+  { key: "全部", label: "全部文章", icon: BookOpen, count: 0, tone: "brand" },
+  { key: "运营基础", label: "运营基础", icon: FolderOpen, count: 0, tone: "brand" },
+  { key: "内容创作", label: "内容创作", icon: PenTool, count: 0, tone: "success" },
+  { key: "数据分析", label: "数据分析", icon: BarChart3, count: 0, tone: "info" },
+  { key: "增长策略", label: "增长策略", icon: TrendingUp, count: 0, tone: "error" },
+  { key: "案例库", label: "案例库", icon: BookMarked, count: 0, tone: "neutral" },
 ];
 
-const TABS = ["全部", "写作技巧", "数据分析", "运营策略", "平台规则"];
+/* ── 文章数据（接入 API 前为空） ──────────────────── */
+interface Article {
+  id: number;
+  title: string;
+  category: Exclude<CategoryKey, "全部">;
+  summary: string;
+  updatedAt: string;
+  reads: number;
+  author: string;
+}
+
+const articles: Article[] = [];
+
+const categoryToneMap: Record<Exclude<CategoryKey, "全部">, "brand" | "success" | "error" | "info" | "neutral"> = {
+  运营基础: "brand",
+  内容创作: "success",
+  数据分析: "info",
+  增长策略: "error",
+  案例库: "neutral",
+};
 
 export default function Knowledge() {
-  const [tab, setTab] = useState("全部");
-  const list = tab === "全部" ? ITEMS : ITEMS.filter((i) => i.category === tab);
+  const navigate = useNavigate();
+  const [activeCategory, setActiveCategory] = useState<CategoryKey>("全部");
+  const [keyword, setKeyword] = useState("");
+
+  const filteredArticles = useMemo(() => {
+    return articles.filter((a) => {
+      const matchCategory =
+        activeCategory === "全部" || a.category === activeCategory;
+      const matchKeyword =
+        keyword.trim() === "" ||
+        a.title.toLowerCase().includes(keyword.toLowerCase()) ||
+        a.summary.toLowerCase().includes(keyword.toLowerCase());
+      return matchCategory && matchKeyword;
+    });
+  }, [activeCategory, keyword]);
+
+  const hasFilter = keyword.trim() !== "" || activeCategory !== "全部";
 
   return (
-    <>
-      <PageHeading eyebrow="知识库" title="运营宝典">
-        <Button variant="primary" size="md">
-          <Plus style={{ width: 16, height: 16 }} />
-          <span>新建知识</span>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="运营宝典" description="沉淀运营经验与方法论">
+        <Button variant="primary">
+          <Plus size={16} strokeWidth={1.75} />
+          新建文档
         </Button>
-      </PageHeading>
+      </PageHeader>
 
-      <section className="grid gap-4 p-4 md:p-6">
-        {/* 分类 Tabs */}
-        <div className="flex items-center gap-2 flex-wrap" style={{ borderBottom: "1px solid var(--border)" }}>
-          {TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className="btn-press inline-flex items-center min-h-9 px-3 text-xs uppercase tracking-wide font-heading"
+      <div className="flex gap-6">
+        {/* 左侧：分类树 */}
+        <aside
+          className="hidden md:block shrink-0"
+          style={{ width: 220 }}
+        >
+          <div
+            className="rounded-2xl p-4 sticky top-4"
+            style={{
+              background: "var(--card)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            <h2
+              className="mb-3 truncate"
               style={{
-                borderRadius: "var(--radius)",
-                background: tab === t ? "var(--primary)" : "transparent",
-                border: tab === t ? "1px solid var(--primary)" : "1px solid var(--border)",
-                color: tab === t ? "var(--primary-foreground)" : "var(--foreground)",
-                marginBottom: "-1px",
+                fontFamily: "var(--font-sans)",
+                fontSize: 14,
+                fontWeight: 600,
+                color: "var(--foreground)",
               }}
             >
-              {t}
-            </button>
-          ))}
-        </div>
+              文章分类
+            </h2>
+            <ul className="flex flex-col gap-1">
+              {categories.map((c) => {
+                const isActive = activeCategory === c.key;
+                const Icon = c.icon;
+                const count =
+                  c.key === "全部"
+                    ? articles.length
+                    : articles.filter((a) => a.category === c.key).length;
+                return (
+                  <li key={c.key}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveCategory(c.key)}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer btn-press"
+                      style={{
+                        background: isActive ? "var(--brand-50)" : "transparent",
+                        color: isActive
+                          ? "var(--primary)"
+                          : "var(--muted-foreground)",
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 13,
+                        fontWeight: 500,
+                        border: "none",
+                        textAlign: "left",
+                      }}
+                    >
+                      <Icon size={16} strokeWidth={1.75} className="shrink-0" />
+                      <span className="truncate flex-1">{c.label}</span>
+                      <span
+                        className="shrink-0"
+                        style={{
+                          fontSize: 11,
+                          color: isActive
+                            ? "var(--primary)"
+                            : "var(--muted-foreground)",
+                        }}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </aside>
 
-        {/* 卡片栅格 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {list.map((it, i) => (
-            <Link
-              key={it.id}
-              to={`/knowledge/${it.id}`}
-              className="border border-border bg-card p-5 grid gap-3 hover:bg-accent transition-colors animate-fade-up"
-              style={{ borderRadius: "var(--radius)", animationDelay: `${i * 0.04}s` }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-base font-heading leading-snug">{it.title}</h3>
-                <span className="inline-flex items-center min-h-6 px-2 bg-muted border border-border text-[10px] uppercase text-muted-foreground shrink-0" style={{ borderRadius: "var(--radius)" }}>
-                  {it.category}
+        {/* 右侧：搜索 + 文章列表 */}
+        <div className="flex-1 min-w-0 flex flex-col gap-4">
+          {/* 搜索框 */}
+          <div className="relative">
+            <Search
+              size={16}
+              strokeWidth={1.75}
+              className="absolute left-3 top-1/2 -translate-y-1/2 shrink-0"
+              style={{ color: "var(--muted-foreground)" }}
+            />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="搜索文章标题或摘要……"
+              className="w-full pl-9 pr-3 py-2.5 outline-none rounded-lg"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 13,
+                background: "var(--card)",
+                color: "var(--foreground)",
+                border: "1px solid var(--border)",
+              }}
+            />
+          </div>
+
+          {/* 结果统计 */}
+          <div
+            className="flex items-center justify-between"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: 12,
+              color: "var(--muted-foreground)",
+            }}
+          >
+            <span>
+              共 {filteredArticles.length} 篇文章
+              {activeCategory !== "全部" && (
+                <span
+                  className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg"
+                  style={{
+                    background: "var(--brand-50)",
+                    color: "var(--primary)",
+                    fontWeight: 500,
+                  }}
+                >
+                  {activeCategory}
                 </span>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">{it.summary}</p>
-              <div className="flex items-center justify-between gap-2 mt-auto pt-2" style={{ borderTop: "1px solid var(--border)" }}>
-                <span className="text-[11px] text-muted-foreground">{it.date}</span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Eye style={{ width: 12, height: 12 }} />
-                  {it.reads}
-                </span>
-              </div>
-            </Link>
-          ))}
+              )}
+            </span>
+          </div>
+
+          {/* 文章卡片列表 */}
+          {filteredArticles.length === 0 ? (
+            hasFilter ? (
+              <EmptyState
+                icon={<FileText size={22} strokeWidth={1.75} />}
+                title="没有匹配的文章"
+                description="换个关键词或分类试试"
+              />
+            ) : (
+              <EmptyState
+                icon={<BookOpen size={22} strokeWidth={1.75} />}
+                title="暂无文档"
+                description="新建文档后这里会显示内容"
+              >
+                <Button variant="primary">
+                  <Plus size={16} strokeWidth={1.75} />
+                  新建文档
+                </Button>
+              </EmptyState>
+            )
+          ) : (
+            <div className="flex flex-col gap-3">
+              {filteredArticles.map((article) => (
+                <button
+                  key={article.id}
+                  type="button"
+                  onClick={() => navigate(`/knowledge/${article.id}`)}
+                  className="group block w-full text-left rounded-xl p-5 cursor-pointer btn-press"
+                  style={{
+                    background: "var(--card)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
+                    <Badge tone={categoryToneMap[article.category]}>
+                      {article.category}
+                    </Badge>
+                    <span
+                      className="shrink-0 whitespace-nowrap"
+                      style={{
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 12,
+                        color: "var(--muted-foreground)",
+                      }}
+                    >
+                      {article.updatedAt}
+                    </span>
+                    <span
+                      className="shrink-0 inline-flex items-center gap-1 whitespace-nowrap ml-auto"
+                      style={{
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 12,
+                        color: "var(--muted-foreground)",
+                      }}
+                    >
+                      <Eye size={13} strokeWidth={1.75} />
+                      {article.reads}
+                    </span>
+                  </div>
+                  <h3
+                    className="truncate mb-2"
+                    style={{
+                      fontFamily: "var(--font-sans)",
+                      fontSize: 16,
+                      fontWeight: 600,
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    {article.title}
+                  </h3>
+                  <p
+                    className="line-clamp-2"
+                    style={{
+                      fontFamily: "var(--font-serif)",
+                      fontSize: 14,
+                      color: "var(--muted-foreground)",
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    {article.summary}
+                  </p>
+                  <div
+                    className="flex items-center gap-1 mt-3 opacity-0 group-hover:opacity-100 transition-opacity"
+                    style={{
+                      fontFamily: "var(--font-sans)",
+                      fontSize: 12,
+                      color: "var(--primary)",
+                      fontWeight: 500,
+                    }}
+                  >
+                    阅读全文
+                    <ChevronRight size={13} strokeWidth={1.75} />
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }

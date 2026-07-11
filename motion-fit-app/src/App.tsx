@@ -23,7 +23,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 function Loading() {
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
-      <span className="font-heading text-xs uppercase tracking-[0.2em] text-muted-foreground animate-pulse-dot">
+      <span className="font-sans text-xs uppercase tracking-[0.2em] text-muted-foreground animate-pulse-dot">
         加载中…
       </span>
     </div>

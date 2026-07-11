@@ -1,125 +1,189 @@
-import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Mail, Lock, Sparkles, Share2, BarChart3, CalendarCheck } from "lucide-react";
-import { Button } from "../components/ui/primitives";
+import { useNavigate } from "react-router-dom";
+import { PenLine, Check } from "lucide-react";
 
-const FEATURES = [
-  { icon: Sparkles, label: "AI智能选题" },
-  { icon: Share2, label: "多平台分发" },
-  { icon: BarChart3, label: "数据分析" },
-  { icon: CalendarCheck, label: "排期管理" },
-];
-
-function Field({
-  label,
-  type,
-  placeholder,
-  ariaLabel,
-  icon,
-}: {
+interface TextFieldProps {
   label: string;
   type: string;
-  placeholder: string;
-  ariaLabel: string;
-  icon: React.ReactNode;
-}) {
+  placeholder?: string;
+}
+
+function TextField({ label, type, placeholder }: TextFieldProps) {
+  const [focused, setFocused] = useState(false);
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="font-heading text-xs font-semibold tracking-wide uppercase text-muted-foreground">
-        {label}
-      </span>
-      <span
-        className="flex items-center gap-2 px-3 py-2.5 bg-input border border-border focus-within:border-ring focus-within:outline focus-within:outline-2 focus-within:outline-ring focus-within:outline-offset-1"
-        style={{ borderRadius: "var(--radius)" }}
+    <div className="space-y-1.5">
+      <label
+        className="block text-sm font-medium"
+        style={{ color: "var(--foreground)" }}
       >
-        {icon}
-        <input
-          type={type}
-          required
-          placeholder={placeholder}
-          aria-label={ariaLabel}
-          className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground"
-        />
-      </span>
-    </label>
+        {label}
+      </label>
+      <input
+        type={type}
+        placeholder={placeholder}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        className="w-full h-11 px-4 text-sm outline-none transition-colors"
+        style={{
+          background: "var(--card)",
+          border: `1px solid ${focused ? "var(--ring)" : "var(--border)"}`,
+          borderRadius: "var(--radius-md)",
+          color: "var(--foreground)",
+          fontFamily: "var(--font-sans)",
+        }}
+      />
+    </div>
   );
 }
 
+const features = [
+  "智能选题与大纲生成，告别灵感枯竭",
+  "多平台适配，一键发布到多个内容平台",
+  "数据分析与读者画像，精准了解你的受众",
+  "团队协作与内容审核，高效管理创作流程",
+];
+
 export default function Register() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      navigate("/login");
-    }, 600);
-  }
 
   return (
-    <main className="min-h-screen flex items-center justify-center" style={{ background: "var(--background)" }}>
-      <div className="flex w-full max-w-6xl min-h-[600px] overflow-hidden">
-        {/* 左：品牌面板 */}
-        <div
-          className="hidden lg:flex lg:w-1/2 flex-col justify-between p-10 relative"
-          style={{ background: "var(--card)", border: "1px solid var(--border)" }}
-        >
-          <div className="absolute inset-0 opacity-5 pointer-events-none grid-texture" />
-          <div className="relative z-10 flex items-center gap-3 mb-12">
-            <div className="w-10 h-10 flex items-center justify-center" style={{ background: "var(--primary)" }}>
-              <span className="text-lg font-bold font-heading" style={{ color: "var(--primary-foreground)" }}>
-                C
-              </span>
+    <main
+      className="w-full min-h-screen flex flex-col lg:flex-row font-sans antialiased"
+      style={{ background: "var(--background)", color: "var(--foreground)" }}
+    >
+      {/* Left Panel — Brand Showcase */}
+      <section
+        className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 lg:p-16"
+        style={{ background: "var(--card)" }}
+      >
+        <div className="max-w-md space-y-10">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-lg flex items-center justify-center"
+              style={{ background: "var(--primary)" }}
+            >
+              <PenLine size={20} strokeWidth={1.75} color="var(--primary-foreground)" />
             </div>
-            <span className="font-heading text-sm font-semibold tracking-widest uppercase">Content AI</span>
+            <span
+              className="text-lg font-semibold tracking-tight"
+              style={{ fontFamily: "var(--font-sans)", color: "var(--foreground)" }}
+            >
+              内容创作助手
+            </span>
           </div>
-          <div className="relative z-10 flex flex-col gap-6">
-            <h1 className="font-heading text-3xl font-bold tracking-wider uppercase">内容创作助手</h1>
-            <p className="text-base text-muted-foreground">智能创作 · 高效运营</p>
-            <ul className="flex flex-col gap-4 mt-6">
-              {FEATURES.map((f) => (
-                <li key={f.label} className="flex items-center gap-3">
-                  <span className="w-8 h-8 flex items-center justify-center shrink-0 bg-muted">
-                    <f.icon className="w-4 h-4 text-primary" />
-                  </span>
-                  <span className="text-sm">{f.label}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="relative z-10">
-            <p className="font-heading text-xs text-muted-foreground" style={{ letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              © 2026 Content AI. All rights reserved.
-            </p>
-          </div>
-        </div>
 
-        {/* 右：注册表单 */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-8 lg:p-12" style={{ background: "var(--background)" }}>
-          <div className="w-full max-w-sm flex flex-col gap-8 animate-fade-up">
-            <div className="flex flex-col gap-2">
-              <h2 className="font-heading text-2xl font-bold tracking-wider uppercase">注册</h2>
-              <p className="text-sm text-muted-foreground">创建账号以使用内容创作助手</p>
-            </div>
-            <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-              <Field label="邮箱" type="email" placeholder="your@email.com" ariaLabel="邮箱" icon={<Mail className="w-4 h-4 shrink-0 text-muted-foreground" />} />
-              <Field label="密码" type="password" placeholder="••••••••" ariaLabel="密码" icon={<Lock className="w-4 h-4 shrink-0 text-muted-foreground" />} />
-              <Field label="确认密码" type="password" placeholder="••••••••" ariaLabel="确认密码" icon={<Lock className="w-4 h-4 shrink-0 text-muted-foreground" />} />
-              <Button type="submit" variant="primary" size="lg" className="w-full">
-                {loading ? "注册中…" : "注册"}
-              </Button>
-            </form>
-            <p className="text-center text-xs text-muted-foreground">
-              已有账号？
-              <Link to="/login" className="font-semibold text-primary ml-1">
-                登录
-              </Link>
+          <h1
+            className="text-3xl sm:text-4xl font-light leading-tight"
+            style={{
+              fontFamily: "var(--font-display)",
+              color: "var(--foreground)",
+              textWrap: "balance",
+              wordBreak: "keep-all",
+              overflowWrap: "break-word",
+            }}
+          >
+            创建账号
+          </h1>
+
+          <p
+            className="text-base leading-relaxed"
+            style={{ fontFamily: "var(--font-serif)", color: "var(--muted-foreground)" }}
+          >
+            开启你的AI内容创作之旅，让灵感与效率并行。
+          </p>
+
+          <ul className="space-y-4">
+            {features.map((t) => (
+              <li key={t} className="flex items-start gap-3">
+                <span
+                  className="mt-1 shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
+                  style={{ background: "var(--brand-100)", color: "var(--primary)" }}
+                >
+                  <Check size={12} strokeWidth={1.75} />
+                </span>
+                <span className="text-sm leading-relaxed" style={{ color: "var(--foreground)" }}>
+                  {t}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Right Panel — Register Form */}
+      <section className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 lg:p-16">
+        <div className="w-full max-w-sm space-y-8">
+          <div>
+            <h2
+              className="text-2xl font-semibold"
+              style={{ fontFamily: "var(--font-sans)", color: "var(--foreground)" }}
+            >
+              注册
+            </h2>
+            <p className="mt-2 text-sm" style={{ color: "var(--muted-foreground)" }}>
+              填写以下信息创建你的账号
             </p>
           </div>
+
+          <form
+            className="space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigate("/dashboard");
+            }}
+          >
+            <TextField label="用户名" type="text" placeholder="请输入用户名" />
+            <TextField label="邮箱" type="email" placeholder="请输入邮箱地址" />
+            <TextField label="密码" type="password" placeholder="请设置密码" />
+            <TextField label="确认密码" type="password" placeholder="请再次输入密码" />
+
+            <div className="flex items-start gap-2.5">
+              <input
+                id="agreement"
+                type="checkbox"
+                className="mt-0.5 shrink-0 w-4 h-4 rounded"
+                style={{ accentColor: "var(--primary)" }}
+              />
+              <label
+                htmlFor="agreement"
+                className="text-sm leading-relaxed"
+                style={{ color: "var(--muted-foreground)" }}
+              >
+                我已阅读并同意服务条款
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full h-11 text-sm font-medium rounded-lg transition-colors btn-press"
+              style={{
+                background: "var(--primary)",
+                color: "var(--primary-foreground)",
+                fontFamily: "var(--font-sans)",
+                borderRadius: "var(--radius-sm)",
+              }}
+            >
+              注册
+            </button>
+          </form>
+
+          <p className="text-center text-sm" style={{ color: "var(--muted-foreground)" }}>
+            已有账号？
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="font-medium underline underline-offset-4 transition-colors ml-1"
+              style={{ color: "var(--primary)" }}
+            >
+              登录
+            </button>
+          </p>
+
+          <p className="text-center text-xs" style={{ color: "var(--muted-foreground)" }}>
+            © 2026 内容创作助手. All rights reserved.
+          </p>
         </div>
-      </div>
+      </section>
     </main>
   );
 }

@@ -1,199 +1,206 @@
-import { Link } from "react-router-dom";
-import {
-  PenTool,
-  Brain,
-  Send,
-  BarChart3,
-  Sparkles,
-} from "lucide-react";
-import { Button } from "../components/ui/primitives";
+import { useNavigate } from "react-router-dom";
+import { Sparkles, Share2, BarChart3, CalendarCheck } from "lucide-react";
 
-const FEATURES = [
-  {
-    icon: Brain,
-    title: "AI 智能选题",
-    desc: "基于热点趋势和用户画像，AI 自动推荐高潜力选题，告别灵感枯竭。支持多平台数据聚合分析，精准定位内容方向。",
-  },
-  {
-    icon: Send,
-    title: "多平台分发",
-    desc: "一键同步至微信公众号、头条、小红书等多个平台，自动适配各平台格式规范，大幅提升分发效率。",
-  },
-  {
-    icon: BarChart3,
-    title: "数据分析",
-    desc: "实时追踪阅读量、点赞、转发等核心指标，AI 洞察内容表现，提供运营优化建议与增长策略。",
-  },
-];
-
-const STATS = [
-  { value: "50万+", label: "累计生成文章" },
-  { value: "98.6%", label: "用户满意度" },
-  { value: "12+", label: "支持平台" },
-  { value: "3秒", label: "平均响应时间" },
+const features = [
+  { icon: Sparkles, title: "AI智能选题", desc: "基于热点趋势与读者画像，智能推荐高潜力选题方向" },
+  { icon: Share2, title: "多平台分发", desc: "一键适配多平台格式，高效触达更广泛的读者群体" },
+  { icon: BarChart3, title: "数据分析", desc: "实时追踪阅读数据，精准了解内容表现与读者反馈" },
+  { icon: CalendarCheck, title: "排期管理", desc: "可视化内容日历，轻松规划发布节奏与创作计划" },
 ];
 
 export default function Landing() {
+  const navigate = useNavigate();
+  const goLogin = () => navigate("/login");
+
   return (
-    <main>
-      {/* 顶部导航 */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary flex items-center justify-center">
-              <PenTool className="w-4 h-4 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-bold tracking-tight font-heading">
-              内容创作助手
-            </span>
-          </div>
-          <div className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              产品介绍
+    <main className="min-h-screen font-sans antialiased">
+      {/* Navigation */}
+      <nav
+        className="sticky top-0 z-50 w-full"
+        style={{ background: "var(--background)", borderBottom: "1px solid var(--border)" }}
+      >
+        <div className="max-w-6xl mx-auto flex items-center justify-between px-6 py-4">
+          <span
+            className="text-lg font-semibold truncate"
+            style={{ fontFamily: "var(--font-sans)", color: "var(--foreground)" }}
+          >
+            Content AI
+          </span>
+          <div className="flex items-center gap-6">
+            <a
+              href="#features"
+              className="hidden sm:inline-flex items-center justify-center whitespace-nowrap text-sm"
+              style={{ fontFamily: "var(--font-sans)", color: "var(--muted-foreground)" }}
+            >
+              功能介绍
             </a>
-            <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              功能
-            </a>
-            <a href="#stats" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              定价
-            </a>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link to="/login">
-              <Button variant="outline" size="md">
-                登录
-              </Button>
-            </Link>
-            <Link to="/register">
-              <Button variant="primary" size="md">
-                免费试用
-              </Button>
-            </Link>
+            <button
+              type="button"
+              onClick={goLogin}
+              className="inline-flex items-center justify-center whitespace-nowrap text-sm"
+              style={{ fontFamily: "var(--font-sans)", color: "var(--muted-foreground)" }}
+            >
+              登录
+            </button>
+            <button
+              type="button"
+              onClick={goLogin}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium btn-press"
+              style={{
+                fontFamily: "var(--font-sans)",
+                background: "var(--primary)",
+                color: "var(--primary-foreground)",
+              }}
+            >
+              注册
+            </button>
           </div>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="relative pt-16 overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "linear-gradient(var(--foreground) 1px, transparent 1px), linear-gradient(90deg, var(--foreground) 1px, transparent 1px)",
-            backgroundSize: "60px 60px",
-          }}
-        />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-primary/5 blur-[120px] pointer-events-none" />
-
-        <div className="relative max-w-7xl mx-auto px-6 py-24 md:py-32 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 border border-border mb-8">
-            <span className="w-2 h-2 bg-primary rounded-full animate-pulse-dot" />
-            <span className="font-heading text-xs text-muted-foreground tracking-wider uppercase">
-              AI 驱动内容创作
-            </span>
-          </div>
-
-          <h1 className="font-heading text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-tight animate-fade-up">
-            智能创作
-            <br className="md:hidden" />，高效运营
+      {/* Hero Section */}
+      <section className="py-20 md:py-28 lg:py-36" style={{ background: "var(--background)" }}>
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <h1
+            className="mb-6"
+            style={{
+              fontFamily: "var(--font-display)",
+              fontWeight: 400,
+              lineHeight: 1.15,
+              color: "var(--foreground)",
+              fontSize: "clamp(40px, 6vw, 68px)",
+              textWrap: "balance",
+              wordBreak: "keep-all",
+              overflowWrap: "break-word",
+            }}
+          >
+            让AI成为你的内容创作搭档
           </h1>
-
-          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed animate-fade-up" style={{ animationDelay: "0.1s" }}>
-            AI 驱动的多平台内容创作与运营管理系统
+          <p
+            className="mx-auto mb-10 max-w-2xl text-lg md:text-xl"
+            style={{ fontFamily: "var(--font-sans)", color: "var(--muted-foreground)", lineHeight: 1.6 }}
+          >
+            选题、写作、分发，一个工具搞定全部内容运营流程
           </p>
-
-          <div className="flex items-center justify-center gap-4 mb-16 animate-fade-up" style={{ animationDelay: "0.2s" }}>
-            <Link to="/register">
-              <Button variant="primary" size="lg">
-                立即开始
-              </Button>
-            </Link>
-            <a href="#features">
-              <Button variant="outline" size="lg">
-                了解更多
-              </Button>
-            </a>
-          </div>
-
-          <div className="inline-flex items-center gap-4 px-8 py-6 border border-border bg-card animate-fade-up" style={{ animationDelay: "0.3s" }}>
-            <span className="font-heading text-4xl md:text-5xl font-bold text-primary">
-              10,000+
-            </span>
-            <span className="text-sm text-muted-foreground">创作者信赖</span>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={goLogin}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-lg px-8 py-3 text-base font-semibold btn-press"
+              style={{
+                fontFamily: "var(--font-sans)",
+                background: "var(--primary)",
+                color: "var(--primary-foreground)",
+                boxShadow: "var(--shadow-md)",
+              }}
+            >
+              立即开始
+            </button>
           </div>
         </div>
       </section>
 
-      {/* 功能区 */}
-      <section id="features" className="border-t border-border">
-        <div className="max-w-7xl mx-auto px-6 py-24">
-          <div className="text-center mb-16">
-            <h2 className="font-heading text-3xl md:text-4xl font-bold mb-4">
-              核心功能
-            </h2>
-            <p className="text-muted-foreground max-w-lg mx-auto">
-              为内容创作者打造的全流程 AI 工具
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-0">
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                className="border border-border bg-card p-8 flex flex-col hover:bg-accent transition-colors"
-              >
-                <div className="w-12 h-12 border border-border flex items-center justify-center mb-6">
-                  <f.icon className="w-6 h-6 text-primary" />
+      {/* Features Section */}
+      <section id="features" className="py-16 md:py-24" style={{ background: "var(--card)" }}>
+        <div className="max-w-6xl mx-auto px-6">
+          <h2
+            className="mb-12 text-center"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "clamp(24px, 3vw, 36px)",
+              fontWeight: 600,
+              color: "var(--foreground)",
+              textWrap: "balance",
+              wordBreak: "keep-all",
+              overflowWrap: "break-word",
+            }}
+          >
+            核心功能
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {features.map((f) => {
+              const Icon = f.icon;
+              return (
+                <div
+                  key={f.title}
+                  className="flex flex-col items-start p-6 rounded-2xl"
+                  style={{
+                    background: "var(--background)",
+                    border: "1px solid var(--border)",
+                    boxShadow: "var(--shadow-sm)",
+                  }}
+                >
+                  <div
+                    className="mb-4 inline-flex items-center justify-center w-12 h-12 rounded-xl"
+                    style={{ background: "var(--brand-50)", color: "var(--primary)" }}
+                  >
+                    <Icon size={24} strokeWidth={1.75} />
+                  </div>
+                  <h3
+                    className="mb-2 text-base font-semibold"
+                    style={{ fontFamily: "var(--font-sans)", color: "var(--foreground)" }}
+                  >
+                    {f.title}
+                  </h3>
+                  <p
+                    className="text-sm leading-relaxed"
+                    style={{ fontFamily: "var(--font-sans)", color: "var(--muted-foreground)" }}
+                  >
+                    {f.desc}
+                  </p>
                 </div>
-                <h3 className="font-heading text-xl font-bold mb-3">{f.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {f.desc}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 数据条 */}
-      <section id="stats" className="border-t border-border bg-card">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-border">
-            {STATS.map((s) => (
-              <div key={s.label} className="py-12 px-8 text-center">
-                <div className="font-heading text-3xl md:text-4xl font-bold text-primary mb-2">
-                  {s.value}
-                </div>
-                <div className="text-sm text-muted-foreground">{s.label}</div>
-              </div>
-            ))}
-          </div>
+      {/* CTA Section */}
+      <section className="py-16 md:py-24" style={{ background: "var(--brand-50)" }}>
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <h2
+            className="mb-4"
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(28px, 3.5vw, 48px)",
+              fontWeight: 400,
+              lineHeight: 1.2,
+              color: "var(--foreground)",
+              textWrap: "balance",
+              wordBreak: "keep-all",
+              overflowWrap: "break-word",
+            }}
+          >
+            开始你的AI内容创作之旅
+          </h2>
+          <p
+            className="mb-8 text-base md:text-lg"
+            style={{ fontFamily: "var(--font-sans)", color: "var(--muted-foreground)" }}
+          >
+            从选题到发布，AI全程陪伴你的创作过程
+          </p>
+          <button
+            type="button"
+            onClick={goLogin}
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-lg px-8 py-3 text-base font-semibold btn-press"
+            style={{
+              fontFamily: "var(--font-sans)",
+              background: "var(--primary)",
+              color: "var(--primary-foreground)",
+              boxShadow: "var(--shadow-md)",
+            }}
+          >
+            立即开始
+          </button>
         </div>
       </section>
 
-      {/* 页脚 */}
-      <footer className="border-t border-border bg-background">
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 bg-primary flex items-center justify-center">
-                <Sparkles className="w-3 h-3 text-primary-foreground" />
-              </div>
-              <span className="text-sm text-muted-foreground">
-                © 2026 内容创作助手. All rights reserved.
-              </span>
-            </div>
-            <div className="flex items-center gap-6">
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                隐私政策
-              </a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                服务条款
-              </a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                联系我们
-              </a>
-            </div>
-          </div>
+      {/* Footer */}
+      <footer className="py-8" style={{ background: "var(--background)", borderTop: "1px solid var(--border)" }}>
+        <div className="max-w-6xl mx-auto px-6 text-center">
+          <p className="text-sm" style={{ fontFamily: "var(--font-sans)", color: "var(--muted-foreground)" }}>
+            © 2026 Content AI. All rights reserved.
+          </p>
         </div>
       </footer>
     </main>

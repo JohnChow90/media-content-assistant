@@ -1,112 +1,364 @@
 import { useState } from "react";
-import { ChevronDown, MessageCircle, Newspaper, PenTool, HelpCircle } from "lucide-react";
-import { PageHeading } from "../components/ui/primitives";
-import type { LucideIcon } from "lucide-react";
+import {
+  Shield,
+  AlertTriangle,
+  Type,
+  FileText,
+  Image,
+  Calendar,
+  Link2,
+  RefreshCw,
+} from "lucide-react";
+import { PageHeader, Badge, EmptyState } from "../components/ui/primitives";
 
-type Rule = { label: string; desc: string };
-type Accordion = {
-  icon: LucideIcon;
-  iconBg: string;
-  name: string;
-  count: string;
-  rules: Rule[];
-};
+/* ── 平台定义 ────────────────────────────────────────── */
+type PlatformKey =
+  | "微信公众号"
+  | "知乎"
+  | "小红书"
+  | "头条"
+  | "百家号";
 
-const ACCORDIONS: Accordion[] = [
-  {
-    icon: MessageCircle,
-    iconBg: "rgba(0,255,133,0.18)",
-    name: "微信公众号",
-    count: "3条核心规则",
-    rules: [
-      { label: "标题规范", desc: "标题不得超过64个字符，严禁使用夸张、诱导性词汇如「震惊」「必看」等。" },
-      { label: "原创声明", desc: "标注原创的文章必须保证内容原创度高于70%，抄袭将被封号处理。" },
-      { label: "图片规范", desc: "首图建议尺寸900x383px，正文图片宽度不超过900px，GIF大小不超过2MB。" },
-    ],
-  },
-  {
-    icon: Newspaper,
-    iconBg: "rgba(239,68,68,0.18)",
-    name: "今日头条",
-    count: "4条核心规则",
-    rules: [
-      { label: "内容质量", desc: "文章字数不低于800字，段落分明，排版整洁，鼓励配图。" },
-      { label: "标题规范", desc: "标题需与内容高度相关，禁止标题党行为，标题中不允许使用特殊符号。" },
-      { label: "发布频率", desc: "建议日更或隔日更，发布时间集中在早7-9点或晚6-8点。" },
-      { label: "广告限制", desc: "软广比例不超过文章内容的20%，硬广需通过平台审核。" },
-    ],
-  },
-  {
-    icon: PenTool,
-    iconBg: "rgba(59,130,246,0.18)",
-    name: "百家号",
-    count: "3条核心规则",
-    rules: [
-      { label: "指数要求", desc: "百家号指数需达到500以上方可开通原创权益，800以上可申请百家号认证。" },
-      { label: "内容垂直", desc: "建议专注单一领域，垂直度越高推荐流量越大，跨领域发文会降权。" },
-      { label: "配图要求", desc: "三图式文章需提供3张以上高清图片，尺寸建议宽度690px以上。" },
-    ],
-  },
-  {
-    icon: HelpCircle,
-    iconBg: "rgba(138,66,255,0.18)",
-    name: "知乎",
-    count: "4条核心规则",
-    rules: [
-      { label: "回答规范", desc: "回答需直接切题，先给出结论再展开论述，推荐采用「结论+论据+总结」结构。" },
-      { label: "引流限制", desc: "禁止在回答中直接放置二维码、外链或联系方式，违规将被折叠或封号。" },
-      { label: "专栏文章", desc: "专栏文章字数建议2000字以上，可申请「知乎日报」收录获得额外流量。" },
-      { label: "互动要求", desc: "发布后1小时内积极回复评论，提升互动率可获得更高推荐权重。" },
-    ],
-  },
+interface RuleCard {
+  icon: typeof Type;
+  title: string;
+  desc: string;
+}
+
+type WordCategory = "广告" | "政治" | "色情" | "医疗" | "极限" | "虚假";
+type RiskLevel = "高" | "中" | "低";
+
+interface ViolationWord {
+  word: string;
+  category: WordCategory;
+  risk: RiskLevel;
+  suggestion: string;
+}
+
+interface PlatformRulesDef {
+  key: PlatformKey;
+  label: string;
+  rules: RuleCard[];
+  words: ViolationWord[];
+  updatedAt: string;
+}
+
+const platformData: PlatformRulesDef[] = [
+  { key: "微信公众号", label: "微信公众号", updatedAt: "", rules: [], words: [] },
+  { key: "知乎", label: "知乎", updatedAt: "", rules: [], words: [] },
+  { key: "小红书", label: "小红书", updatedAt: "", words: [], rules: [] },
+  { key: "头条", label: "头条号", updatedAt: "", rules: [], words: [] },
+  { key: "百家号", label: "百家号", updatedAt: "", rules: [], words: [] },
 ];
 
+const wordCategoryTone: Record<WordCategory, "brand" | "success" | "error" | "info" | "neutral"> = {
+  广告: "error",
+  政治: "error",
+  色情: "error",
+  医疗: "info",
+  极限: "brand",
+  虚假: "neutral",
+};
+
+const riskDotColor: Record<RiskLevel, string> = {
+  高: "var(--error)",
+  中: "var(--primary)",
+  低: "var(--success)",
+};
+
 export default function PlatformRules() {
-  const [open, setOpen] = useState(0);
+  const [activePlatform, setActivePlatform] = useState<PlatformKey>("微信公众号");
+  const current =
+    platformData.find((p) => p.key === activePlatform) ?? platformData[0];
 
   return (
-    <>
-      <PageHeading eyebrow="运营规范" title="平台规则" />
+    <div className="flex flex-col gap-6">
+      <PageHeader title="平台规则" description="各平台内容规范与违规词库" />
 
-      <section className="grid gap-3 p-4 md:p-6 max-w-3xl">
-        {ACCORDIONS.map((acc, i) => {
-          const isOpen = open === i;
+      {/* 平台 Tab 切换 */}
+      <div
+        className="flex gap-1 p-1 rounded-2xl overflow-x-auto no-scrollbar"
+        style={{
+          background: "var(--card)",
+          border: "1px solid var(--border)",
+        }}
+      >
+        {platformData.map((p) => {
+          const isActive = activePlatform === p.key;
           return (
-            <div key={acc.name} className="border border-border bg-card" style={{ borderRadius: "var(--radius)" }}>
-              <button
-                onClick={() => setOpen(isOpen ? -1 : i)}
-                className="btn-press w-full flex items-center gap-3 p-4 text-left"
-              >
-                <div className="w-10 h-10 flex items-center justify-center shrink-0" style={{ background: acc.iconBg }}>
-                  <acc.icon style={{ width: 20, height: 20, color: "var(--foreground)" }} />
-                </div>
-                <div className="grid gap-0.5 min-w-0">
-                  <span className="font-heading text-base">{acc.name}</span>
-                  <span className="text-[11px] text-muted-foreground">{acc.count}</span>
-                </div>
-                <ChevronDown
-                  className="ml-auto transition-transform"
-                  style={{ width: 18, height: 18, transform: isOpen ? "rotate(180deg)" : "none", color: "var(--muted-foreground)" }}
-                />
-              </button>
-              {isOpen && (
-                <div className="grid gap-3 p-4 pt-0 animate-fade-up">
-                  {acc.rules.map((r) => (
-                    <div
-                      key={r.label}
-                      className="grid gap-2 p-3 border border-border bg-muted"
-                      style={{ gridTemplateColumns: "80px minmax(0,1fr)", borderRadius: "var(--radius)" }}
-                    >
-                      <span className="eyebrow pt-0.5">{r.label}</span>
-                      <span className="text-sm text-muted-foreground leading-relaxed">{r.desc}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => setActivePlatform(p.key)}
+              className="px-4 py-2 rounded-lg whitespace-nowrap shrink-0 cursor-pointer btn-press"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 13,
+                fontWeight: 500,
+                background: isActive ? "var(--primary)" : "transparent",
+                color: isActive
+                  ? "var(--primary-foreground)"
+                  : "var(--muted-foreground)",
+                border: "none",
+              }}
+            >
+              {p.label}
+            </button>
           );
         })}
-      </section>
-    </>
+      </div>
+
+      {/* 当前平台内容 */}
+      <div
+        className="rounded-2xl p-6 lg:p-8"
+        style={{
+          background: "var(--card)",
+          border: "1px solid var(--border)",
+        }}
+      >
+        {/* 规则卡片网格 */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h2
+              className="flex items-center gap-2"
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 20,
+                fontWeight: 500,
+                color: "var(--foreground)",
+              }}
+            >
+              <Shield size={18} strokeWidth={1.75} />
+              内容规范
+            </h2>
+            <span
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                color: "var(--muted-foreground)",
+              }}
+            >
+              共 {current.rules.length} 条规则
+            </span>
+          </div>
+
+          {current.rules.length === 0 ? (
+            <EmptyState
+              icon={<Shield size={22} strokeWidth={1.75} />}
+              title="暂无规则数据"
+              description="平台规则数据将通过 API 接入"
+            />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {current.rules.map((rule, idx) => {
+                const Icon = rule.icon;
+                return (
+                  <div
+                    key={`${current.key}-rule-${idx}`}
+                    className="rounded-xl p-4 flex flex-col gap-2"
+                    style={{
+                      background: "var(--background)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <div
+                      className="inline-flex items-center justify-center shrink-0 mb-1"
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: "var(--radius-sm)",
+                        background: "var(--brand-50)",
+                        color: "var(--primary)",
+                      }}
+                    >
+                      <Icon size={16} strokeWidth={1.75} />
+                    </div>
+                    <h3
+                      style={{
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: "var(--foreground)",
+                      }}
+                    >
+                      {rule.title}
+                    </h3>
+                    <p
+                      style={{
+                        fontFamily: "var(--font-serif)",
+                        fontSize: 13,
+                        lineHeight: 1.6,
+                        color: "var(--muted-foreground)",
+                      }}
+                    >
+                      {rule.desc}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* 违规词库表格 */}
+        <div
+          className="mb-6 pt-8"
+          style={{ borderTop: "1px solid var(--border)" }}
+        >
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <h2
+              className="flex items-center gap-2"
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 20,
+                fontWeight: 500,
+                color: "var(--foreground)",
+              }}
+            >
+              <AlertTriangle size={18} strokeWidth={1.75} />
+              违规词库
+            </h2>
+            <span
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 12,
+                color: "var(--muted-foreground)",
+              }}
+            >
+              共 {current.words.length} 个违规词{current.updatedAt ? `，最后更新于 ${current.updatedAt}` : ""}
+            </span>
+          </div>
+
+          {/* 表格 */}
+          {current.words.length === 0 ? (
+            <EmptyState
+              icon={<AlertTriangle size={22} strokeWidth={1.75} />}
+              title="暂无违规词"
+              description="违规词数据将通过 API 接入"
+            />
+          ) : (
+            <div
+              className="overflow-x-auto rounded-xl"
+              style={{
+                border: "1px solid var(--border)",
+                background: "var(--background)",
+              }}
+            >
+              <table className="w-full" style={{ borderCollapse: "collapse" }}>
+                <thead>
+                  <tr
+                    style={{
+                      background: "var(--muted)",
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    {["违规词", "类别", "风险等级", "处理建议"].map((h) => (
+                      <th
+                        key={h}
+                        className="text-left px-4 py-3"
+                        style={{
+                          fontFamily: "var(--font-sans)",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: "var(--muted-foreground)",
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {current.words.map((w, idx) => (
+                    <tr
+                      key={`${current.key}-word-${idx}`}
+                      className="row-hover"
+                      style={{
+                        borderBottom:
+                          idx === current.words.length - 1
+                            ? "none"
+                            : "1px solid var(--border)",
+                      }}
+                    >
+                      <td className="px-4 py-3">
+                        <span
+                          className="inline-flex items-center px-2.5 py-1 rounded-lg whitespace-nowrap"
+                          style={{
+                            fontFamily: "var(--font-mono)",
+                            fontSize: 13,
+                            fontWeight: 500,
+                            background: "var(--error-50)",
+                            color: "var(--error)",
+                          }}
+                        >
+                          {w.word}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={wordCategoryTone[w.category]}>
+                          {w.category}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                          style={{
+                            fontFamily: "var(--font-sans)",
+                            fontSize: 13,
+                            fontWeight: 500,
+                            color: "var(--foreground)",
+                          }}
+                        >
+                          <span
+                            className="shrink-0"
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: "var(--radius-full)",
+                              background: riskDotColor[w.risk],
+                            }}
+                          />
+                          {w.risk}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          style={{
+                            fontFamily: "var(--font-serif)",
+                            fontSize: 13,
+                            color: "var(--muted-foreground)",
+                            lineHeight: 1.6,
+                          }}
+                        >
+                          {w.suggestion}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* 更新按钮 */}
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg cursor-pointer btn-press"
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontSize: 14,
+            fontWeight: 500,
+            background: "var(--primary)",
+            color: "var(--primary-foreground)",
+            border: "none",
+          }}
+        >
+          <RefreshCw size={15} strokeWidth={1.75} />
+          更新规则
+        </button>
+      </div>
+    </div>
   );
 }
