@@ -13,9 +13,9 @@ interface TopicCardProps {
 }
 
 function getHeatColor(heat: number): string {
-  if (heat > 10000) return 'text-chart-5';
-  if (heat > 5000) return 'text-warning';
-  if (heat > 1000) return 'text-chart-4';
+  if (heat > 10000) return 'text-primary';
+  if (heat > 5000) return 'text-chart-5';
+  if (heat > 1000) return 'text-warning';
   return 'text-muted-foreground';
 }
 
@@ -41,10 +41,10 @@ export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
   return (
     <div
       className={cn(
-        'rounded-2xl border border-border/60 p-5 transition-all duration-200 cursor-pointer relative group shadow-card hover:shadow-card-hover',
+        'rounded-2xl border border-border/60 p-5 transition-colors duration-200 cursor-pointer relative group shadow-card',
         selected
-          ? 'border-primary/30 bg-primary/[0.03] ring-1 ring-primary/20'
-          : 'hover:bg-muted/20'
+          ? 'border-primary/40 bg-brand-50/40 ring-1 ring-primary/20'
+          : 'hover:border-border hover:bg-muted/20'
       )}
       onClick={() => onToggleSelect(topic.id)}
     >
@@ -73,11 +73,9 @@ export function TopicCard({ topic, selected, onToggleSelect }: TopicCardProps) {
       </p>
 
       <div className="flex items-center gap-2.5 text-xs text-muted-foreground flex-wrap">
-        <span
-          className={cn('flex items-center gap-1 font-medium', getHeatColor(topic.heat))}
-        >
-          <Flame className="size-3.5" />
-          {formatHeat(topic.heat)}
+        <span className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-semibold">
+          <Flame className="size-3 text-primary" strokeWidth={1.75} />
+          <span className={getHeatColor(topic.heat)}>{formatHeat(topic.heat)}</span>
         </span>
 
         <span className="text-border">·</span>

@@ -55,6 +55,14 @@ function getInitialFormData(schedule?: Schedule | null, defaultDate?: string): S
   };
 }
 
+const fieldLabelStyle: React.CSSProperties = {
+  fontFamily: 'var(--font-sans)',
+  fontSize: 12,
+  fontWeight: 600,
+  color: 'var(--muted-foreground)',
+  letterSpacing: '0.08em',
+};
+
 export function ScheduleForm({
   open,
   onOpenChange,
@@ -91,7 +99,9 @@ export function ScheduleForm({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEditing ? '编辑排期' : '新建排期'}</DialogTitle>
+          <DialogTitle className="font-display">
+            {isEditing ? '编辑排期' : '新建排期'}
+          </DialogTitle>
           <DialogDescription>
             {isEditing
               ? '修改排期信息，点击保存以应用更改。'
@@ -102,8 +112,8 @@ export function ScheduleForm({
         <div className="flex flex-col gap-4 py-2">
           {/* 标题 */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">
-              标题 <span className="text-destructive">*</span>
+            <label style={fieldLabelStyle}>
+              标题 <span style={{ color: 'var(--destructive)' }}>*</span>
             </label>
             <Input
               value={formData.title}
@@ -115,8 +125,8 @@ export function ScheduleForm({
           {/* 日期 + 时间 */}
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">
-                日期 <span className="text-destructive">*</span>
+              <label style={fieldLabelStyle}>
+                日期 <span style={{ color: 'var(--destructive)' }}>*</span>
               </label>
               <Input
                 type="date"
@@ -125,7 +135,7 @@ export function ScheduleForm({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">时间</label>
+              <label style={fieldLabelStyle}>时间</label>
               <Input
                 type="time"
                 value={formData.time}
@@ -136,21 +146,22 @@ export function ScheduleForm({
 
           {/* 备注 */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium">备注</label>
+            <label style={fieldLabelStyle}>备注</label>
             <Textarea
               value={formData.notes}
               onChange={(e) => updateField('notes', e.target.value)}
               placeholder="添加备注信息"
               rows={3}
+              className="font-serif"
             />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="btn-press">
             取消
           </Button>
-          <Button onClick={handleSubmit} disabled={!isValid}>
+          <Button onClick={handleSubmit} disabled={!isValid} className="btn-press">
             {isEditing ? '保存修改' : '创建排期'}
           </Button>
         </DialogFooter>

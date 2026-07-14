@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { PageHeader } from '@/components/shared/page-header';
 import { Plus, Shield, BookOpen, RefreshCw } from 'lucide-react';
 import { PlatformTab } from '@/components/platform-rules/platform-tab';
 import { RuleList } from '@/components/platform-rules/rule-list';
@@ -30,6 +31,14 @@ import { seedData } from '@/lib/store/seed';
 import type { PlatformRule } from '@/lib/types';
 
 type MainTab = 'rules' | 'words';
+
+const fieldLabelStyle: React.CSSProperties = {
+  fontFamily: 'var(--font-sans)',
+  fontSize: 12,
+  fontWeight: 600,
+  color: 'var(--muted-foreground)',
+  letterSpacing: '0.08em',
+};
 
 export default function PlatformRulesPage() {
   const [activePlatform, setActivePlatform] = useState<string | null>(null);
@@ -124,35 +133,40 @@ export default function PlatformRulesPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 animate-in-fade">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">平台规则</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            各平台运营规则与违规词库
-          </p>
-        </div>
+    <div className="flex flex-col gap-6 animate-fade-up">
+      <PageHeader
+        title="平台规则"
+        description="各平台运营规则与违规词库"
+      >
         {activeTab === 'rules' && (
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
+              className="btn-press"
               onClick={handleFetchLatest}
               disabled={fetching}
             >
               <RefreshCw className={`size-3.5 mr-1.5 ${fetching ? 'animate-spin' : ''}`} />
               {fetching ? '获取中...' : '获取最新规则'}
             </Button>
-            <Button onClick={handleAddRule}>
+            <Button onClick={handleAddRule} className="btn-press">
               <Plus className="size-4" />
               添加规则
             </Button>
           </div>
         )}
-      </div>
+      </PageHeader>
 
       {fetchError && (
-        <div className="text-xs text-destructive bg-destructive/8 rounded-lg px-3 py-2 border border-destructive/15">
+        <div
+          className="flex items-center gap-2 text-xs rounded-lg px-3 py-2"
+          style={{
+            background: 'var(--error-50)',
+            color: 'var(--destructive)',
+            border: '1px solid var(--error-100)',
+          }}
+        >
           {fetchError}
         </div>
       )}
@@ -193,7 +207,7 @@ export default function PlatformRulesPage() {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>
+            <DialogTitle className="font-display">
               {editingRule ? '编辑规则' : '添加规则'}
             </DialogTitle>
             <DialogDescription>
@@ -205,11 +219,17 @@ export default function PlatformRulesPage() {
 
           <div className="grid gap-4 py-2">
             <div className="grid gap-2">
-              <label className="text-sm font-medium">平台</label>
+              <label style={fieldLabelStyle}>平台</label>
               <select
                 value={formPlatform}
                 onChange={(e) => setFormPlatform(e.target.value)}
-                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="h-9 w-full rounded-lg border bg-transparent px-3 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                style={{
+                  borderColor: 'var(--border)',
+                  background: 'var(--background)',
+                  fontFamily: 'var(--font-sans)',
+                  color: 'var(--foreground)',
+                }}
               >
                 <option value="">请选择平台</option>
                 {PLATFORMS.map((p) => (
@@ -221,7 +241,7 @@ export default function PlatformRulesPage() {
             </div>
 
             <div className="grid gap-2">
-              <label className="text-sm font-medium">规则标题</label>
+              <label style={fieldLabelStyle}>规则标题</label>
               <Input
                 placeholder="输入规则标题"
                 value={formTitle}
@@ -230,7 +250,7 @@ export default function PlatformRulesPage() {
             </div>
 
             <div className="grid gap-2">
-              <label className="text-sm font-medium">分类</label>
+              <label style={fieldLabelStyle}>分类</label>
               <Input
                 placeholder="如：内容规范、审核标准、SEO优化"
                 value={formCategory}
@@ -239,12 +259,13 @@ export default function PlatformRulesPage() {
             </div>
 
             <div className="grid gap-2">
-              <label className="text-sm font-medium">规则内容</label>
+              <label style={fieldLabelStyle}>规则内容</label>
               <Textarea
                 placeholder="输入规则详细内容..."
                 value={formContent}
                 onChange={(e) => setFormContent(e.target.value)}
                 rows={8}
+                className="font-serif"
               />
             </div>
           </div>
@@ -256,6 +277,7 @@ export default function PlatformRulesPage() {
             <Button
               onClick={handleSaveRule}
               disabled={!formTitle.trim() || !formContent.trim() || !formPlatform}
+              className="btn-press"
             >
               {editingRule ? '保存修改' : '添加规则'}
             </Button>

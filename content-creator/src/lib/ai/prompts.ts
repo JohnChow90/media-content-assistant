@@ -187,3 +187,138 @@ ${periodHint}
 
 请使用 Markdown 格式输出，必要时使用表格展示数据对比。`;
 }
+
+// ─── 生图提示词（升级版新增） ────────────────────────────────────────────────
+
+/**
+ * 封面图提示词生成器
+ *
+ * 根据选题生成适合作为公众号文章封面的英文提示词。
+ * 输出纯英文提示词，方便直接传给 DALL-E 等图片生成模型。
+ *
+ * @param topic - 选题标题
+ * @param style - 图片风格（realistic / illustration / minimal）
+ */
+export function getCoverImagePrompt(
+  topic: string,
+  style: 'realistic' | 'illustration' | 'minimal' = 'realistic',
+): string {
+  const styleHint = {
+    realistic:
+      'editorial photography, natural lighting, high detail, photorealistic, 35mm lens',
+    illustration:
+      'flat illustration, modern editorial style, soft colors, minimal lines',
+    minimal:
+      'minimalist composition, generous negative space, single focal point, muted palette',
+  }[style];
+
+  return `A cover image for an article about "${topic}". ${styleHint}. Aspect ratio 2.35:1, no text, no watermark, no people's faces visible.`;
+}
+
+/**
+ * 文中插图提示词生成器
+ *
+ * 根据文章片段生成与之内容匹配的英文提示词。
+ *
+ * @param topic - 文章主题
+ * @param contentSection - 文章片段（约 500 字）
+ * @param style - 图片风格
+ */
+export function getImageGenerationPrompt(
+  topic: string,
+  contentSection: string,
+  style: 'realistic' | 'illustration' | 'minimal' = 'illustration',
+): string {
+  const styleHint = {
+    realistic: 'photorealistic, natural lighting, editorial photography',
+    illustration: 'flat illustration, modern style, soft colors',
+    minimal: 'minimalist, generous negative space, muted palette',
+  }[style];
+
+  // 截取前 200 字作为内容提示（避免提示词过长）
+  const section = contentSection.slice(0, 200).replace(/\n+/g, ' ');
+
+  return `An illustration for an article about "${topic}". The image should relate to this content: "${section}". ${styleHint}. Aspect ratio 3:2, no text, no watermark, no faces.`;
+}
+
+/**
+ * 文章配图规划提示词
+ *
+ * 让 AI 分析文章内容，输出每张配图的位置和提示词。
+ * 返回 JSON 格式，便于程序解析。
+ *
+ * @param topic - 文章主题
+ * @param content - 文章完整内容
+ * @param targetCount - 期望配图数量
+ */
+export function getImagePlanPrompt(
+  topic: string,
+  content: string,
+  targetCount: number = 3,
+): string {
+  return `你是一个文章配图规划师。请分析以下文章内容，规划 ${targetCount} 张配图的位置和提示词。
+
+文章主题：${topic}
+
+文章内容：
+${content}
+
+要求：
+1. 第一张图作为封面（isCover: true），放在 position 0
+2. 其余图片均匀分布在文章中（按段落索引计算 position）
+3. 每张图给出英文提示词，适合 DALL-E 3 生成
+4. 提示词要具体、有画面感，避免抽象描述
+5. 不要在图片中出现文字或人脸
+
+请严格按照以下 JSON 数组格式输出，不要有任何其他文字：
+[
+  {
+    "prompt": "english prompt for the image",
+    "position": 0,
+    "isCover": true
+  },
+  ...
+]`;
+}
+
+// ─── 去AI味提示词（升级版新增） ──────────────────────────────────────────────
+
+/**
+ * 去AI味提示词
+ *
+ * 把 AI 生成的文章改写成更像真人写的风格。
+ * 只改表达方式，不改事实数据。
+ *
+ * @param content - 原始 AI 生成内容
+ */
+export function getDeAIPrompt(content: string): string {
+  return `你是一位资深的内容编辑，擅长把 AI 生成的文章改写得像真人写的。
+
+请把下面这篇文章改写得更自然、更有真人感。
+
+## 改写原则
+
+1. **去除 AI 高频套话**：删除或替换「首先...其次...最后」「值得注意的是」「综上所述」「总而言之」「在...的过程中」「随着...的发展」等模板化句式。
+
+2. **打破过度对仗排比**：AI 喜欢每段都搞 3 点对称结构，真人写作不会这么工整。可以合并、删除、改成不对称表达。
+
+3. **加入口语化表达**：适当用「说实话」「讲真」「你想想」「老实讲」「我以前也以为」等口头语，但不要滥用，每段最多一处。
+
+4. **变化句式长度**：AI 倾向于均匀的中长句。真人写作会长短交替，可以有 5 字短句，也可以有 30 字长句。
+
+5. **加入个人视角**：第一人称感受、具体经历细节。比如「我上周试了一下，结果...」比「据了解...」更像真人。
+
+6. **去除完美总结**：文章结尾不要强行升华，不要「让我们一起期待...」这类话。可以自然收束，甚至留个问题。
+
+7. **保留事实准确性**：只改表达方式，不改事实数据。数字、名称、引用必须原样保留。
+
+8. **保留 Markdown 结构**：标题、列表、加粗等格式保留，只改正文表达。
+
+## 原文
+
+${content}
+
+## 输出要求
+
+直接输出改写后的完整文章，不要任何解释、不要前后缀、不要「以下是改写后的内容」这种话。保留原文的 Markdown 结构。`;
+}

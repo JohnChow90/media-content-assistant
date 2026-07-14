@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Megaphone,
   MessageSquare,
@@ -14,7 +13,6 @@ import {
   FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { downloadFile } from "@/lib/utils/export";
 import type { PlatformType, PlatformContent, PlatformStatus } from "@/lib/distribution/types";
@@ -34,11 +32,18 @@ const PLATFORM_ICONS: Record<PlatformType, typeof Megaphone> = {
   douyin: Smartphone,
 };
 
-const STATUS_CONFIG: Record<PlatformStatus, { label: string; color: string; icon: typeof Loader2 }> = {
-  pending: { label: '待生成', color: 'bg-muted text-muted-foreground', icon: FileText },
-  generating: { label: '生成中...', color: 'bg-info/10 text-info border-info/20', icon: Loader2 },
-  done: { label: '已完成', color: 'bg-success/10 text-success border-success/20', icon: CheckCircle2 },
-  error: { label: '出错', color: 'bg-destructive/10 text-destructive border-destructive/20', icon: AlertCircle },
+const STATUS_CONFIG: Record<
+  PlatformStatus,
+  {
+    label: string;
+    variant: 'secondary' | 'info' | 'success' | 'error';
+    icon: typeof Loader2;
+  }
+> = {
+  pending: { label: '待生成', variant: 'secondary', icon: FileText },
+  generating: { label: '生成中...', variant: 'info', icon: Loader2 },
+  done: { label: '已完成', variant: 'success', icon: CheckCircle2 },
+  error: { label: '出错', variant: 'error', icon: AlertCircle },
 };
 
 export function PlatformCard({ platform, content, onContentChange, onRegenerate }: PlatformCardProps) {
@@ -53,73 +58,114 @@ export function PlatformCard({ platform, content, onContentChange, onRegenerate 
   };
 
   return (
-    <Card className="flex flex-col">
-      <CardHeader className="p-3 pb-0 flex flex-row items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex size-6 items-center justify-center rounded-md bg-primary/10 shrink-0">
-            <Icon className="size-3.5 text-primary" />
-          </div>
-          <CardTitle className="text-sm font-medium truncate">
-            {config?.label || platform}
-          </CardTitle>
-          <Badge
-            variant="outline"
-            className={`text-[10px] px-1.5 py-0 h-5 ${statusConfig.color}`}
-          >
-            {content.status === 'generating' ? (
-              <StatusIcon className="size-3 animate-spin mr-0.5" />
-            ) : (
-              <StatusIcon className="size-3 mr-0.5" />
-            )}
-            {statusConfig.label}
-          </Badge>
+    <div
+      className="flex flex-col rounded-2xl p-4"
+      style={{
+        background: 'var(--card)',
+        border: '1px solid var(--border)',
+      }}
+    >
+      {/* 卡片头部 */}
+      <div className="flex items-center gap-2 mb-3">
+        <div
+          className="flex items-center justify-center shrink-0"
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 'var(--radius-sm)',
+            background: 'var(--brand-50)',
+            color: 'var(--primary)',
+          }}
+        >
+          <Icon size={16} strokeWidth={1.75} />
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[10px] text-muted-foreground tabular-nums">
-            {content.wordCount}/{content.maxLength}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className="truncate"
+              style={{
+                fontFamily: 'var(--font-sans)',
+                fontSize: 14,
+                fontWeight: 600,
+                color: 'var(--foreground)',
+              }}
+            >
+              {config?.label || platform}
+            </span>
+            <Badge variant={statusConfig.variant} className="text-[10px]">
+              {content.status === 'generating' ? (
+                <StatusIcon className="size-3 animate-spin" />
+              ) : (
+                <StatusIcon className="size-3" />
+              )}
+              {statusConfig.label}
+            </Badge>
+          </div>
+          <p
+            className="mt-0.5"
+            style={{
+              fontFamily: 'var(--font-sans)',
+              fontSize: 11,
+              color: 'var(--muted-foreground)',
+            }}
+          >
+            {content.wordCount}/{content.maxLength} 字符
+          </p>
+        </div>
+      </div>
+
+      {/* 文本编辑区 */}
+      <textarea
+        value={content.content}
+        onChange={(e) => onContentChange(e.target.value)}
+        placeholder={content.status === 'pending' ? '点击「开始生成」生成文案...' : ''}
+        className="flex-1 min-h-[160px] resize-none rounded-lg border bg-transparent px-3 py-2 text-xs leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-serif"
+        style={{
+          borderColor: 'var(--border)',
+          background: 'var(--background)',
+        }}
+        disabled={content.status === 'generating'}
+      />
+
+      {/* 错误提示 */}
+      {content.error && (
+        <div
+          className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg"
+          style={{
+            background: 'var(--error-50)',
+            color: 'var(--destructive)',
+          }}
+        >
+          <AlertCircle size={12} strokeWidth={1.75} className="shrink-0" />
+          <span style={{ fontFamily: 'var(--font-sans)', fontSize: 11 }}>
+            {content.error}
           </span>
         </div>
-      </CardHeader>
+      )}
 
-      <CardContent className="p-3 flex-1 flex flex-col gap-2">
-        <textarea
-          value={content.content}
-          onChange={(e) => onContentChange(e.target.value)}
-          placeholder={content.status === 'pending' ? '点击「开始生成」生成文案...' : ''}
-          className="flex-1 min-h-[180px] resize-none rounded-md border border-input bg-transparent px-3 py-2 text-xs leading-relaxed shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring font-mono"
+      {/* 操作按钮 */}
+      <div className="flex items-center gap-2 mt-3">
+        <Button
+          variant="outline"
+          size="xs"
+          className="btn-press"
+          onClick={onRegenerate}
           disabled={content.status === 'generating'}
-        />
-
-        {content.error && (
-          <p className="text-[11px] text-destructive flex items-center gap-1">
-            <AlertCircle className="size-3" />
-            {content.error}
-          </p>
-        )}
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="xs"
-            className="text-xs h-7"
-            onClick={onRegenerate}
-            disabled={content.status === 'generating'}
-          >
-            <RefreshCw className={`size-3 mr-1 ${content.status === 'generating' ? 'animate-spin' : ''}`} />
-            重新生成
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-xs h-7"
-            onClick={handleExport}
-            disabled={!content.content}
-          >
-            <Download className="size-3 mr-1" />
-            导出
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+        >
+          <RefreshCw className={`size-3 mr-1 ${content.status === 'generating' ? 'animate-spin' : ''}`} />
+          重新生成
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
+          className="btn-press"
+          onClick={handleExport}
+          disabled={!content.content}
+        >
+          <Download className="size-3 mr-1" />
+          导出
+        </Button>
+      </div>
+    </div>
   );
 }

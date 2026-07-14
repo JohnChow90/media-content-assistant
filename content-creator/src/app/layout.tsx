@@ -1,8 +1,32 @@
 import type { Metadata, Viewport } from "next";
+import { Poppins, Newsreader, Lora } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/supabase/auth-context";
 import { ServiceWorkerRegistration } from "@/components/shared/service-worker-registration";
 import "./globals.css";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans-poppins",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-display-newsreader",
+  display: "swap",
+});
+
+const lora = Lora({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-serif-lora",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "内容创作助手",
@@ -19,7 +43,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090b",
+  themeColor: "#faf9f5",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -32,7 +56,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" className="h-full antialiased">
+    <html
+      lang="zh-CN"
+      data-scroll-behavior="smooth"
+      className={`h-full antialiased ${poppins.variable} ${newsreader.variable} ${lora.variable}`}
+    >
       <body className="min-h-full flex flex-col font-sans">
         <ServiceWorkerRegistration />
         <AuthProvider>

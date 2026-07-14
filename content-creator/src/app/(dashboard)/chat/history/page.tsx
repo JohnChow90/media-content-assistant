@@ -3,12 +3,27 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { MessageSquare, Trash2, ChevronRight, Calendar, Bot, MessageCircle } from 'lucide-react';
-import { getSessions, deleteSession } from '@/lib/store/chat-history';
+import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/shared/page-header';
+import { Plus, Trash2, ChevronRight, Calendar, Bot, MessageCircle, MessageSquare } from 'lucide-react';
+import { getSessions, deleteSession, type ChatSession } from '@/lib/store/chat-history';
 
 function subscribeToStore(callback: () => void) {
   window.addEventListener('cc:store-change', callback);
   return () => window.removeEventListener('cc:store-change', callback);
+}
+
+/** 从 session.messages 中提取预览文本（最后一条 AI 回复） */
+function getPreview(session: ChatSession): string {
+  for (let i = session.messages.length - 1; i >= 0; i--) {
+    const m = session.messages[i];
+    if (m.role === 'assistant' && m.content.trim()) {
+      const text = m.content.replace(/[#*`>\-]/g, '').trim();
+      return text.length > 80 ? text.slice(0, 80) + '…' : text;
+    }
+  }
+  const firstUser = session.messages.find((m) => m.role === 'user');
+  return firstUser ? firstUser.content.slice(0, 80) : '暂无预览';
 }
 
 export default function ChatHistoryPage() {
@@ -38,42 +53,62 @@ export default function ChatHistoryPage() {
 
   return (
     <div className="animate-in-fade">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">对话记录</h1>
-        <p className="mt-1 text-sm text-muted-foreground">查看和管理历史对话</p>
-      </div>
+      <PageHeader
+        title="对话历史"
+        description="查看和管理历史对话，点击任意一条即可回放完整内容"
+      >
+        <Button size="sm" onClick={() => router.push('/chat')}>
+          <Plus className="size-4" />
+          新对话
+        </Button>
+      </PageHeader>
 
       {sessions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center min-h-[40vh] text-center">
-          <div className="size-14 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
-            <MessageCircle className="size-7 text-muted-foreground/40" />
+        <div className="flex flex-col items-center justify-center min-h-[40vh] text-center rounded-2xl border border-dashed border-border/60 bg-card/40">
+          <div className="size-16 rounded-2xl bg-brand-50 flex items-center justify-center mb-4">
+            <MessageCircle className="size-8 text-primary/60" />
           </div>
-          <p className="text-sm text-muted-foreground">暂无对话记录</p>
+          <p className="font-display text-base text-foreground">暂无对话记录</p>
+          <p className="font-serif text-sm text-muted-foreground mt-1.5 max-w-[280px]">
+            开始你的第一次对话后，历史记录会出现在这里
+          </p>
           <Button
             variant="outline"
-            className="mt-4"
+            className="mt-5"
             onClick={() => router.push('/chat')}
           >
+            <Plus className="size-4" />
             开始新对话
           </Button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {sessions.map((session) => (
             <div
               key={session.id}
               onClick={() => handleOpen(session.id)}
-              className="group flex items-center gap-4 rounded-xl border border-border/50 p-4 transition-all duration-200 hover:border-border hover:shadow-sm cursor-pointer"
+              className="group row-hover flex items-start gap-4 rounded-xl border border-border/50 bg-card p-4 transition-all duration-200 hover:border-border hover:shadow-card cursor-pointer"
             >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/8">
-                <MessageSquare className="size-5 text-primary/70" />
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-50">
+                <MessageSquare className="size-5 text-primary" />
               </div>
 
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium truncate">
-                  {session.title}
-                </h3>
-                <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-medium text-sm text-foreground truncate">
+                    {session.title}
+                  </h3>
+                  {session.model && (
+                    <Badge variant="brand" className="text-[10px]">
+                      <Bot className="size-2.5" />
+                      {session.model}
+                    </Badge>
+                  )}
+                </div>
+                <p className="font-serif text-xs text-muted-foreground mt-1.5 line-clamp-1 leading-relaxed">
+                  {getPreview(session)}
+                </p>
+                <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <MessageCircle className="size-3" />
                     {session.messageCount} 条消息
@@ -82,16 +117,10 @@ export default function ChatHistoryPage() {
                     <Calendar className="size-3" />
                     {formatDate(session.updatedAt)}
                   </span>
-                  {session.model && (
-                    <span className="flex items-center gap-1">
-                      <Bot className="size-3" />
-                      {session.model}
-                    </span>
-                  )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1 shrink-0 mt-0.5">
                 <Button
                   variant="ghost"
                   size="icon-xs"
@@ -101,7 +130,7 @@ export default function ChatHistoryPage() {
                 >
                   <Trash2 className="size-4" />
                 </Button>
-                <ChevronRight className="size-4 text-muted-foreground/40" />
+                <ChevronRight className="size-4 text-muted-foreground/40 group-hover:text-primary/60 transition-colors" />
               </div>
             </div>
           ))}

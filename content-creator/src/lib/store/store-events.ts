@@ -1,6 +1,6 @@
 const STORE_CHANGE_EVENT = 'cc:store-change';
 
-export type StoreKey = 'topics' | 'schedules' | 'hot-topics' | 'knowledge' | 'platform-rules' | 'chat-history';
+export type StoreKey = 'topics' | 'schedules' | 'hot-topics' | 'knowledge' | 'platform-rules' | 'chat-history' | 'drafts' | 'workflows';
 
 function emitStoreChange(storeName: StoreKey): void {
   if (typeof window === 'undefined') return;

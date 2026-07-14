@@ -53,7 +53,7 @@ export function ExportActions({ sourceTitle, platforms, disabled }: ExportAction
       <Button
         variant="outline"
         size="sm"
-        className="text-xs h-8"
+        className="text-xs btn-press"
         onClick={handleExportAll}
         disabled={disabled || !hasContent}
       >
@@ -68,7 +68,7 @@ export function ExportActions({ sourceTitle, platforms, disabled }: ExportAction
             key={p.platform}
             variant="ghost"
             size="xs"
-            className="text-[11px] h-7"
+            className="text-[11px] btn-press"
             onClick={() => handleExportPlatform(p)}
           >
             <Download className="size-3 mr-1" />

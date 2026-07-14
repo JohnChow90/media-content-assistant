@@ -7,6 +7,7 @@ import { TrendChart } from '@/components/dashboard/trend-chart';
 import { PlatformComparison } from '@/components/dashboard/platform-comparison';
 import { RecentArticles } from '@/components/dashboard/recent-articles';
 import { HotTopicPreview } from '@/components/dashboard/hot-topic-preview';
+import { PageHeader } from '@/components/shared/page-header';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -30,15 +31,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8 animate-in-fade">
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">
-          {greeting} 👋
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          多平台内容运营数据总览
-        </p>
-      </div>
+      <PageHeader title="仪表盘" description={`${greeting} 👋 · 多平台内容运营数据总览`} />
 
       {/* Stats Cards */}
       <StatsCards key={`stats-${dataKey}`} />
