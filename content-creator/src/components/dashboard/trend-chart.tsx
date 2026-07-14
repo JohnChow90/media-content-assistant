@@ -96,12 +96,12 @@ export function TrendChart() {
                 const platform = PLATFORMS.find((p) => p.code === name);
                 return [Number(value ?? 0).toLocaleString('zh-CN'), platform?.name || name];
               }}
-              labelStyle={{ color: 'oklch(0.17 0.02 260)', fontWeight: 600 }}
+              labelStyle={{ color: 'var(--foreground)', fontWeight: 600 }}
               contentStyle={{
-                border: '1px solid oklch(0.915 0.008 265)',
+                border: '1px solid var(--border)',
                 borderRadius: '12px',
-                boxShadow: '0 4px 12px oklch(0.45 0.05 265 / 0.08)',
-                background: 'oklch(1 0 0)',
+                boxShadow: 'var(--shadow-card)',
+                background: 'var(--popover)',
               }}
             />
             <Legend

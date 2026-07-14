@@ -23,12 +23,17 @@ export function ChatHeader({
   onClearMessages,
 }: ChatHeaderProps) {
   return (
-    <header className="flex items-center justify-between px-6 py-3 md:px-8 lg:px-10 border-b border-border/60 shrink-0">
+    <header className="flex items-center justify-between px-6 py-3 md:px-8 lg:px-10 border-b border-border/60 shrink-0 bg-background/80 backdrop-blur-sm">
       <div className="flex items-center gap-3">
-        <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-brand-50">
           <Bot className="size-4 text-primary" />
         </div>
-        <h1 className="text-base font-semibold">智能助手</h1>
+        <div className="flex flex-col">
+          <span className="eyebrow">AI Chat</span>
+          <h1 className="font-display text-base font-medium leading-tight text-foreground">
+            智能助手
+          </h1>
+        </div>
         {isStreaming && (
           <Loader2 className="size-3.5 text-primary animate-spin" />
         )}

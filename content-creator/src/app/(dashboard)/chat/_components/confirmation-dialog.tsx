@@ -12,20 +12,20 @@ interface ConfirmationDialogProps {
 
 export function ConfirmationDialog({ toolCall, onConfirm, onReject }: ConfirmationDialogProps) {
   return (
-    <div className="absolute inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
-      <div className="bg-background border rounded-lg p-4 w-full max-w-sm shadow-xl">
+    <div className="absolute inset-0 bg-foreground/40 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+      <div className="bg-popover border border-border/60 rounded-lg p-5 w-full max-w-sm shadow-float animate-in-scale">
         <div className="flex items-center gap-2 mb-3">
-          <AlertTriangle className="size-4 text-amber-500" />
-          <h3 className="text-sm font-semibold">操作确认</h3>
+          <AlertTriangle className="size-4 text-warning" />
+          <h3 className="font-display text-base font-medium text-foreground">操作确认</h3>
         </div>
         <p className="text-xs text-muted-foreground mb-2">
           AI 助手想要执行以下操作：
         </p>
-        <div className="bg-muted rounded p-2 mb-4 max-h-40 overflow-y-auto">
+        <div className="bg-muted/60 border border-border/50 rounded-lg p-2.5 mb-4 max-h-40 overflow-y-auto scrollbar-thin">
           <p className="text-xs font-mono">
             <span className="text-primary font-semibold">{toolCall.name}</span>
           </p>
-          <pre className="text-xs mt-1 whitespace-pre-wrap break-all">
+          <pre className="text-xs mt-1 whitespace-pre-wrap break-all text-foreground/80">
             {JSON.stringify(toolCall.args, null, 2)}
           </pre>
         </div>

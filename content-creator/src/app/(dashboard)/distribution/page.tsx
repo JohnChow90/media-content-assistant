@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { Share2, Zap, Loader2 } from "lucide-react";
+import { Zap, Loader2, FileText, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/page-header";
 import { SourceSelector } from "@/components/distribution/source-selector";
 import { PlatformCard } from "@/components/distribution/platform-card";
 import { ExportActions } from "@/components/distribution/export-actions";
@@ -119,49 +120,78 @@ export default function DistributionPage() {
     );
   }, []);
 
-  return (
-    <div className="animate-in-fade">
-      {/* 页面标题 */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Share2 className="size-6" />
-            多平台分发
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            将微信文章一键适配为小红书、知乎、视频号、抖音的文案格式
-          </p>
-        </div>
-      </div>
+  const doneCount = platforms.filter((p) => p.status === 'done').length;
 
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">
+  return (
+    <div className="flex flex-col gap-6 animate-fade-up">
+      <PageHeader
+        title="多平台分发"
+        description="将微信文章一键适配为小红书、知乎、视频号、抖音的文案格式"
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5">
         {/* 左侧：文章来源选择 */}
-        <div>
+        <aside>
           <SourceSelector onSelect={handleSelectArticle} selected={selected} />
-        </div>
+        </aside>
 
         {/* 右侧：生成与预览 */}
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4 min-w-0">
           {/* 已选文章 + 操作按钮 */}
           {selected ? (
             <>
-              <div className="flex items-center justify-between gap-4">
+              {/* 当前源内容卡片 */}
+              <div
+                className="flex items-center gap-3 p-4 rounded-2xl"
+                style={{
+                  background: 'var(--card)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div
+                  className="flex items-center justify-center shrink-0"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--brand-50)',
+                    color: 'var(--primary)',
+                  }}
+                >
+                  <FileText size={16} strokeWidth={1.75} />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-medium truncate">{sourceTitle}</h3>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p
+                    className="truncate"
+                    style={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: 'var(--foreground)',
+                    }}
+                  >
+                    {sourceTitle}
+                  </p>
+                  <p
+                    className="mt-0.5"
+                    style={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 12,
+                      color: 'var(--muted-foreground)',
+                    }}
+                  >
                     {sourceContent.length} 字符 · 来源文章
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Button
-                    variant="default"
                     size="sm"
-                    className="text-xs h-8"
+                    className="btn-press"
                     onClick={handleGenerateAll}
                     disabled={generating}
                   >
                     {generating ? (
-                      <Loader2 className="size-3.5 animate-spin mr-1" />
+                      <Loader2 className="size-3.5 mr-1 animate-spin" />
                     ) : (
                       <Zap className="size-3.5 mr-1" />
                     )}
@@ -170,6 +200,22 @@ export default function DistributionPage() {
                   <ExportActions sourceTitle={sourceTitle} platforms={platforms} disabled={generating} />
                 </div>
               </div>
+
+              {/* 进度提示条 */}
+              {generating && (
+                <div
+                  className="flex items-center gap-2 p-3 rounded-xl animate-fade-up"
+                  style={{
+                    background: 'var(--brand-50)',
+                    color: 'var(--primary)',
+                  }}
+                >
+                  <Loader2 size={14} strokeWidth={1.75} className="animate-spin" />
+                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: 12 }}>
+                    正在并行生成多平台文案，已完成 {doneCount}/{platforms.length}
+                  </span>
+                </div>
+              )}
 
               {/* 四平台卡片 */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -186,10 +232,43 @@ export default function DistributionPage() {
             </>
           ) : (
             /* 未选择文章时的引导 */
-            <div className="flex flex-col items-center justify-center min-h-[400px] text-center border rounded-xl bg-muted/10">
-              <Share2 className="size-12 text-muted-foreground/20 mb-4" />
-              <p className="text-sm text-muted-foreground">请从左侧选择一篇文章</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">
+            <div
+              className="flex flex-col items-center justify-center min-h-[400px] text-center rounded-2xl"
+              style={{
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <div
+                className="flex items-center justify-center mb-4"
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--brand-50)',
+                  color: 'var(--primary)',
+                }}
+              >
+                <AlertCircle size={24} strokeWidth={1.75} />
+              </div>
+              <p
+                style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: 'var(--foreground)',
+                }}
+              >
+                请从左侧选择一篇文章
+              </p>
+              <p
+                className="mt-1"
+                style={{
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: 13,
+                  color: 'var(--muted-foreground)',
+                }}
+              >
                 可以从微信草稿箱读取，或手动粘贴内容
               </p>
             </div>

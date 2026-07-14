@@ -115,10 +115,10 @@ export function DataManagement() {
               <span>已使用</span>
               <span>{totalUsage.usedFormatted} / 5 MB ({totalUsage.percentage}%)</span>
             </div>
-            <Progress value={totalUsage.percentage} 
-              className={totalUsage.percentage > 80 ? '[&>[role=progressbar]]:bg-red-500' : ''} />
+            <Progress value={totalUsage.percentage}
+              className={totalUsage.percentage > 80 ? '[&>[role=progressbar]]:bg-destructive' : ''} />
             {totalUsage.percentage > 80 && (
-              <p className="text-sm text-red-500 flex items-center gap-1">
+              <p className="text-sm text-destructive flex items-center gap-1">
                 <AlertTriangle className="h-4 w-4" />
                 存储空间不足，建议清理或导出数据
               </p>

@@ -8,6 +8,7 @@ import { TopicKanban } from '@/components/topics/topic-kanban';
 import { TopicTable } from '@/components/topics/topic-table';
 import { TopicForm, type TopicFormData } from '@/components/topics/topic-form';
 import { ExportButton } from '@/components/shared/export-button';
+import { PageHeader } from '@/components/shared/page-header';
 import { useTopics, useCreateTopic, useUpdateTopic, useDeleteTopic } from '@/lib/hooks/use-topics';
 import { seedData } from '@/lib/store/seed';
 import type { Topic } from '@/lib/types';
@@ -94,41 +95,35 @@ export default function TopicsPage() {
 
   return (
     <div className="flex flex-col gap-6 animate-in-fade">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">选题规划</h1>
-          <p className="mt-1 text-sm text-muted-foreground">管理和追踪内容选题</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ExportButton<Record<string, unknown>>
-            getData={() => {
-              const data = getTopics();
-              return data.map((t: Topic) => ({
-                ...t,
-                status: TOPIC_STATUS_LABELS[t.status as keyof typeof TOPIC_STATUS_LABELS] || t.status,
-                priority: PRIORITY_LABELS[t.priority as keyof typeof PRIORITY_LABELS] || t.priority,
-              })) as unknown as Record<string, unknown>[];
-            }}
-            columns={[
-              { key: 'title', label: '标题' },
-              { key: 'status', label: '状态' },
-              { key: 'priority', label: '优先级' },
-              { key: 'platform', label: '平台' },
-              { key: 'description', label: '描述' },
-              { key: 'scheduledDate', label: '计划日期' },
-              { key: 'createdAt', label: '创建时间' },
-            ]}
-            filename={`选题数据_${new Date().toISOString().slice(0, 10)}`}
-            label="导出"
-            variant="outline"
-            size="sm"
-          />
-          <Button onClick={() => setShowCreateDialog(true)}>
-            <Plus className="size-4" />
-            新建选题
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="选题规划" description="管理和追踪内容选题">
+        <ExportButton<Record<string, unknown>>
+          getData={() => {
+            const data = getTopics();
+            return data.map((t: Topic) => ({
+              ...t,
+              status: TOPIC_STATUS_LABELS[t.status as keyof typeof TOPIC_STATUS_LABELS] || t.status,
+              priority: PRIORITY_LABELS[t.priority as keyof typeof PRIORITY_LABELS] || t.priority,
+            })) as unknown as Record<string, unknown>[];
+          }}
+          columns={[
+            { key: 'title', label: '标题' },
+            { key: 'status', label: '状态' },
+            { key: 'priority', label: '优先级' },
+            { key: 'platform', label: '平台' },
+            { key: 'description', label: '描述' },
+            { key: 'scheduledDate', label: '计划日期' },
+            { key: 'createdAt', label: '创建时间' },
+          ]}
+          filename={`选题数据_${new Date().toISOString().slice(0, 10)}`}
+          label="导出"
+          variant="outline"
+          size="sm"
+        />
+        <Button onClick={() => setShowCreateDialog(true)} className="btn-press">
+          <Plus className="size-4" />
+          新建选题
+        </Button>
+      </PageHeader>
 
       <Tabs value={view} onValueChange={(v) => setView(v as ViewMode)}>
         <TabsList>

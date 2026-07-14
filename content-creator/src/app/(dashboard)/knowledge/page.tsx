@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, Search, BookOpen } from 'lucide-react';
+import { PageHeader } from '@/components/shared/page-header';
 import { CategoryTree } from '@/components/knowledge/category-tree';
 import { ArticleList } from '@/components/knowledge/article-list';
 import { useKnowledgeArticles, useCategories } from '@/lib/hooks/use-knowledge';
@@ -38,21 +39,27 @@ export default function KnowledgePage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-6 animate-in-fade">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">运营宝典</h1>
-          <p className="mt-1 text-sm text-muted-foreground">内容运营知识库</p>
-        </div>
-        <Button onClick={() => router.push('/knowledge/new')}>
+    <div className="flex flex-col gap-6 animate-fade-up">
+      <PageHeader title="运营宝典" description="内容运营知识库">
+        <Button onClick={() => router.push('/knowledge/new')} className="btn-press">
           <Plus className="size-4" />
-          新建文章
+          新建文档
         </Button>
-      </div>
+      </PageHeader>
 
-      <div className="flex flex-col gap-6 md:flex-row">
-        <aside className="w-full shrink-0 md:w-56">
-          <div className="sticky top-24 rounded-xl border border-border/60 bg-card p-4 shadow-card">
+      <div className="flex gap-6">
+        {/* 左侧：分类树 */}
+        <aside
+          className="hidden md:block shrink-0"
+          style={{ width: 220 }}
+        >
+          <div
+            className="rounded-2xl p-4 sticky top-4"
+            style={{
+              background: 'var(--card)',
+              border: '1px solid var(--border)',
+            }}
+          >
             <CategoryTree
               categories={categories}
               selected={selectedCategory}
@@ -61,21 +68,64 @@ export default function KnowledgePage() {
           </div>
         </aside>
 
-        <div className="flex flex-1 flex-col gap-4">
+        {/* 右侧：搜索 + 文章列表 */}
+        <div className="flex-1 min-w-0 flex flex-col gap-4">
+          {/* 搜索框 */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 size-4 shrink-0"
+              style={{ color: 'var(--muted-foreground)' }}
+            />
             <Input
-              placeholder="搜索文章..."
+              placeholder="搜索文章标题或摘要..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 bg-muted/30 border-transparent focus-visible:border-border focus-visible:bg-background transition-colors"
+              className="pl-9"
+              style={{
+                background: 'var(--card)',
+                borderColor: 'var(--border)',
+              }}
             />
           </div>
 
+          {/* 结果统计 */}
+          <div
+            className="flex items-center justify-between"
+            style={{
+              fontFamily: 'var(--font-sans)',
+              fontSize: 12,
+              color: 'var(--muted-foreground)',
+            }}
+          >
+            <span>
+              共 {articles.length} 篇文章
+              {selectedCategory && (
+                <span
+                  className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg"
+                  style={{
+                    background: 'var(--brand-50)',
+                    color: 'var(--primary)',
+                    fontWeight: 500,
+                  }}
+                >
+                  {selectedCategory}
+                </span>
+              )}
+            </span>
+          </div>
+
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-              <BookOpen className="size-10 animate-pulse text-primary/40" />
-              <p className="text-sm">加载中...</p>
+            <div
+              className="flex flex-col items-center justify-center gap-3 py-16"
+              style={{ color: 'var(--muted-foreground)' }}
+            >
+              <BookOpen
+                className="size-10 animate-pulse"
+                style={{ color: 'var(--primary)', opacity: 0.4 }}
+              />
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13 }}>
+                加载中...
+              </p>
             </div>
           ) : (
             <ArticleList articles={articles} searchQuery={searchQuery} />

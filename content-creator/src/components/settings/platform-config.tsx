@@ -132,7 +132,7 @@ export function PlatformConfig() {
           return (
             <div
               key={platform.code}
-              className="rounded-2xl border border-black/[0.06] bg-card transition-all hover:border-black/[0.12] hover:shadow-sm"
+              className="rounded-2xl border border-border/60 bg-card transition-all hover:border-border hover:shadow-card"
             >
               {/* 平台信息头部 */}
               <div className="flex items-center gap-4 p-5">
@@ -153,12 +153,12 @@ export function PlatformConfig() {
                       {platform.name}
                     </h3>
                     {configured && (
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-600">
+                      <span className="inline-flex items-center rounded-full bg-[var(--success-50)] px-2 py-0.5 text-[11px] font-medium text-success">
                         已配置
                       </span>
                     )}
                     {partial && (
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-600">
+                      <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-warning">
                         部分配置
                       </span>
                     )}
@@ -193,7 +193,7 @@ export function PlatformConfig() {
 
               {/* API 参数配置区域（可展开） */}
               {isExpanded && platform.apiFields.length > 0 && (
-                <div className="border-t border-black/[0.06] bg-muted/30 px-5 py-4">
+                <div className="border-t border-border/60 bg-muted/30 px-5 py-4">
                   <div className="mb-3 flex items-center gap-2">
                     <h4 className="text-sm font-medium">API 接入配置</h4>
                     <span className="text-[11px] text-muted-foreground">
@@ -212,7 +212,7 @@ export function PlatformConfig() {
                               {field.label}
                             </label>
                             {field.required && (
-                              <span className="text-[10px] font-medium text-red-500">
+                              <span className="text-[10px] font-medium text-destructive">
                                 必填
                               </span>
                             )}
@@ -285,13 +285,13 @@ export function PlatformConfig() {
 
                   {/* 注意事项 */}
                   {platform.notes && platform.notes.length > 0 && (
-                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-                      <div className="mb-2 text-xs font-medium text-amber-800">
+                    <div className="mt-4 rounded-lg border border-warning/30 bg-brand-50 px-4 py-3">
+                      <div className="mb-2 text-xs font-medium text-warning">
                         ⚠️ 注意事项
                       </div>
                       <ul className="flex flex-col gap-1.5">
                         {platform.notes.map((note, index) => (
-                          <li key={index} className="text-[11px] leading-relaxed text-amber-700">
+                          <li key={index} className="text-[11px] leading-relaxed text-foreground/70">
                             {index + 1}. {note}
                           </li>
                         ))}

@@ -10,6 +10,7 @@ import { TopicFilter } from "@/components/hot-topics/topic-filter";
 import { TopicList } from "@/components/hot-topics/topic-list";
 import { GenerateTopicBtn } from "@/components/hot-topics/generate-topic-btn";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Flame, Sparkles, RefreshCw } from "lucide-react";
+import { Sparkles, RefreshCw } from "lucide-react";
 import type { HotTopic } from "@/lib/types";
 import { refreshHotTopics } from "@/lib/store/hot-topics";
 
@@ -141,32 +142,18 @@ export default function HotTopicsPage() {
 
   return (
     <div className="space-y-6 animate-in-fade">
-      <div>
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-chart-5/10">
-            <Flame className="size-5 text-chart-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">热点追踪</h1>
-            <p className="text-sm text-muted-foreground">
-              实时追踪各平台热点话题
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <div />
+      <PageHeader title="热点追踪" description="实时追踪各平台热点话题">
         <Button
           variant="outline"
           size="sm"
           onClick={handleRefresh}
           disabled={refreshing}
+          className="btn-press"
         >
           <RefreshCw className={`size-3.5 mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
           {refreshing ? '刷新中...' : '刷新热点'}
         </Button>
-      </div>
+      </PageHeader>
       {refreshError && (
         <div className="text-xs text-destructive bg-destructive/8 rounded-lg px-3 py-2 border border-destructive/15">
           {refreshError}

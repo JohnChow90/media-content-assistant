@@ -1,11 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { ChevronDown, ChevronRight, Edit, Trash2, BookOpen } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2 } from 'lucide-react';
 import { RuleDetail } from './rule-detail';
 import type { PlatformRule } from '@/lib/types';
 
@@ -20,9 +18,36 @@ export function RuleList({ rules, onEdit, onDelete }: RuleListProps) {
 
   if (rules.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-        <BookOpen className="size-10 mb-3 opacity-40" />
-        <p className="text-sm">暂无规则数据</p>
+      <div
+        className="flex flex-col items-center justify-center gap-3 py-16 rounded-2xl"
+        style={{
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
+          color: 'var(--muted-foreground)',
+        }}
+      >
+        <div
+          className="flex items-center justify-center"
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--brand-50)',
+            color: 'var(--primary)',
+          }}
+        >
+          <BookOpen size={22} strokeWidth={1.75} />
+        </div>
+        <p
+          style={{
+            fontFamily: 'var(--font-sans)',
+            fontSize: 14,
+            color: 'var(--foreground)',
+            fontWeight: 500,
+          }}
+        >
+          暂无规则数据
+        </p>
       </div>
     );
   }
@@ -32,12 +57,19 @@ export function RuleList({ rules, onEdit, onDelete }: RuleListProps) {
       {rules.map((rule) => {
         const isExpanded = expandedId === rule.id;
         return (
-          <Card key={rule.id} size="sm">
+          <div
+            key={rule.id}
+            className="rounded-2xl"
+            style={{
+              background: 'var(--card)',
+              border: '1px solid var(--border)',
+            }}
+          >
             <div
-              className="flex items-center gap-3 px-4 py-3 cursor-pointer"
+              className="flex items-center gap-3 px-4 py-3 cursor-pointer btn-press"
               onClick={() => setExpandedId(isExpanded ? null : rule.id)}
             >
-              <span className="text-muted-foreground">
+              <span style={{ color: 'var(--muted-foreground)' }}>
                 {isExpanded ? (
                   <ChevronDown className="size-4" />
                 ) : (
@@ -46,21 +78,39 @@ export function RuleList({ rules, onEdit, onDelete }: RuleListProps) {
               </span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-sm truncate">
+                  <span
+                    className="font-medium truncate"
+                    style={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 14,
+                      color: 'var(--foreground)',
+                    }}
+                  >
                     {rule.title}
                   </span>
-                  <Badge variant="secondary" className="shrink-0 text-xs">
+                  <Badge variant="brand" className="shrink-0 text-xs">
                     {rule.category}
                   </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p
+                  className="mt-0.5"
+                  style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 11,
+                    color: 'var(--muted-foreground)',
+                  }}
+                >
                   更新于 {new Date(rule.updatedAt).toLocaleDateString('zh-CN')}
                 </p>
               </div>
-              <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+              <div
+                className="flex items-center gap-1 shrink-0"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="btn-press"
                   onClick={() => onEdit(rule)}
                 >
                   <Edit className="size-3.5" />
@@ -68,38 +118,24 @@ export function RuleList({ rules, onEdit, onDelete }: RuleListProps) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  className="btn-press"
                   onClick={() => onDelete(rule)}
                 >
-                  <Trash2 className="size-3.5 text-destructive" />
+                  <Trash2
+                    className="size-3.5"
+                    style={{ color: 'var(--destructive)' }}
+                  />
                 </Button>
               </div>
             </div>
             {isExpanded && (
-              <CardContent className="pt-0">
+              <div className="px-4 pb-4">
                 <RuleDetail rule={rule} onClose={() => setExpandedId(null)} />
-              </CardContent>
+              </div>
             )}
-          </Card>
+          </div>
         );
       })}
     </div>
-  );
-}
-
-function BookOpen(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-    </svg>
   );
 }

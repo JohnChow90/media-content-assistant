@@ -29,7 +29,7 @@ export const ChatMessageList = forwardRef<HTMLDivElement, ChatMessageListProps>(
       !messages[messages.length - 1].content;
 
     return (
-      <div ref={ref} className="flex-1 overflow-y-auto px-6 py-4 md:px-8 lg:px-10 space-y-4 min-h-0">
+      <div ref={ref} className="flex-1 overflow-y-auto px-6 py-6 md:px-8 lg:px-10 space-y-5 min-h-0 scrollbar-thin">
         <div className="max-w-3xl mx-auto">
           {messages.length === 0 && <ChatEmptyState />}
           {messages.map((message) => (
