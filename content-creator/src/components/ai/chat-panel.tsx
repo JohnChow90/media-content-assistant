@@ -9,11 +9,13 @@ import { cn } from "@/lib/utils";
 import { getAISettings, setActiveModel } from "@/lib/store/ai-settings";
 import type { AIChatMessage, AIModel } from "@/lib/types";
 import { ChatMessage } from "./chat-message";
-import { ChatInput } from "./chat-input";
+import { ChatInput, type ChatInputRef } from "./chat-input";
 import { ModelSelector } from "./model-selector";
 import { QuickActions } from "./quick-actions";
 import { getPageContextData } from "@/lib/ai/page-context";
+import { enhancePrompt } from "@/lib/ai/enhance-prompt";
 import {
+  executeTool,
   confirmAndExecute,
   isWriteTool,
 } from "@/lib/ai/tools";
@@ -38,33 +40,35 @@ interface ConfirmationDialog {
   onReject: () => void;
 }
 
+// 请求体中工具消息的最小类型
+type ToolMessage = {
+  role: "tool";
+  tool_call_id: string;
+  name: string;
+  content: string;
+};
+
 export function ChatPanel({ open, onClose }: ChatPanelProps) {
   const pathname = usePathname();
-  const initialSettings = getAISettings();
+  // 使用服务端安全的默认值，避免 hydration mismatch
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [activeModelId, setActiveModelId] = useState<string>(initialSettings.activeModelId);
-  const [models, setModels] = useState<AIModel[]>(initialSettings.models);
+  const [activeModelId, setActiveModelId] = useState<string>("");
+  const [models, setModels] = useState<AIModel[]>([]);
   const [pendingConfirmation, setPendingConfirmation] = useState<ConfirmationDialog | null>(null);
+  // 提示词增强进行中（按钮转 loading，避免重复点击）
+  const [isEnhancing, setIsEnhancing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const processToolCallLoopRef = useRef<(
-    chatMessages: { role: string; content: string }[],
-    modelId: string,
-    providerName: string,
-    currentModel: AIModel | undefined,
-    pageContextStr: string | undefined,
-    assistantId: string,
-    abortController: AbortController,
-  ) => Promise<void>>(null as unknown as (
-    chatMessages: { role: string; content: string }[],
-    modelId: string,
-    providerName: string,
-    currentModel: AIModel | undefined,
-    pageContextStr: string | undefined,
-    assistantId: string,
-    abortController: AbortController,
-  ) => Promise<void>);
+  const inputRef = useRef<ChatInputRef>(null);
+
+  // 客户端挂载后加载 localStorage 配置
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const settings = getAISettings();
+    setModels(settings.models);
+    setActiveModelId(settings.activeModelId);
+  }, []);
 
   // 自动滚动到底部
   useEffect(() => {
@@ -73,6 +77,7 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
     }
   }, [messages, pendingConfirmation]);
 
+  // 清理 AbortController
   useEffect(() => {
     return () => {
       if (abortControllerRef.current) {
@@ -91,6 +96,327 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
       // 静默处理
     }
   }, []);
+
+  function showConfirmationDialog(toolCall: ToolCallInfo): Promise<boolean> {
+    return new Promise((resolve) => {
+      setPendingConfirmation({
+        toolCall,
+        onConfirm: () => {
+          setPendingConfirmation(null);
+          resolve(true);
+        },
+        onReject: () => {
+          setPendingConfirmation(null);
+          resolve(false);
+        },
+      });
+    });
+  }
+
+  // 多轮工具调用循环：对齐 use-chat-logic 的正确实现
+  // - 支持 SSE 流式响应
+  // - 多轮工具调用保留之前轮次的产物，避免上下文丢失
+  async function processToolCallLoop(
+    chatMessages: { role: string; content: string }[],
+    modelId: string,
+    providerName: string,
+    currentModel: AIModel | undefined,
+    pageContextStr: string | undefined,
+    assistantId: string,
+    abortController: AbortController,
+  ) {
+    let currentMessages = [...chatMessages];
+    const maxRounds = 10;
+    let round = 0;
+
+    while (round < maxRounds) {
+      round++;
+      abortController.signal.throwIfAborted();
+
+      // B7 修复：直接把完整 currentMessages（含 tool 消息）作为 messages 发送，
+      // 保持 assistant(tool_calls) → tool 的原始顺序，避免 OpenAI 400 错误。
+      // 不再拆分到 toolResults 参数（会导致 tool 消息被统一追加到末尾，顺序错乱）。
+      const response = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: currentMessages,
+          model: modelId,
+          provider: providerName,
+          apiKey: currentModel?.apiKey,
+          endpoint: currentModel?.endpoint,
+          toolsEnabled: true,
+          pageContext: pageContextStr,
+        }),
+        signal: abortController.signal,
+      });
+
+      if (!response.ok) {
+        // 解析错误详情，给用户更明确的信息
+        let errorDetail = "";
+        try {
+          const errorData = await response.json();
+          errorDetail =
+            errorData.error ||
+            errorData.message ||
+            JSON.stringify(errorData.details || errorData);
+        } catch {
+          errorDetail = await response.text().catch(() => "");
+        }
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  content: `[请求失败] API 返回错误 (${response.status})${errorDetail ? `：${errorDetail}` : "，请检查网络连接和 API 配置。"}`,
+                }
+              : m,
+          ),
+        );
+        return;
+      }
+
+      const contentType = response.headers.get("content-type") || "";
+
+      // SSE 流式响应：逐块渲染，提升首字时间
+      if (contentType.includes("text/event-stream")) {
+        if (!response.body) return;
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let fullContent = "";
+        let streamBuffer = "";
+        let streamRafId: number | null = null;
+
+        const flushStream = () => {
+          if (!streamBuffer) return;
+          const content = streamBuffer;
+          streamBuffer = "";
+          streamRafId = null;
+          fullContent += content;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, content: fullContent }
+                : m,
+            ),
+          );
+        };
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || !trimmed.startsWith("data:")) continue;
+            const data = trimmed.slice(5).trim();
+            if (data === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.error) {
+                streamBuffer += `\n\n[错误] ${parsed.error}`;
+              } else if (parsed.content) {
+                streamBuffer += parsed.content;
+                // 用 requestAnimationFrame 批量更新，避免每字一次渲染
+                if (streamRafId === null) {
+                  streamRafId = requestAnimationFrame(flushStream);
+                }
+              }
+            } catch {
+              // 忽略解析失败的 SSE 行
+            }
+          }
+        }
+        // 确保最后一段内容被渲染
+        if (streamRafId !== null) {
+          cancelAnimationFrame(streamRafId);
+        }
+        flushStream();
+        return;
+      }
+
+      const data = await response.json();
+
+      if (data.type === "content") {
+        // 模型直接返回文本回复
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId ? { ...m, content: data.content } : m,
+          ),
+        );
+        return;
+      }
+
+      if (data.type === "tool_calls") {
+        const toolCalls = data.tool_calls;
+        const toolResults: ToolMessage[] = [];
+        // 累积本轮的 tool_calls，发给下一轮请求
+        const assistantToolCalls: {
+          id: string;
+          type: string;
+          function: { name: string; arguments: string };
+        }[] = [];
+
+        for (const tc of toolCalls) {
+          abortController.signal.throwIfAborted();
+
+          const toolName = tc.function.name;
+          let toolArgs: Record<string, unknown>;
+          try {
+            toolArgs = JSON.parse(tc.function.arguments);
+          } catch {
+            toolArgs = {};
+          }
+
+          const requiresConfirmation = isWriteTool(toolName);
+          const toolCallInfo: ToolCallInfo = {
+            id: tc.id,
+            name: toolName,
+            args: toolArgs,
+            status: "pending",
+            requiresConfirmation,
+          };
+
+          assistantToolCalls.push(tc);
+
+          // 展示工具调用
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    content: m.content,
+                    toolCalls: [...(m.toolCalls || []), toolCallInfo],
+                  }
+                : m,
+            ),
+          );
+
+          if (requiresConfirmation) {
+            // 写工具：弹出确认框
+            const confirmed = await showConfirmationDialog(toolCallInfo);
+            if (!confirmed) {
+              toolResults.push({
+                role: "tool",
+                tool_call_id: tc.id,
+                name: toolName,
+                content: "用户取消了此操作",
+              });
+              continue;
+            }
+            toolCallInfo.status = "confirmed";
+          }
+
+          // 执行工具（客户端）
+          toolCallInfo.status = "executing";
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    toolCalls: [
+                      ...(m.toolCalls || []).map((t) =>
+                        t.id === toolCallInfo.id ? toolCallInfo : t,
+                      ),
+                    ],
+                  }
+                : m,
+            ),
+          );
+
+          const result = await executeTool(toolName, toolArgs);
+
+          if (result.success) {
+            // 如果是需要确认的工具且已确认，执行实际写入
+            if (
+              requiresConfirmation &&
+              result.requiresConfirmation &&
+              result.pendingData
+            ) {
+              const writeResult = confirmAndExecute(
+                result.pendingData as Record<string, unknown> & { type: string },
+              );
+              toolCallInfo.status = writeResult.success ? "done" : "rejected";
+              toolResults.push({
+                role: "tool",
+                tool_call_id: tc.id,
+                name: toolName,
+                content: writeResult.success
+                  ? JSON.stringify(writeResult.data)
+                  : writeResult.error || "操作失败",
+              });
+            } else {
+              toolCallInfo.status = "done";
+              toolResults.push({
+                role: "tool",
+                tool_call_id: tc.id,
+                name: toolName,
+                content: JSON.stringify(result.data),
+              });
+            }
+          } else {
+            toolCallInfo.status = "rejected";
+            toolResults.push({
+              role: "tool",
+              tool_call_id: tc.id,
+              name: toolName,
+              content: result.error || "工具执行失败",
+            });
+          }
+
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    toolCalls: [
+                      ...(m.toolCalls || []).map((t) =>
+                        t.id === toolCallInfo.id ? toolCallInfo : t,
+                      ),
+                    ],
+                  }
+                : m,
+            ),
+          );
+        }
+
+        // 关键修复：保留之前轮次的产物，而不是用 chatMessages 覆盖
+        // chatMessages 是首轮历史，currentMessages.slice(chatMessages.length) 是之前轮次追加的 assistant/tool 消息
+        currentMessages = [
+          ...chatMessages,
+          ...currentMessages.slice(chatMessages.length),
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: assistantToolCalls,
+          } as unknown as { role: string; content: string },
+          ...toolResults,
+        ] as { role: string; content: string }[];
+        continue;
+      }
+
+      // 未知响应类型
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? { ...m, content: "[未知响应类型]" }
+            : m,
+        ),
+      );
+      return;
+    }
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === assistantId
+          ? { ...m, content: m.content || "[工具调用轮数过多，已停止]" }
+          : m,
+      ),
+    );
+  }
 
   const sendMessage = useCallback(
     async (content: string) => {
@@ -129,7 +455,8 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
       abortControllerRef.current = abortController;
 
       try {
-        await processToolCallLoopRef.current(
+        // 直接调用，不再走 ref 间接层
+        await processToolCallLoop(
           chatMessages,
           currentModel?.modelCode || activeModelId,
           providerName,
@@ -144,8 +471,8 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
             prev.map((m) =>
               m.id === assistantId
                 ? { ...m, content: m.content + "\n\n[已取消]" }
-                : m
-            )
+                : m,
+            ),
           );
         } else {
           const errorMessage =
@@ -154,8 +481,8 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
             prev.map((m) =>
               m.id === assistantId
                 ? { ...m, content: `[请求异常] ${errorMessage}` }
-                : m
-            )
+                : m,
+            ),
           );
         }
       } finally {
@@ -163,228 +490,9 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
         abortControllerRef.current = null;
       }
     },
+    // processToolCallLoop 是组件内函数声明，闭包捕获最新状态，无需列入依赖
     [isStreaming, messages, activeModelId, models, pathname],
   );
-
-  function showConfirmationDialog(toolCall: ToolCallInfo): Promise<boolean> {
-    return new Promise((resolve) => {
-      setPendingConfirmation({
-        toolCall,
-        onConfirm: () => {
-          setPendingConfirmation(null);
-          resolve(true);
-        },
-        onReject: () => {
-          setPendingConfirmation(null);
-          resolve(false);
-        },
-      });
-    });
-  }
-
-  async function processToolCallLoop(
-    chatMessages: { role: string; content: string }[],
-    modelId: string,
-    providerName: string,
-    currentModel: AIModel | undefined,
-    pageContextStr: string | undefined,
-    assistantId: string,
-    abortController: AbortController,
-  ) {
-    let currentMessages = [...chatMessages];
-    const maxRounds = 10;
-    let round = 0;
-
-    while (round < maxRounds) {
-      round++;
-
-      const response = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: currentMessages,
-          model: modelId,
-          provider: providerName,
-          apiKey: currentModel?.apiKey,
-          endpoint: currentModel?.endpoint,
-          toolsEnabled: true,
-          pageContext: pageContextStr,
-          toolResults: (currentMessages as unknown[]).some((m: unknown) =>
-            typeof m === 'object' && m !== null && 'role' in m && (m as { role: string }).role === 'tool'
-          )
-            ? (currentMessages as unknown[]).filter(
-                (m: unknown): m is { role: 'tool'; tool_call_id: string; name: string; content: string } =>
-                  typeof m === 'object' && m !== null && 'role' in m && (m as { role: string }).role === 'tool'
-              )
-            : undefined,
-        }),
-        signal: abortController.signal,
-      });
-
-      if (!response.ok) {
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantId
-              ? {
-                  ...m,
-                  content: `[请求失败] API 返回错误 (${response.status})，请检查网络连接和 API 配置。`,
-                }
-              : m
-          )
-        );
-        return;
-      }
-
-      const data = await response.json();
-
-      if (data.type === "content") {
-        // 模型直接返回文本回复
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantId ? { ...m, content: data.content } : m
-          )
-        );
-        return;
-      }
-
-      if (data.type === "tool_calls") {
-        const toolCalls = data.tool_calls;
-        const toolResults: { tool_call_id: string; name: string; result: string }[] = [];
-
-        for (const tc of toolCalls) {
-          abortController.signal.throwIfAborted();
-
-          const toolName = tc.function.name;
-          let toolArgs: Record<string, unknown>;
-          try {
-            toolArgs = JSON.parse(tc.function.arguments);
-          } catch {
-            toolArgs = {};
-          }
-
-          const requiresConfirmation = isWriteTool(toolName);
-          const toolCallInfo: ToolCallInfo = {
-            id: tc.id,
-            name: toolName,
-            args: toolArgs,
-            status: "pending",
-            requiresConfirmation,
-          };
-
-          // 展示工具调用
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, content: m.content, toolCalls: [...(m.toolCalls || []), toolCallInfo] }
-                : m
-            )
-          );
-
-          if (requiresConfirmation) {
-            // 写工具：弹出确认框
-            const confirmed = await showConfirmationDialog(toolCallInfo);
-            if (!confirmed) {
-              toolResults.push({
-                tool_call_id: tc.id,
-                name: toolName,
-                result: "用户取消了此操作",
-              });
-              continue;
-            }
-            toolCallInfo.status = "confirmed";
-          }
-
-          // 执行工具（客户端）
-          toolCallInfo.status = "executing";
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, toolCalls: [...(m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? toolCallInfo : t))] }
-                : m
-            )
-          );
-
-          const { executeTool } = await import("@/lib/ai/tools");
-          const result = await executeTool(toolName, toolArgs);
-
-          if (result.success) {
-            // 如果是需要确认的工具且已确认，执行实际写入
-            if (requiresConfirmation && result.requiresConfirmation && result.pendingData) {
-              const writeResult = confirmAndExecute(result.pendingData as Record<string, unknown> & { type: string });
-              toolCallInfo.status = writeResult.success ? "done" : "rejected";
-              toolResults.push({
-                tool_call_id: tc.id,
-                name: toolName,
-                result: writeResult.success
-                  ? JSON.stringify(writeResult.data)
-                  : writeResult.error || "操作失败",
-              });
-            } else {
-              toolCallInfo.status = "done";
-              toolResults.push({
-                tool_call_id: tc.id,
-                name: toolName,
-                result: JSON.stringify(result.data),
-              });
-            }
-          } else {
-            toolCallInfo.status = "rejected";
-            toolResults.push({
-              tool_call_id: tc.id,
-              name: toolName,
-              result: result.error || "工具执行失败",
-            });
-          }
-
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, toolCalls: [...(m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? toolCallInfo : t))] }
-                : m
-            )
-          );
-        }
-
-        currentMessages = [
-          ...chatMessages,
-          {
-            role: "assistant" as const,
-            content: null,
-            tool_calls: toolCalls,
-          } as unknown as { role: string; content: string },
-          ...toolResults.map((r) => ({
-            role: "tool" as const,
-            tool_call_id: r.tool_call_id,
-            name: r.name,
-            content: r.result,
-          })),
-        ] as { role: string; content: string }[];
-        continue;
-      }
-
-      // 未知响应类型
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === assistantId
-            ? { ...m, content: `[未知响应类型]` }
-            : m
-        )
-      );
-      return;
-    }
-
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === assistantId
-          ? { ...m, content: m.content || "[工具调用轮数过多，已停止]" }
-          : m
-      )
-    );
-  }
-
-  useEffect(() => {
-    processToolCallLoopRef.current = processToolCallLoop;
-  });
 
   const handleClearMessages = useCallback(() => {
     if (abortControllerRef.current) {
@@ -397,10 +505,35 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
   }, []);
 
   const handleQuickAction = useCallback(
-    (prompt: string) => {
+    (prompt: string, mode?: "send" | "enhance") => {
+      if (mode === "enhance") {
+        // 提示词增强：拿输入框当前值，调 AI 扩写，回填输入框
+        if (isEnhancing || isStreaming) return;
+        const currentInput = inputRef.current?.getValue() ?? "";
+        if (!currentInput.trim()) {
+          // 没输入内容时，把提示填入输入框引导用户
+          inputRef.current?.setValue("请先在这里写下你想问的问题，再点「优化提问」");
+          return;
+        }
+        setIsEnhancing(true);
+        const currentModel = models.find((m) => m.id === activeModelId);
+        enhancePrompt(currentInput, currentModel, getPageContextData(pathname))
+          .then((enhanced) => {
+            if (enhanced) {
+              inputRef.current?.setValue(enhanced);
+            }
+          })
+          .catch((err) => {
+            const msg = err instanceof Error ? err.message : "增强失败";
+            // 失败时把错误信息填入输入框，让用户看到原因
+            inputRef.current?.setValue(`${currentInput}\n\n[优化失败] ${msg}`);
+          })
+          .finally(() => setIsEnhancing(false));
+        return;
+      }
       sendMessage(prompt);
     },
-    [sendMessage],
+    [sendMessage, isEnhancing, isStreaming, models, activeModelId, pathname],
   );
 
   return (
@@ -528,7 +661,10 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
       <div className="border-t shrink-0">
         {messages.length === 0 && (
           <div className="px-3 pt-3">
-            <QuickActions onAction={handleQuickAction} disabled={isStreaming} />
+            <QuickActions
+              onAction={handleQuickAction}
+              disabled={isStreaming || isEnhancing}
+            />
           </div>
         )}
 
@@ -536,9 +672,12 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
 
         <div className="p-3">
           <ChatInput
+            ref={inputRef}
             onSend={sendMessage}
-            disabled={isStreaming || !!pendingConfirmation}
-            placeholder="输入消息，Shift+Enter 换行..."
+            disabled={isStreaming || isEnhancing || !!pendingConfirmation}
+            placeholder={
+              isEnhancing ? "正在优化提问..." : "输入消息，Shift+Enter 换行..."
+            }
           />
         </div>
       </div>

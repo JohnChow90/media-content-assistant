@@ -3,32 +3,91 @@
  *
  * 管理文章草稿的增删改查，支持图片、排期关联、微信同步状态。
  * 数据存储在 localStorage，key 为 cc_drafts。
+ *
+ * B1 修复：base64 图片改存 IndexedDB，localStorage 只存 idb:// 引用。
+ * createDraft / updateDraft 改为 async，写入前自动迁移图片。
+ * UI 读取时用 getDraftsWithResolvedImages / getDraftByIdWithResolvedImages
+ * 把 idb:// 引用解析回 base64 用于显示。
  */
 
 import type { Draft, DraftImage, DraftStatus } from '@/lib/types/workflow';
 import { emitStoreChange } from './store-events';
 import { getFromStorage, setToStorage } from '@/lib/utils/storage';
+import {
+  migrateDraftImages,
+  resolveImageUrl,
+  deleteImages,
+} from '@/lib/utils/image-storage';
 
 const STORAGE_KEY = 'cc_drafts';
 
-/** 获取所有草稿 */
+/** 获取所有草稿（localStorage 原始数据，图片 url 可能是 idb:// 引用） */
 export function getDrafts(): Draft[] {
   return getFromStorage<Draft[]>(STORAGE_KEY, []);
 }
 
-/** 根据 ID 获取单个草稿 */
+/** 根据 ID 获取单个草稿（localStorage 原始数据） */
 export function getDraftById(id: string): Draft | undefined {
   return getDrafts().find((d) => d.id === id);
 }
 
-/** 创建草稿 */
-export function createDraft(
+/**
+ * 获取所有草稿并解析图片 URL（用于 UI 显示）
+ * 把 idb:// 引用解析回 base64 data URL
+ */
+export async function getDraftsWithResolvedImages(): Promise<Draft[]> {
+  const drafts = getDrafts();
+  return Promise.all(
+    drafts.map(async (d) => {
+      const [coverImage, images] = await Promise.all([
+        d.coverImage ? resolveImageUrl(d.coverImage) : Promise.resolve(d.coverImage),
+        Promise.all(
+          d.images.map(async (img) => ({
+            ...img,
+            url: await resolveImageUrl(img.url),
+          })),
+        ),
+      ]);
+      return { ...d, coverImage, images };
+    }),
+  );
+}
+
+/**
+ * 根据 ID 获取单个草稿并解析图片 URL（用于 UI 显示）
+ */
+export async function getDraftByIdWithResolvedImages(
+  id: string,
+): Promise<Draft | undefined> {
+  const draft = getDraftById(id);
+  if (!draft) return undefined;
+  const [coverImage, images] = await Promise.all([
+    draft.coverImage ? resolveImageUrl(draft.coverImage) : Promise.resolve(draft.coverImage),
+    Promise.all(
+      draft.images.map(async (img) => ({
+        ...img,
+        url: await resolveImageUrl(img.url),
+      })),
+    ),
+  ]);
+  return { ...draft, coverImage, images };
+}
+
+/**
+ * 创建草稿
+ *
+ * B1: 写入前先把 base64 图片迁移到 IndexedDB，localStorage 只存 idb:// 引用
+ */
+export async function createDraft(
   data: Omit<Draft, 'id' | 'createdAt' | 'updatedAt'>,
-): Draft {
+): Promise<Draft> {
+  // 迁移图片到 IndexedDB
+  const migrated = await migrateDraftImages(data);
+
   const drafts = getDrafts();
   const now = new Date().toISOString();
   const newDraft: Draft = {
-    ...data,
+    ...migrated,
     id: `draft_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     createdAt: now,
     updatedAt: now,
@@ -39,18 +98,38 @@ export function createDraft(
   return newDraft;
 }
 
-/** 更新草稿 */
-export function updateDraft(
+/**
+ * 更新草稿
+ *
+ * B1: 如果 updates 含图片，先迁移到 IndexedDB
+ */
+export async function updateDraft(
   id: string,
   updates: Partial<Omit<Draft, 'id' | 'createdAt'>>,
-): Draft | undefined {
+): Promise<Draft | undefined> {
   const drafts = getDrafts();
   const index = drafts.findIndex((d) => d.id === id);
   if (index === -1) return undefined;
 
+  // 如果 updates 含图片字段，先迁移
+  let migratedUpdates = updates;
+  if (updates.coverImage !== undefined || updates.images !== undefined) {
+    const current = drafts[index];
+    migratedUpdates = await migrateDraftImages({
+      coverImage: updates.coverImage !== undefined ? updates.coverImage : current.coverImage,
+      images: updates.images !== undefined ? updates.images : current.images,
+    });
+    // migrateDraftImages 返回 { coverImage, images }，合并回 updates
+    migratedUpdates = {
+      ...updates,
+      coverImage: migratedUpdates.coverImage,
+      images: migratedUpdates.images,
+    };
+  }
+
   drafts[index] = {
     ...drafts[index],
-    ...updates,
+    ...migratedUpdates,
     updatedAt: new Date().toISOString(),
   };
   setToStorage(STORAGE_KEY, drafts);
@@ -58,9 +137,18 @@ export function updateDraft(
   return drafts[index];
 }
 
-/** 删除草稿 */
-export function deleteDraft(id: string): Draft[] {
+/** 删除草稿（同时清理 IndexedDB 中的图片） */
+export async function deleteDraft(id: string): Promise<Draft[]> {
   const drafts = getDrafts();
+  const draft = drafts.find((d) => d.id === id);
+  // B1: 清理 IndexedDB 中的图片
+  if (draft) {
+    const urls = [
+      draft.coverImage,
+      ...draft.images.map((img) => img.url),
+    ].filter((u): u is string => !!u);
+    await deleteImages(urls);
+  }
   const filtered = drafts.filter((d) => d.id !== id);
   setToStorage(STORAGE_KEY, filtered);
   emitStoreChange('drafts');
@@ -85,10 +173,10 @@ export function searchDrafts(query: string): Draft[] {
 }
 
 /** 更新草稿状态 */
-export function updateDraftStatus(
+export async function updateDraftStatus(
   id: string,
   status: DraftStatus,
-): Draft | undefined {
+): Promise<Draft | undefined> {
   const updates: Partial<Draft> = { status };
   if (status === 'published') {
     updates.publishedAt = new Date().toISOString();
@@ -97,10 +185,10 @@ export function updateDraftStatus(
 }
 
 /** 添加配图到草稿 */
-export function addImageToDraft(
+export async function addImageToDraft(
   draftId: string,
   image: Omit<DraftImage, 'id'>,
-): Draft | undefined {
+): Promise<Draft | undefined> {
   const draft = getDraftById(draftId);
   if (!draft) return undefined;
   const newImage: DraftImage = {
@@ -111,10 +199,10 @@ export function addImageToDraft(
 }
 
 /** 标记微信草稿同步状态 */
-export function markWeChatSynced(
+export async function markWeChatSynced(
   draftId: string,
   wechatMediaId: string,
-): Draft | undefined {
+): Promise<Draft | undefined> {
   return updateDraft(draftId, { wechatMediaId });
 }
 

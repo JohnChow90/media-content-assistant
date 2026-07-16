@@ -6,6 +6,11 @@
 
 import { parseImportFile } from '@/lib/utils/file-import';
 
+/**
+ * B6 修复：补全所有 cc_* 存储 key
+ * 原实现只有 7 个 key，漏了草稿/工作流/对话/账号/平台/分发等关键数据，
+ * 导致导出备份不含这些数据，清空操作也不清理这些数据。
+ */
 const STORAGE_KEYS = {
   topics: 'cc_topics',
   schedules: 'cc_schedules',
@@ -14,6 +19,16 @@ const STORAGE_KEYS = {
   platformRules: 'cc_platform_rules',
   violationWords: 'cc_violation_words',
   aiSettings: 'cc_ai_settings',
+  // B6 补全
+  drafts: 'cc_drafts',               // 草稿（含图片引用，最重要）
+  workflows: 'cc_workflows',          // 工作流运行记录
+  distributions: 'cc_distributions',  // 多渠道分发记录
+  chatSessions: 'cc_chat_sessions',   // AI 对话历史
+  userProfile: 'cc_user_profile',     // 用户账号、Pro 状态
+  platforms: 'cc_platforms',          // 平台配置
+  analytics: 'cc_analytics',          // 数据分析
+  // 不纳入备份的内部状态 key（仅用于运行时标记）
+  // cc_seeded, cc_seed_version, cc_chat_sessions_version, cc_notified_drafts, cc_local_user
 } as const;
 
 export interface StorageBackup {
@@ -313,6 +328,14 @@ export function getStorageInfo(): StorageInfo[] {
     cc_platform_rules: '平台规则',
     cc_violation_words: '违规词库',
     cc_ai_settings: 'AI 设置',
+    // B6 补全
+    cc_drafts: '草稿箱',
+    cc_workflows: '工作流记录',
+    cc_distributions: '分发记录',
+    cc_chat_sessions: 'AI 对话',
+    cc_user_profile: '用户账号',
+    cc_platforms: '平台配置',
+    cc_analytics: '数据分析',
   };
 
   Object.values(STORAGE_KEYS).forEach((key) => {

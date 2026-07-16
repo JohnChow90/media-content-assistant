@@ -12,6 +12,7 @@ import {
   type ChatCompletion,
   type ToolCall,
 } from './base-provider';
+import { normalizeChatEndpoint } from './normalize';
 
 export interface OpenAIProviderOptions {
   apiKey?: string;
@@ -27,7 +28,11 @@ export class OpenAIProvider extends BaseAIProvider {
   constructor(options?: OpenAIProviderOptions) {
     super();
     this.apiKey = options?.apiKey || process.env.OPENAI_API_KEY || '';
-    this.endpoint = options?.endpoint || process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
+    // B4: endpoint 必须规范化（项目硬约束）
+    this.endpoint = normalizeChatEndpoint(
+      options?.endpoint || process.env.OPENAI_BASE_URL,
+      'https://api.openai.com/v1',
+    );
   }
 
   /**
@@ -35,7 +40,9 @@ export class OpenAIProvider extends BaseAIProvider {
    */
   updateConfig(options: OpenAIProviderOptions): void {
     if (options.apiKey !== undefined) this.apiKey = options.apiKey;
-    if (options.endpoint !== undefined) this.endpoint = options.endpoint;
+    if (options.endpoint !== undefined) {
+      this.endpoint = normalizeChatEndpoint(options.endpoint, this.endpoint);
+    }
   }
 
   async *sendMessage(
@@ -47,7 +54,8 @@ export class OpenAIProvider extends BaseAIProvider {
       return;
     }
 
-    const url = `${this.endpoint.replace(/\/+$/, '')}/chat/completions`;
+    // B4: 已在构造/updateConfig 中规范化，直接使用
+    const url = this.endpoint;
 
     try {
       const response = await fetch(url, {
@@ -64,6 +72,8 @@ export class OpenAIProvider extends BaseAIProvider {
           })),
           stream: true,
         }),
+        // B4: 30 秒超时，防止上游卡死
+        signal: AbortSignal.timeout(30_000),
       });
 
       if (!response.ok) {
@@ -122,7 +132,9 @@ export class OpenAIProvider extends BaseAIProvider {
       };
     }
 
-    const url = `${this.endpoint.replace(/\/+$/, '')}/chat/completions`;
+    // B7 修复：this.endpoint 已在构造/updateConfig 中规范化（含 /chat/completions），
+    // 不能再拼接，否则会得到 /chat/completions/chat/completions → 404
+    const url = this.endpoint;
 
     const requestBody: Record<string, unknown> = {
       model: options.model,

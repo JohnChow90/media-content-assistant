@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { deleteDraft } from '@/lib/services/wechat-server';
+import { requireAuth } from '@/lib/api/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,10 @@ interface DeleteDraftRequestBody {
 
 export async function POST(request: NextRequest) {
   try {
+    // B4: 鉴权
+    const authError = await requireAuth(request);
+    if (authError) return authError;
+
     const body = (await request.json()) as DeleteDraftRequestBody;
 
     if (!body.mediaId) {

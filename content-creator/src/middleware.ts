@@ -1,7 +1,14 @@
 import { updateSession } from '@/lib/supabase/middleware';
 import { type NextRequest } from 'next/server';
 
-export async function proxy(request: NextRequest) {
+/**
+ * Next.js 中间件
+ *
+ * B3 修复：原文件名为 proxy.ts、导出函数名为 proxy，
+ * Next.js 16 不会加载，导致 supabase/middleware.ts 里的路由保护、
+ * 会话刷新全部失效。现在改为正确的 middleware.ts + middleware 导出。
+ */
+export async function middleware(request: NextRequest) {
   return await updateSession(request);
 }
 

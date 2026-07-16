@@ -4,7 +4,13 @@ export type StoreKey = 'topics' | 'schedules' | 'hot-topics' | 'knowledge' | 'pl
 
 function emitStoreChange(storeName: StoreKey): void {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(STORE_CHANGE_EVENT, { detail: { store: storeName } }));
+  // 异步派发，避免订阅者在其他组件渲染周期内同步 setState 导致
+  // "Cannot update a component while rendering a different component" 报错。
+  // queueMicrotask 在当前同步任务结束后立即执行，延迟可忽略。
+  const detail = { store: storeName };
+  queueMicrotask(() => {
+    window.dispatchEvent(new CustomEvent(STORE_CHANGE_EVENT, { detail }));
+  });
 }
 
 function useStoreChangeListener(

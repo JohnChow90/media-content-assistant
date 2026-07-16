@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -14,16 +14,32 @@ import { useMemo } from "react";
 interface QuickAction {
   label: string;
   prompt: string;
+  /**
+   * send：直接发送给 AI（默认）
+   * enhance：提示词增强，把输入框当前内容扩写后回填，不直接发送
+   */
+  mode?: "send" | "enhance";
 }
 
 interface QuickActionsProps {
-  onAction: (prompt: string) => void;
+  /**
+   * 点击快捷操作时的回调
+   * @param prompt 该 action 的 prompt（enhance 模式下为空字符串，实际取输入框值）
+   * @param mode 执行模式，默认 'send'
+   */
+  onAction: (prompt: string, mode?: "send" | "enhance") => void;
   disabled?: boolean;
 }
 
 /** 根据当前页面返回对应的快捷操作列表 */
 function getActionsForPage(pathname: string): QuickAction[] {
   const common: QuickAction[] = [
+    {
+      label: "优化提问",
+      // enhance 模式下 prompt 不用，实际取输入框当前值
+      prompt: "",
+      mode: "enhance",
+    },
     {
       label: "生成选题",
       prompt:
@@ -97,28 +113,32 @@ export function QuickActions({ onAction, disabled = false }: QuickActionsProps) 
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
       <Sparkles className="size-3.5 text-muted-foreground shrink-0" />
-      {actions.map((action, index) => (
-        <TooltipProvider key={`${action.label}-${index}`} delay={300}>
-          <Tooltip>
-            <TooltipTrigger
-              render={<div className="inline-flex" />}
-              onClick={() => onAction(action.prompt)}
-            >
-              <Button
-                variant="outline"
-                size="xs"
-                disabled={disabled}
-                className="shrink-0 text-xs whitespace-nowrap"
+      {actions.map((action, index) => {
+        const isEnhance = action.mode === "enhance";
+        return (
+          <TooltipProvider key={`${action.label}-${index}`} delay={300}>
+            <Tooltip>
+              <TooltipTrigger
+                render={<div className="inline-flex" />}
+                onClick={() => onAction(action.prompt, action.mode)}
               >
-                {action.label}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="text-xs">
-              {action.label}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ))}
+                <Button
+                  variant={isEnhance ? "secondary" : "outline"}
+                  size="xs"
+                  disabled={disabled}
+                  className="shrink-0 text-xs whitespace-nowrap"
+                >
+                  {isEnhance && <Wand2 className="size-3 mr-1" />}
+                  {action.label}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="text-xs">
+                {isEnhance ? "把输入框的提问扩写得更具体清晰" : action.label}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        );
+      })}
     </div>
   );
 }

@@ -7,13 +7,18 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { scrapeAll, type ScrapeResult } from '@/lib/scraper/engine';
+import { requireAuth } from '@/lib/api/auth';
 
 // 不使用 Edge Runtime — 爬虫需要完整 Node.js 环境
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function POST(_request: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
+    // B4: 鉴权
+    const authError = await requireAuth(request);
+    if (authError) return authError;
+
     const results: ScrapeResult[] = await scrapeAll();
 
     const totalTopics = results.reduce((sum, r) => sum + r.topics.length, 0);

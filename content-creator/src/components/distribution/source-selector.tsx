@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Search, RefreshCw, PenLine, Loader2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getWeChatDraftList, type WeChatDraft } from "@/lib/services/wechat-api";
+import { getWeChatDraftList, type WeChatDraft } from "@/lib/services/wechat-client";
 
 interface SourceSelectorProps {
   onSelect: (title: string, content: string) => void;

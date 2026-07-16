@@ -11,10 +11,6 @@
 
 import { NextRequest } from 'next/server';
 import type { ZodIssue } from 'zod';
-import {
-  getProvider,
-  getOrCreateOpenAICompatibleProvider,
-} from '@/lib/ai/providers';
 import { getDefaultSystemPrompt } from '@/lib/ai/prompts';
 import { getToolDefinitions } from '@/lib/ai/tools';
 import { OpenAIProvider } from '@/lib/ai/openai';
@@ -26,11 +22,16 @@ import type {
 } from '@/lib/ai/base-provider';
 import { ChatRequestSchema } from '@/lib/api/schemas';
 import { checkRateLimit, createRateLimitResponse } from '@/lib/api/rate-limit';
+import { requireAuth } from '@/lib/api/auth';
 
 export const runtime = 'edge';
 
 export async function POST(request: NextRequest) {
   try {
+    // B4: 鉴权检查
+    const authError = await requireAuth(request);
+    if (authError) return authError;
+
     // IP 限流检查
     const ip =
       request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
@@ -60,7 +61,6 @@ export async function POST(request: NextRequest) {
     const {
       messages,
       model,
-      provider: providerName,
       apiKey,
       endpoint,
       systemPrompt,
@@ -76,6 +76,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // B4: 必须提供 apiKey 和 endpoint，否则返回 mock 响应
+    if (!apiKey || !endpoint) {
+      return createMockStreamResponse(messages as { role: string; content: string }[]);
+    }
+
     // 构建系统提示词
     let finalSystemPrompt = systemPrompt || getDefaultSystemPrompt();
     if (pageContext) {
@@ -83,12 +88,24 @@ export async function POST(request: NextRequest) {
     }
 
     // 构建完整的消息列表
+    // B7 修复：多轮工具调用时，assistant(tool_calls) 后必须紧跟对应的 tool 消息。
+    // 前端现在直接把完整 currentMessages（含 tool 消息）作为 messages 发送，
+    // 保持原始顺序，不再拆分到 toolResults。toolResults 参数保留向后兼容。
     const fullMessages: ExtendedChatMessage[] = [
       {
         role: 'system' as const,
         content: finalSystemPrompt,
       },
       ...messages.map((m) => {
+        if (m.role === 'tool') {
+          // 工具消息：保留 tool_call_id 和 name
+          return {
+            role: 'tool' as const,
+            tool_call_id: m.tool_call_id || '',
+            name: m.name || '',
+            content: m.content || '',
+          };
+        }
         if (m.role === 'assistant' && m.tool_calls) {
           return {
             role: 'assistant' as const,
@@ -103,7 +120,7 @@ export async function POST(request: NextRequest) {
       }),
     ];
 
-    // 如果有工具执行结果，添加到消息列表
+    // 向后兼容：如果旧前端仍传 toolResults，追加到末尾
     if (toolResults && toolResults.length > 0) {
       for (const result of toolResults) {
         const toolMsg: ToolResultMessage = {
@@ -116,31 +133,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 获取或创建提供者
-    let provider = providerName
-      ? getProvider(providerName)
-      : undefined;
-
-    if (!provider && providerName && endpoint) {
-      provider = getOrCreateOpenAICompatibleProvider(providerName, endpoint);
-    }
-
-    if (!provider) {
-      return createMockStreamResponse(messages as { role: string; content: string }[]);
-    }
-
-    // 动态更新提供者配置
-    if (provider instanceof OpenAIProvider) {
-      provider.updateConfig({
-        apiKey: apiKey || undefined,
-        endpoint: endpoint || undefined,
-      });
-    }
+    // B4: 不复用单例 Provider，每次请求创建临时实例
+    // 原实现用 providerRegistry 单例，并发请求会互相覆盖 apiKey，导致串号
+    const provider = new OpenAIProvider({ apiKey, endpoint });
 
     const modelId = model || 'deepseek-chat';
 
     // ── 工具调用模式（非流式） ──
-    if (toolsEnabled && provider instanceof OpenAIProvider) {
+    if (toolsEnabled) {
       const toolDefs = getToolDefinitions() as unknown as ToolDefinition[];
       const completion = await provider.sendMessageWithTools({
         messages: fullMessages,
@@ -191,7 +191,7 @@ export async function POST(request: NextRequest) {
  * 创建流式响应
  */
 function createStreamResponse(
-  provider: ReturnType<typeof getProvider>,
+  provider: OpenAIProvider,
   messages: ChatMessage[],
   modelId: string,
 ): Response {

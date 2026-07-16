@@ -27,14 +27,20 @@ export function getFromStorage<T>(key: string, defaultValue: T): T {
 
 /**
  * 将数据序列化后写入 localStorage。
- * 当存储空间不足或运行在服务端时静默失败。
+ *
+ * B1 修复：配额不足时抛错而非静默失败，让上层能感知并向用户提示。
+ * 常见触发场景：草稿含大量 base64 图片撑爆 localStorage（已通过 IndexedDB 迁移缓解）。
+ * 其他异常（服务端无 localStorage、隐私模式）仍静默处理。
+ *
+ * @throws {QuotaExceededError} 配额不足时抛出，调用方应 try-catch 并提示用户
  */
 export function setToStorage<T>(key: string, value: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
     if (e instanceof DOMException && e.name === 'QuotaExceededError') {
-      console.warn(`[storage] localStorage 配额不足，无法写入 key="${key}"`);
+      // 配额不足：抛错让上层处理（如提示用户清理旧草稿）
+      throw e;
     }
     // 其他异常（包括 ReferenceError: localStorage is not defined）静默处理
   }

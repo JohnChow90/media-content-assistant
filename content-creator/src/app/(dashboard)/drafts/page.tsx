@@ -21,6 +21,7 @@ import {
 import { cn } from '@/lib/utils';
 import {
   getDrafts,
+  getDraftsWithResolvedImages,
   deleteDraft,
   createDraft,
   countWords,
@@ -103,13 +104,16 @@ function DraftsContent() {
   };
 
   const loadDrafts = useCallback(() => {
-    setDrafts(getDrafts());
+    // B1: 图片 url 可能是 idb:// 引用，用解析版本获取 base64 用于显示
+    getDraftsWithResolvedImages().then(setDrafts).catch(() => setDrafts(getDrafts()));
   }, []);
 
   useEffect(() => {
     if (!mounted) return;
     queueMicrotask(() => {
-      setDrafts(getDrafts());
+      getDraftsWithResolvedImages()
+        .then(setDrafts)
+        .catch(() => setDrafts(getDrafts()));
     });
   }, [mounted]);
 
@@ -137,8 +141,8 @@ function DraftsContent() {
     router.replace(queryString ? `/drafts?${queryString}` : '/drafts');
   };
 
-  const handleNewDraft = () => {
-    const newDraft = createDraft({
+  const handleNewDraft = async () => {
+    const newDraft = await createDraft({
       title: '',
       content: '',
       images: [],
@@ -150,9 +154,9 @@ function DraftsContent() {
     router.push(`/drafts/${newDraft.id}/edit`);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteId) return;
-    deleteDraft(deleteId);
+    await deleteDraft(deleteId);
     loadDrafts();
     showFeedback('success', '草稿已删除');
     setShowDeleteConfirm(false);

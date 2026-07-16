@@ -84,7 +84,7 @@ export function WorkflowProgress({
             <WorkflowStepCard
               step={step}
               streamingText={streamingTexts?.[step.type]}
-              canRetry={step.status === 'failed' && !!onRetry}
+              canRetry={(step.status === 'failed' || step.status === 'skipped') && !!onRetry}
               onRetry={() => onRetry?.(step.type)}
             />
           </div>

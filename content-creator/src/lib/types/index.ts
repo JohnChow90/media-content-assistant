@@ -159,4 +159,10 @@ export interface AISettings {
   activeModelId: string;
   models: AIModel[];
   systemPrompt: string;
+  /** 图片生成 API Key（Pro 升级版新增） */
+  imageApiKey?: string;
+  /** 图片生成 API 端点（默认 Agnes） */
+  imageEndpoint?: string;
+  /** 图片生成模型名（默认 agnes-image-2.1-flash） */
+  imageModel?: string;
 }

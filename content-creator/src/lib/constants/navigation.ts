@@ -10,6 +10,7 @@ import {
   Bot,
   Zap,
   FolderOpen,
+  Share2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -76,6 +77,12 @@ export const PRO_NAV_ITEMS: NavItem[] = [
     label: '自动化工作流',
     href: '/workflow',
     icon: Zap,
+    badge: 'Pro',
+  },
+  {
+    label: '多渠道分发',
+    href: '/distribution',
+    icon: Share2,
     badge: 'Pro',
   },
   {

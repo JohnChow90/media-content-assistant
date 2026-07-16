@@ -30,13 +30,23 @@ import {
 import {
   getTopicGenerationPrompt,
   getDeAIPrompt,
+  getCoverImagePrompt,
+  getXiaohongshuCoverPrompt,
+  getToutiaoCoverPrompt,
 } from '@/lib/ai/prompts';
 import {
   preprocessDeAI,
 } from '@/lib/ai/de-ai';
 import {
   generateForArticle,
+  generateImage,
 } from '@/lib/services/image-generator';
+import {
+  getCurrentUser,
+  type PlatformCode,
+} from '@/lib/store/user-store';
+import type { ImageSize } from '@/lib/types/workflow';
+import { normalizeChatEndpoint } from '@/lib/ai/normalize';
 
 // ─── AI 配置（从客户端 AI 设置传入） ─────────────────────────────
 
@@ -157,7 +167,67 @@ export interface GenerateImagesResult {
 }
 
 /**
+ * 根据主渠道确定封面图的尺寸和 prompt
+ *
+ * 不同渠道对封面图的要求不同：
+ * - 微信公众号：横版 16:9（最接近 2.35:1 超宽比例），编辑摄影风
+ * - 小红书：竖版 3:4，生活感种草风
+ * - 知乎：横版 16:9，知识感
+ * - 视频号：横版 16:9
+ * - 抖音：竖版 3:4（最接近 9:16）
+ * - 头条号：横版 16:9，新闻资讯风
+ */
+function getPlatformCoverConfig(
+  platform: PlatformCode,
+  topic: string,
+  contentDigest: string,
+): { size: ImageSize; prompt: string } {
+  const digest = contentDigest.slice(0, 200).replace(/\n+/g, ' ');
+
+  switch (platform) {
+    case 'xiaohongshu':
+      return {
+        size: 'portrait_4_3',
+        prompt: getXiaohongshuCoverPrompt(topic, digest),
+      };
+    case 'toutiao':
+      return {
+        size: 'landscape_16_9',
+        prompt: getToutiaoCoverPrompt(topic, digest),
+      };
+    case 'wechat':
+      return {
+        size: 'landscape_16_9',
+        prompt: getCoverImagePrompt(topic, 'realistic'),
+      };
+    case 'zhihu':
+      return {
+        size: 'landscape_16_9',
+        prompt: `A cover image for a Zhihu article about "${topic.slice(0, 60)}". Content vibe: ${digest}. Editorial illustration style, clean and professional, knowledge-oriented, blue and white color palette, wide 16:9 composition, no text, no watermark, no faces.`,
+      };
+    case 'shipinhao':
+      return {
+        size: 'landscape_16_9',
+        prompt: `A cover image for a WeChat Video Channel post about "${topic.slice(0, 60)}". Content vibe: ${digest}. Modern editorial style, vibrant and engaging, wide 16:9 composition, no text, no watermark, no faces.`,
+      };
+    case 'douyin':
+      return {
+        size: 'portrait_4_3',
+        prompt: `A vertical cover image for a Douyin (TikTok) short video about "${topic.slice(0, 60)}". Content vibe: ${digest}. Vertical composition 3:4, vibrant and eye-catching, trendy visual style, high contrast, suitable for mobile full-screen display, no text, no watermark, no faces.`,
+      };
+    default:
+      return {
+        size: 'landscape_4_3',
+        prompt: getCoverImagePrompt(topic, 'realistic'),
+      };
+  }
+}
+
+/**
  * Step 3: 根据文章内容生成配图（封面 + 文中插图）
+ *
+ * 文中插图：根据内容规划生成 3 张（可配置），尺寸 landscape_4_3
+ * 封面图：根据用户主渠道单独生成，尺寸和风格匹配该渠道要求
  */
 export async function stepGenerateImages(
   topicId: string,
@@ -178,19 +248,60 @@ export async function stepGenerateImages(
     throw new Error('缺少图片生成 API Key');
   }
 
+  // 配图规划用文本模型（DeepSeek 等），图片生成用图片模型（Agnes 等）
+  // 两个 key 必须分开传，否则会用 Agnes 的 key 去调 DeepSeek 端点导致 401
   const { images, errors } = await generateForArticle({
     topic: topic.title,
     content: topic.content,
     apiKey: imageApiKey,
     imageEndpoint: aiConfig.imageEndpoint,
     imageModel: aiConfig.imageModel,
+    // 文本模型用主 apiKey（DeepSeek 等），不是图片 key
+    textApiKey: aiConfig.apiKey,
     textEndpoint: aiConfig.endpoint,
     textModel: aiConfig.model,
     targetCount,
   });
 
-  // 第一张 isCover 的图作为封面
-  const coverImage = images.find((i) => i.position === 0)?.url;
+  // 所有图片都生成失败时抛错，让 engine 走 skipped 分支
+  // 避免「images 为空但 status 为 completed」的误导
+  if (images.length === 0) {
+    const reason = errors.length > 0 ? errors[0] : '未知原因';
+    throw new Error(`配图生成失败: ${reason}`);
+  }
+
+  // 根据用户主渠道单独生成匹配尺寸的封面图
+  // 失败不阻塞，回退到第一张正文配图
+  let coverImage = images.find((i) => i.position === 0)?.url;
+  const primaryPlatform = getCurrentUser()?.primaryPlatform;
+
+  if (primaryPlatform) {
+    try {
+      const coverConfig = getPlatformCoverConfig(
+        primaryPlatform,
+        topic.title,
+        topic.content,
+      );
+      const coverResult = await generateImage({
+        prompt: coverConfig.prompt,
+        size: coverConfig.size,
+        apiKey: imageApiKey,
+        endpoint: aiConfig.imageEndpoint,
+        model: aiConfig.imageModel,
+      });
+      const coverUrl = coverResult.base64
+        ? `data:image/png;base64,${coverResult.base64}`
+        : coverResult.url || '';
+      if (coverUrl) {
+        coverImage = coverUrl;
+      } else {
+        errors.push('封面图生成返回为空，使用正文配图作为封面');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      errors.push(`渠道封面图生成失败: ${msg}（已回退到正文配图）`);
+    }
+  }
 
   return { images, coverImage, errors };
 }
@@ -247,12 +358,12 @@ export interface SaveDraftResult {
 /**
  * Step 5: 从选题读取内容，创建草稿箱记录
  */
-export function stepSaveDraft(
+export async function stepSaveDraft(
   topicId: string,
   workflowRunId: string,
   images: DraftImage[] = [],
   coverImage?: string,
-): SaveDraftResult {
+): Promise<SaveDraftResult> {
   const topic = getTopicById(topicId);
   if (!topic) {
     throw new Error(`选题 ${topicId} 不存在`);
@@ -264,7 +375,7 @@ export function stepSaveDraft(
     .replace(/\n+/g, ' ')
     .trim().length;
 
-  const draft = createDraft({
+  const draft = await createDraft({
     title: topic.title,
     content: topic.content,
     coverImage,
@@ -293,12 +404,12 @@ export interface CreateScheduleResult {
 /**
  * Step 6: 根据草稿创建发布排期
  */
-export function stepCreateSchedule(
+export async function stepCreateSchedule(
   draftId: string,
   date: string,
   time: string,
   platform: string = 'wechat',
-): CreateScheduleResult {
+): Promise<CreateScheduleResult> {
   const schedule = createSchedule({
     topicId: draftId, // 用 draftId 作为关联（排期模型只有 topicId 字段）
     title: `草稿发布: ${draftId}`,
@@ -310,7 +421,7 @@ export function stepCreateSchedule(
   });
 
   // 把草稿状态从 draft → scheduled，这样到点提醒 hook 才能匹配到
-  updateDraftStatus(draftId, 'scheduled');
+  await updateDraftStatus(draftId, 'scheduled');
 
   return { scheduleId: schedule.id };
 }
@@ -333,20 +444,7 @@ export function stepSetupPublishReminder(
 }
 
 // ─── AI 调用工具函数 ────────────────────────────────────────────
-
-/**
- * 把用户配置的 endpoint 规范化成完整的 chat completions URL
- *
- * - 'https://api.deepseek.com/v1' → '.../v1/chat/completions'
- * - 'https://api.deepseek.com/v1/' → '.../v1/chat/completions'
- * - 'https://api.deepseek.com/v1/chat/completions' → 保持不变
- * - '' 或 undefined → 默认 DeepSeek
- */
-function normalizeChatEndpoint(endpoint?: string): string {
-  const base = endpoint?.trim().replace(/\/+$/, '') || 'https://api.deepseek.com/v1';
-  if (base.endsWith('/chat/completions')) return base;
-  return `${base}/chat/completions`;
-}
+// normalizeChatEndpoint 已抽到 @/lib/ai/normalize，供 OpenAIProvider 和工作流共用
 
 /**
  * 非流式调用 AI（一次性返回完整内容）

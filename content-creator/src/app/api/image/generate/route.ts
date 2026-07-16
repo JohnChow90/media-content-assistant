@@ -18,6 +18,7 @@
 
 import { NextRequest } from 'next/server';
 import { generateImage } from '@/lib/services/image-generator';
+import { requireAuth } from '@/lib/api/auth';
 import type { ImageSize, ImageStyle } from '@/lib/types/workflow';
 
 export const runtime = 'nodejs';
@@ -34,6 +35,10 @@ interface RequestBody {
 
 export async function POST(request: NextRequest) {
   try {
+    // B4: 鉴权
+    const authError = await requireAuth(request);
+    if (authError) return authError;
+
     const body: RequestBody = await request.json();
 
     if (!body.prompt || typeof body.prompt !== 'string') {
