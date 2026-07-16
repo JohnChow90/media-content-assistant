@@ -205,12 +205,154 @@
   --shadow-float: 0 1px 3px 0px rgba(0, 0, 0, 0.1), 0 8px 10px -1px rgba(0, 0, 0, 0.1);
 }
 
+/* ── Dark mode · Claude design system ── */
+.dark {
+  /* Primitive scales — dark variants */
+  --brand-50: #3a2a22;
+  --brand-100: #4d3528;
+  --brand-200: #6b4533;
+  --brand-300: #8a5740;
+  --brand-400: #b0683f;
+  --brand-500: #d97757;
+  --brand-600: #e08d6f;
+  --brand-700: #e8a98f;
+  --brand-800: #f0c6b3;
+  --brand-900: #f8e3d8;
+
+  --text-50: #1b1b19;
+  --text-100: #2c2c2b;
+  --text-200: #46443b;
+  --text-300: #6e6d68;
+  --text-400: #908e84;
+  --text-500: #b7b5a9;
+  --text-600: #c3c0b6;
+  --text-700: #d8d6cd;
+  --text-800: #f1f1ef;
+  --text-900: #faf9f5;
+
+  --bg-50: #1b1b19;
+  --bg-100: #262624;
+  --bg-200: #2c2c2b;
+  --bg-300: #30302e;
+  --bg-400: #3e3e38;
+  --bg-500: #4a4a43;
+  --bg-600: #52514a;
+  --bg-700: #6e6d68;
+  --bg-800: #908e84;
+  --bg-900: #b7b5a9;
+
+  --icon-50: #1b1b19;
+  --icon-100: #2c2c2b;
+  --icon-200: #46443b;
+  --icon-300: #6e6d68;
+  --icon-400: #908e84;
+  --icon-500: #b7b5a9;
+  --icon-600: #d8d6cd;
+  --icon-700: #f1f1ef;
+  --icon-800: #f8f8f6;
+  --icon-900: #ffffff;
+
+  --border-50: #1f1e1d;
+  --border-100: #2c2c2b;
+  --border-200: #343430;
+  --border-300: #3e3e38;
+  --border-400: #4a4a43;
+  --border-500: #52514a;
+  --border-600: #6e6d68;
+  --border-700: #908e84;
+  --border-800: #b7b5a9;
+  --border-900: #d8d6cd;
+
+  --success-50: #232a1c;
+  --success-100: #2e3823;
+  --success-200: #3f4d30;
+  --success-300: #556640;
+  --success-400: #708353;
+  --success-500: #8ca06f;
+  --success-600: #a3b58a;
+  --success-700: #bccaa8;
+  --success-800: #d6dfc8;
+  --success-900: #edf2e4;
+
+  --error-50: #3a1f1f;
+  --error-100: #4d2424;
+  --error-200: #6e2c2c;
+  --error-300: #93302f;
+  --error-400: #c43a39;
+  --error-500: #ef4444;
+  --error-600: #f26b6b;
+  --error-700: #f59292;
+  --error-800: #f9b9b9;
+  --error-900: #fcdede;
+
+  /* Semantic tokens — dark */
+  --background: var(--bg-100);
+  --foreground: var(--text-800);
+  --card: var(--bg-200);
+  --card-foreground: var(--text-900);
+  --popover: var(--bg-300);
+  --popover-foreground: #e5e5e2;
+
+  --primary: var(--brand-500);
+  --primary-foreground: #141413;
+
+  --secondary: var(--text-900);
+  --secondary-foreground: var(--bg-300);
+
+  --muted: var(--bg-50);
+  --muted-foreground: var(--text-500);
+
+  --accent: #1a1915;
+  --accent-foreground: #f5f4ee;
+
+  --destructive: var(--error-500);
+  --destructive-foreground: #ffffff;
+  --success: var(--success-500);
+  --success-foreground: #141413;
+  --warning: #d97757;
+  --warning-foreground: #141413;
+  --info: #7a80e0;
+  --info-foreground: #ffffff;
+
+  --border: var(--border-300);
+  --input: var(--border-500);
+  --ring: var(--brand-500);
+
+  --chart-1: #d97757;
+  --chart-2: #9c87f5;
+  --chart-3: #1a1915;
+  --chart-4: #2f2b48;
+  --chart-5: #b4552d;
+
+  --sidebar: #1f1e1d;
+  --sidebar-foreground: #c3c0b6;
+  --sidebar-primary: var(--brand-500);
+  --sidebar-primary-foreground: #fbfbfb;
+  --sidebar-accent: #0f0f0e;
+  --sidebar-accent-foreground: #c3c0b6;
+  --sidebar-border: #3e3e38;
+  --sidebar-ring: #b5b5b5;
+
+  --glass: rgba(38, 38, 36, 0.6);
+  --glass-border: rgba(241, 241, 239, 0.06);
+
+  --shadow-card: 0 1px 3px 0px rgba(0, 0, 0, 0.3), 0 1px 2px -1px rgba(0, 0, 0, 0.3);
+  --shadow-card-hover: 0 1px 3px 0px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.4);
+  --shadow-card-lg: 0 1px 3px 0px rgba(0, 0, 0, 0.4), 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-glass: 0 1px 3px 0px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 1px 3px 0px rgba(0, 0, 0, 0.4), 0 8px 10px -1px rgba(0, 0, 0, 0.4);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans-poppins), "PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Noto Sans SC", sans-serif;
+  }
+  /* Reading surfaces use Lora for optimal long-form readability */
+  .prose, .reading-body, [data-reading] {
     font-family: var(--font-serif-lora), Georgia, ui-serif, serif;
   }
   html {
@@ -254,7 +396,7 @@
       border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
   }
   .btn-press:active {
-    transform: translateY(1px);
+    transform: translateY(1px) scale(0.985);
   }
 
   /* ── Row hover ── */

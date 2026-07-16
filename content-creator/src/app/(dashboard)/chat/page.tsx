@@ -46,7 +46,7 @@ function ChatPageInner() {
   } = useChatLogic();
 
   return (
-    <div className="-m-6 -mb-20 md:-m-8 lg:-m-10 flex flex-col h-[calc(100dvh-3.5rem)] animate-in-fade bg-background relative">
+    <div className="-mx-6 -mt-6 -mb-20 md:-mx-8 md:-mt-8 lg:-mx-10 lg:-mt-10 flex flex-col min-h-0 h-[calc(100dvh-3.5rem)] animate-in-fade bg-background relative">
       <ChatHeader
         activeModelId={activeModelId}
         models={models}
