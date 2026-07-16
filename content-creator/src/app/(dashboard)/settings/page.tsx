@@ -1,14 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Monitor, Bot, Database } from 'lucide-react';
+import { Monitor, Bot, Database, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/shared/page-header';
 import { PlatformConfig } from '@/components/settings/platform-config';
 import { AIModelConfig } from '@/components/settings/ai-model-config';
 import { DataManagement } from '@/components/settings/data-management';
+import { ImageApiConfig } from '@/components/settings/image-api-config';
 
-type SettingsTab = 'ai' | 'platforms' | 'data';
+type SettingsTab = 'ai' | 'platforms' | 'data' | 'image';
 
 interface TabItem {
   key: SettingsTab;
@@ -19,6 +20,7 @@ interface TabItem {
 
 const TABS: TabItem[] = [
   { key: 'ai', label: 'AI 模型配置', description: '管理大模型服务商与参数', icon: Bot },
+  { key: 'image', label: '图片生成', description: '配置文生图服务（Agnes/DALL-E）', icon: ImageIcon },
   { key: 'platforms', label: '平台账号', description: '配置各平台 API 接入', icon: Monitor },
   { key: 'data', label: '数据管理', description: '导入、导出、清理数据', icon: Database },
 ];
@@ -72,6 +74,7 @@ export default function SettingsPage() {
           </div>
 
           {tab === 'ai' && <AIModelConfig />}
+          {tab === 'image' && <ImageApiConfig />}
           {tab === 'platforms' && <PlatformConfig />}
           {tab === 'data' && <DataManagement />}
         </div>

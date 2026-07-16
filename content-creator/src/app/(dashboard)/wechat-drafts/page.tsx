@@ -6,7 +6,7 @@ import {
   deleteWeChatDraft,
   publishWeChatDraft,
   type WeChatDraft,
-} from "@/lib/services/wechat-api";
+} from "@/lib/services/wechat-client";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

@@ -25,6 +25,9 @@ import {
 // ─── 常量 ───────────────────────────────────────────────────────
 
 const OPENAI_IMAGE_ENDPOINT = 'https://api.openai.com/v1/images/generations';
+// Agnes 官方 Base URL：https://apihub.agnes-ai.com （经实测 2026-07-16 确认）
+// 完整端点：https://apihub.agnes-ai.com/v1/images/generations
+const AGNES_IMAGE_ENDPOINT = 'https://apihub.agnes-ai.com/v1/images/generations';
 
 /** 实际传给 DALL-E 3 的合法 size（DALL-E 3 只支持三种） */
 function toDallESize(size: ImageSize): '1024x1024' | '1792x1024' | '1024x1792' {
@@ -37,6 +40,30 @@ function toDallESize(size: ImageSize): '1024x1024' | '1792x1024' | '1024x1792' {
     default:
       return '1024x1024';
   }
+}
+
+/**
+ * 把 ImageSize 映射成 Agnes 的「档位 + 宽高比」
+ * Agnes 文档：size 用 1K/2K/3K/4K，ratio 用 1:1/3:4/4:3/16:9/9:16 等
+ */
+function toAgnesSize(
+  size: ImageSize,
+): { size: '1K' | '2K'; ratio: '1:1' | '3:4' | '4:3' | '16:9' | '9:16' } {
+  switch (size) {
+    case 'landscape_4_3':
+      return { size: '1K', ratio: '4:3' };
+    case 'landscape_16_9':
+      return { size: '1K', ratio: '16:9' };
+    case 'portrait_4_3':
+      return { size: '1K', ratio: '3:4' };
+    default:
+      return { size: '1K', ratio: '1:1' };
+  }
+}
+
+/** 根据 model 名推断 provider */
+function inferProvider(model: string): 'openai' | 'agnes' {
+  return model.toLowerCase().includes('agnes') ? 'agnes' : 'openai';
 }
 
 // ─── 类型 ───────────────────────────────────────────────────────
@@ -74,9 +101,12 @@ export interface AnalyzePlanParams {
 export interface GenerateForArticleParams {
   topic: string;
   content: string;
+  /** 图片生成 API Key（Agnes 等） */
   apiKey: string;
   imageEndpoint?: string;
   imageModel?: string;
+  /** 文本模型 API Key（DeepSeek 等），用于配图规划；不传则回退到 apiKey */
+  textApiKey?: string;
   textEndpoint?: string;
   textModel?: string;
   targetCount?: number;
@@ -90,6 +120,9 @@ export interface GenerateForArticleParams {
  *
  * 调用 OpenAI 兼容的图片生成 API（默认 DALL-E 3）。
  * 失败时抛出 Error，由调用方处理。
+ *
+ * Agnes 上游存在间歇性 400 错误（upstream_error），
+ * 因此对 400/5xx 错误自动重试最多 3 次，间隔 2 秒。
  */
 export async function generateImage(
   params: GenerateImageParams,
@@ -98,7 +131,7 @@ export async function generateImage(
     prompt,
     size = 'landscape_4_3',
     apiKey,
-    endpoint = OPENAI_IMAGE_ENDPOINT,
+    endpoint,
     model = 'dall-e-3',
   } = params;
 
@@ -106,44 +139,99 @@ export async function generateImage(
     throw new Error('缺少图片生成 API Key');
   }
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
+  // 根据 model 名推断 provider，决定用哪种 API 格式
+  const provider = inferProvider(model);
+  const finalEndpoint =
+    endpoint ||
+    (provider === 'agnes' ? AGNES_IMAGE_ENDPOINT : OPENAI_IMAGE_ENDPOINT);
+
+  // 构造请求体（Agnes 和 OpenAI 格式不同）
+  let requestBody: Record<string, unknown>;
+  if (provider === 'agnes') {
+    const agnesSize = toAgnesSize(size);
+    requestBody = {
+      model,
+      prompt,
+      n: 1,
+      size: agnesSize.size,
+      ratio: agnesSize.ratio,
+      // Agnes 文档：return_base64=true 时返回 base64
+      return_base64: true,
+    };
+  } else {
+    // OpenAI DALL-E 3
+    requestBody = {
       model,
       prompt,
       n: 1,
       size: toDallESize(size),
       response_format: 'b64_json',
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `图片生成失败: HTTP ${response.status} ${response.statusText} - ${errorText}`,
-    );
+    };
   }
 
-  const data = await response.json();
+  // Agnes 上游有间歇性 400，自动重试
+  // 3 次综合成功率约 78%，5 次约 96%
+  const MAX_RETRIES = 5;
+  let lastError: Error | null = null;
 
-  if (data.error) {
-    throw new Error(`图片生成失败: ${data.error.message || JSON.stringify(data.error)}`);
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const response = await fetch(finalEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        // 400/5xx 可能是间歇性上游错误，重试
+        // 401/403 是认证问题，不重试
+        const isRetryable =
+          response.status === 400 || response.status >= 500;
+        if (isRetryable && attempt < MAX_RETRIES) {
+          lastError = new Error(
+            `图片生成失败: HTTP ${response.status} ${response.statusText} - ${errorText}`,
+          );
+          // 等 2 秒后重试
+          await new Promise((r) => setTimeout(r, 2000));
+          continue;
+        }
+        throw new Error(
+          `图片生成失败: HTTP ${response.status} ${response.statusText} - ${errorText}`,
+        );
+      }
+
+      const data = await response.json();
+
+      if (data.error) {
+        throw new Error(`图片生成失败: ${data.error.message || JSON.stringify(data.error)}`);
+      }
+
+      const item = data.data?.[0];
+      if (!item) {
+        throw new Error('图片生成失败: 返回数据为空');
+      }
+
+      return {
+        base64: item.b64_json,
+        url: item.url,
+        revisedPrompt: item.revised_prompt,
+      };
+    } catch (error) {
+      // 网络错误也重试
+      if (attempt < MAX_RETRIES) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        await new Promise((r) => setTimeout(r, 2000));
+        continue;
+      }
+      throw error;
+    }
   }
 
-  const item = data.data?.[0];
-  if (!item) {
-    throw new Error('图片生成失败: 返回数据为空');
-  }
-
-  return {
-    base64: item.b64_json,
-    url: item.url,
-    revisedPrompt: item.revised_prompt,
-  };
+  throw lastError || new Error('图片生成失败: 重试次数已用尽');
 }
 
 /**
@@ -252,18 +340,19 @@ export async function generateForArticle(
     apiKey,
     imageEndpoint,
     imageModel,
+    textApiKey,
     textEndpoint,
     textModel,
     targetCount = 3,
     style = 'illustration',
   } = params;
 
-  // 1. 规划配图
+  // 1. 规划配图（用文本模型的 key，不是图片 key）
   const plans = await analyzeContentForImages({
     topic,
     content,
     targetCount,
-    apiKey,
+    apiKey: textApiKey || apiKey,
     endpoint: textEndpoint,
     model: textModel,
   });

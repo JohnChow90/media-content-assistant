@@ -26,9 +26,11 @@ function ChatPageInner() {
   const {
     messages,
     isStreaming,
+    isEnhancing,
     activeModelId,
     models,
     scrollRef,
+    inputRef,
     modelName,
     pendingConfirmation,
     handleModelChange,
@@ -68,14 +70,19 @@ function ChatPageInner() {
 
       <div className="border-t border-border/60 shrink-0">
         <div className="max-w-3xl mx-auto px-6 pt-3 md:px-8 lg:px-10">
-          <QuickActions onAction={handleQuickAction} disabled={isStreaming} />
+          <QuickActions
+            onAction={handleQuickAction}
+            disabled={isStreaming || isEnhancing}
+          />
         </div>
         <div className="max-w-3xl mx-auto px-6 pb-6 md:px-8 md:pb-8 lg:px-10 lg:pb-10">
           <ChatInput
+            ref={inputRef}
             onSend={sendMessage}
             onStop={handleStopStream}
             streaming={isStreaming}
-            placeholder="输入消息..."
+            disabled={isEnhancing}
+            placeholder={isEnhancing ? "正在优化提问..." : "输入消息..."}
           />
         </div>
       </div>

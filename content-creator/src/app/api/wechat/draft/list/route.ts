@@ -9,15 +9,21 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getDraftList } from '@/lib/services/wechat-server';
+import { requireAuth } from '@/lib/api/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
+    // B4: 鉴权
+    const authError = await requireAuth(request);
+    if (authError) return authError;
+
     const { searchParams } = new URL(request.url);
-    const offset = Number(searchParams.get('offset') || '0');
-    const count = Number(searchParams.get('count') || '20');
+    // B4: 校验并 clamp 分页参数
+    const offset = Math.max(0, Math.floor(Number(searchParams.get('offset') || '0') || 0));
+    const count = Math.min(20, Math.max(1, Math.floor(Number(searchParams.get('count') || '20') || 20)));
 
     const data = await getDraftList(offset, count);
 

@@ -1,11 +1,19 @@
 /**
- * 多平台分发 - 类型定义
+ * 多平台分发 - 类型定义（Pro 升级版扩展）
  *
- * 定义平台适配内容的数据结构和常量。
+ * 6 个渠道：微信公众号、小红书、知乎、视频号、抖音短视频、头条号
+ * 公众号作为"源"，其他 5 个作为"分发目标"。
+ *
+ * 用户主渠道免费使用，其他渠道需要 Pro。
  */
 
-/** 支持的分发目标平台 */
-export type PlatformType = 'xiaohongshu' | 'zhihu' | 'video' | 'douyin';
+import type { PlatformCode } from '@/lib/store/user-store';
+
+/** 分发目标平台（不含公众号，公众号是源） */
+export type PlatformType = Exclude<
+  PlatformCode,
+  'wechat'
+>;
 
 /** 单平台适配状态 */
 export type PlatformStatus = 'pending' | 'generating' | 'done' | 'error';
@@ -22,6 +30,12 @@ export interface PlatformContent {
   maxLength: number;
   /** 生成时使用的 prompt */
   prompt: string;
+  /** 生成的封面图 URL（data URL 或 http URL） */
+  coverImage?: string;
+  /** 封面图生成状态 */
+  coverStatus?: 'pending' | 'generating' | 'done' | 'error' | 'skipped';
+  /** 违规词检查命中的词 */
+  violationHits?: string[];
 }
 
 /** 单篇文章的全平台分发结果 */
@@ -49,6 +63,10 @@ export interface DistributionPlatformConfig {
   maxLength: number;
   /** 生成 prompt */
   systemPrompt: string;
+  /** 是否支持封面图自动生成 */
+  supportsCoverImage: boolean;
+  /** 封面图尺寸（DALL-E 3 兼容） */
+  coverImageSize?: '1024x1024' | '1792x1024' | '1024x1792';
 }
 
 // ─── 平台配置常量 ──────────────────────────────────────────────────────────
@@ -60,6 +78,8 @@ export const DISTRIBUTION_PLATFORMS: DistributionPlatformConfig[] = [
     icon: 'Megaphone',
     styleGuide: '种草风、emoji、话题标签、短段落',
     maxLength: 1000,
+    supportsCoverImage: true,
+    coverImageSize: '1024x1792', // 小红书竖版
     systemPrompt: `你是一个小红书内容创作专家。请将以下微信文章改写成小红书种草笔记。
 
 要求：
@@ -79,6 +99,7 @@ export const DISTRIBUTION_PLATFORMS: DistributionPlatformConfig[] = [
     icon: 'MessageSquare',
     styleGuide: '深度长文、逻辑论证、专业感',
     maxLength: 5000,
+    supportsCoverImage: false,
     systemPrompt: `你是一个知乎内容创作专家。请将以下微信文章改写成知乎回答或专栏风格。
 
 要求：
@@ -93,11 +114,12 @@ export const DISTRIBUTION_PLATFORMS: DistributionPlatformConfig[] = [
 9. 保留原文所有核心信息点，不丢失关键内容`,
   },
   {
-    code: 'video',
+    code: 'shipinhao',
     label: '视频号',
     icon: 'Video',
     styleGuide: '口播脚本、画面提示、情绪递进',
     maxLength: 2000,
+    supportsCoverImage: false,
     systemPrompt: `你是一个视频号口播脚本创作专家。请将以下微信文章改写成 2-3 分钟的视频口播脚本。
 
 要求：
@@ -117,6 +139,7 @@ export const DISTRIBUTION_PLATFORMS: DistributionPlatformConfig[] = [
     icon: 'Smartphone',
     styleGuide: '前3秒钩子、分镜描述、BGM建议',
     maxLength: 1500,
+    supportsCoverImage: false,
     systemPrompt: `你是一个抖音短视频脚本创作专家。请将以下微信文章改写成 30-60 秒的短视频脚本。
 
 要求：
@@ -133,9 +156,33 @@ export const DISTRIBUTION_PLATFORMS: DistributionPlatformConfig[] = [
 7. 保留原文最核心的 1-2 个信息点，不要贪多
 8. 总字数不超过 1500 字`,
   },
+  {
+    code: 'toutiao',
+    label: '头条号',
+    icon: 'Newspaper',
+    styleGuide: '信息流风格、标题吸引、3000-5000字',
+    maxLength: 5000,
+    supportsCoverImage: true,
+    coverImageSize: '1792x1024', // 头条号横版
+    systemPrompt: `你是一个头条号内容创作专家。请将以下微信文章改写成头条号风格的文章。
+
+要求：
+1. 标题要吸引点击，但不要标题党。控制在 20-30 字，突出信息增量或观点冲突
+2. 开头 3 句话必须抓住读者，直接给出最有价值的信息或最冲突的观点
+3. 正文用短段落，每段 2-4 行，适合手机阅读
+4. 适当使用小标题分隔内容（用 ## 标记）
+5. 语言风格：通俗、直接、有信息密度，避免学术化表达
+6. 可以适当加粗关键句（用 ** 加粗）
+7. 保留原文所有数据、案例、事实
+8. 结尾给出明确观点或引发思考的问题
+9. 总字数 3000-5000 字
+10. 不要使用"首先、其次、最后"这种 AI 套话，用自然的过渡`,
+  },
 ];
 
 /** 根据平台代码获取配置 */
-export function getPlatformConfig(code: PlatformType): DistributionPlatformConfig | undefined {
+export function getPlatformConfig(
+  code: PlatformType,
+): DistributionPlatformConfig | undefined {
   return DISTRIBUTION_PLATFORMS.find((p) => p.code === code);
 }

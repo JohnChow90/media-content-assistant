@@ -1,8 +1,13 @@
 /**
- * 多平台分发 - AI 内容生成引擎
+ * 多平台分发 - AI 内容生成引擎（Pro 升级版扩展）
  *
  * 将微信文章原文通过 AI 适配为各平台文案风格。
  * 复用了 /api/ai/chat 的流式接口，支持并发生成。
+ *
+ * 新增：
+ * - 5 个目标平台（小红书/知乎/视频号/抖音/头条号）
+ * - 违规词检查（改写后扫描命中词）
+ * - 封面图生成接口（小红书/头条号，由调用方决定是否启用）
  */
 
 import {
@@ -11,6 +16,7 @@ import {
   type PlatformContent,
   type PlatformStatus,
 } from './types';
+import { getViolationWords } from '@/lib/store/platform-rules';
 
 // ─── 获取 AI 配置 ──────────────────────────────────────────────────────────
 
@@ -40,6 +46,30 @@ function getAIConfig(): AIConfig | null {
     };
   } catch {
     return null;
+  }
+}
+
+// ─── 违规词检查 ────────────────────────────────────────────────────────────
+
+/**
+ * 扫描内容中命中的违规词
+ * @returns 命中的违规词列表（去重）
+ */
+function checkViolations(content: string): string[] {
+  try {
+    const words = getViolationWords();
+    if (!words || words.length === 0) return [];
+    const hits = new Set<string>();
+    const lowerContent = content.toLowerCase();
+    for (const w of words) {
+      if (!w.word) continue;
+      if (lowerContent.includes(w.word.toLowerCase())) {
+        hits.add(w.word);
+      }
+    }
+    return Array.from(hits);
+  } catch {
+    return [];
   }
 }
 
@@ -157,6 +187,8 @@ export async function generateForPlatform(
     }
 
     const trimmed = fullContent.trim();
+    const violations = checkViolations(trimmed);
+
     return {
       platform: config.code,
       platformLabel: config.label,
@@ -166,6 +198,7 @@ export async function generateForPlatform(
       wordCount: trimmed.length,
       maxLength: config.maxLength,
       prompt: config.systemPrompt,
+      violationHits: violations,
     };
   } catch (error) {
     const isAbort = (error as Error)?.name === 'AbortError';
@@ -184,17 +217,18 @@ export async function generateForPlatform(
 
 /**
  * 为单篇文章生成所有平台文案（并发执行）
+ *
+ * @param allowedPlatforms 允许生成的平台列表（由调用方根据 Pro 权限决定）
  */
 export async function generateAll(
   sourceTitle: string,
   sourceContent: string,
+  allowedPlatforms: PlatformType[],
   onProgress?: (platform: PlatformType, status: PlatformStatus, content?: string) => void,
   signal?: AbortSignal,
 ): Promise<PlatformContent[]> {
-  const platforms: PlatformType[] = ['xiaohongshu', 'zhihu', 'video', 'douyin'];
-
   const results = await Promise.allSettled(
-    platforms.map(async (platform) => {
+    allowedPlatforms.map(async (platform) => {
       onProgress?.(platform, 'generating');
       const result = await generateForPlatform(sourceTitle, sourceContent, platform, signal);
       onProgress?.(platform, result.status, result.content);
@@ -202,18 +236,19 @@ export async function generateAll(
     }),
   );
 
-  return results.map((r) =>
-    r.status === 'fulfilled'
-      ? r.value
-      : {
-          platform: 'xiaohongshu' as PlatformType,
-          platformLabel: '未知',
-          content: '',
-          status: 'error' as PlatformStatus,
-          error: String(r.reason),
-          wordCount: 0,
-          maxLength: 1000,
-          prompt: '',
-        },
-  );
+  return results.map((r, idx) => {
+    const platform = allowedPlatforms[idx];
+    if (r.status === 'fulfilled') return r.value;
+    const config = getPlatformConfig(platform);
+    return {
+      platform,
+      platformLabel: config?.label || '未知',
+      content: '',
+      status: 'error' as PlatformStatus,
+      error: String(r.reason),
+      wordCount: 0,
+      maxLength: config?.maxLength || 1000,
+      prompt: config?.systemPrompt || '',
+    };
+  });
 }

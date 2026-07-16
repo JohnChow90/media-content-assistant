@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { DraftEditor } from '@/components/drafts/draft-editor';
 import { ExportDialog } from '@/components/drafts/export-dialog';
-import { getDraftById, updateDraft } from '@/lib/store/drafts';
+import { getDraftById, getDraftByIdWithResolvedImages, updateDraft } from '@/lib/store/drafts';
 import { useMounted } from '@/lib/hooks/use-mounted';
 import type { Draft } from '@/lib/types/workflow';
 import { ArrowLeft, Download, FileText } from 'lucide-react';
@@ -22,16 +22,21 @@ export default function EditDraftPage() {
 
   useEffect(() => {
     if (!mounted) return;
-    const d = getDraftById(id);
-    queueMicrotask(() => {
-      setDraft(d || null);
-      setLoading(false);
-    });
+    // B1: 图片 url 可能是 idb:// 引用，用解析版本获取 base64 用于显示
+    getDraftByIdWithResolvedImages(id)
+      .then((d) => {
+        setDraft(d || null);
+        setLoading(false);
+      })
+      .catch(() => {
+        setDraft(getDraftById(id) || null);
+        setLoading(false);
+      });
   }, [mounted, id]);
 
   const handleSave = useCallback(
-    (updates: Partial<Draft>) => {
-      const updated = updateDraft(id, updates);
+    async (updates: Partial<Draft>) => {
+      const updated = await updateDraft(id, updates);
       if (updated) {
         setDraft(updated);
       }

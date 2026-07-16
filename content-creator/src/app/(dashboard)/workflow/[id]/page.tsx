@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { WorkflowProgress } from '@/components/workflow/workflow-progress';
 import { getWorkflowRunById } from '@/lib/store/workflows';
 import { getHotTopicById } from '@/lib/store/hot-topics';
-import { executeNextStep, retryStep, cancelWorkflow } from '@/lib/workflow/engine';
+import { executeNextStep, retryStep, retryEntireWorkflow, cancelWorkflow } from '@/lib/workflow/engine';
 import { useMounted } from '@/lib/hooks/use-mounted';
 import type { WorkflowRun, WorkflowStepType } from '@/lib/types/workflow';
 import {
@@ -18,6 +18,7 @@ import {
   AlertCircle,
   XCircle,
   FileText,
+  RotateCcw,
 } from 'lucide-react';
 
 export default function WorkflowDetailPage() {
@@ -130,6 +131,31 @@ export default function WorkflowDetailPage() {
     loadRun();
   };
 
+  // 全流程重试：重置所有步骤，从头开始
+  const handleRetryEntire = async () => {
+    if (executingRef.current) return;
+    executingRef.current = true;
+    setExecuting(true);
+    // 清空流式文本
+    setStreamingTexts({});
+    try {
+      await retryEntireWorkflow(runId, (event) => {
+        if (event.fullText !== undefined && (event.stepType === 'generate_content' || event.stepType === 'de_ai')) {
+          setStreamingTexts((prev) => ({
+            ...prev,
+            [event.stepType]: event.fullText,
+          }));
+        }
+      });
+    } catch (err) {
+      console.error('[workflow] 全流程重试失败:', err);
+    } finally {
+      executingRef.current = false;
+      setExecuting(false);
+      loadRun();
+    }
+  };
+
   if (!mounted) return null;
 
   if (!run) {
@@ -202,6 +228,15 @@ export default function WorkflowDetailPage() {
                 文章已保存到草稿箱，排期已创建。到时间会提醒你发布。
               </p>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRetryEntire}
+              disabled={executing}
+            >
+              <RotateCcw className="size-3.5" />
+              重新生成
+            </Button>
             {run.draftId && (
               <Button
                 size="sm"
@@ -225,6 +260,15 @@ export default function WorkflowDetailPage() {
                 {run.error || '请重试失败步骤，或检查 AI 配置'}
               </p>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRetryEntire}
+              disabled={executing}
+            >
+              <RotateCcw className="size-3.5" />
+              全流程重试
+            </Button>
           </CardContent>
         </Card>
       )}

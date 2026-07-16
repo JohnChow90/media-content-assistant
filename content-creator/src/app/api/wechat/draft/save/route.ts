@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getAccessToken, uploadImage, saveDraft } from '@/lib/services/wechat-server';
+import { requireAuth } from '@/lib/api/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,25 @@ interface SaveDraftRequestBody {
 
 export async function POST(request: NextRequest) {
   try {
+    // B4: 鉴权
+    const authError = await requireAuth(request);
+    if (authError) return authError;
+
     const body = (await request.json()) as SaveDraftRequestBody;
+
+    // B4: 内容长度限制（防 OOM）
+    if (body.content.length > 1_000_000) {
+      return NextResponse.json(
+        { success: false, error: 'content 过长（超过 1MB）' },
+        { status: 413 },
+      );
+    }
+    if (body.coverImage && body.coverImage.length > 5_000_000) {
+      return NextResponse.json(
+        { success: false, error: 'coverImage 过大（超过 5MB）' },
+        { status: 413 },
+      );
+    }
 
     if (!body.title || !body.content) {
       return NextResponse.json(

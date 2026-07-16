@@ -207,10 +207,21 @@ export function WorkflowStepCard({
           </p>
           {step.type === 'generate_images' && (
             <p className="mt-1 text-xs text-muted-foreground">
-              提示：生图需要 OpenAI DALL-E 3 或通义万相 API。
-              可在「系统设置 → AI 模型」单独配置图片生成模型，
+              提示：生图需要单独配置文生图服务（推荐 Agnes Image 2.1 Flash，当前免费期）。
+              请到「系统设置 → 图片生成」配置 API Key 和端点，
               或在工作流启动时关闭「生成配图」。
             </p>
+          )}
+          {canRetry && onRetry && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              onClick={onRetry}
+            >
+              <RotateCcw className="size-3.5" />
+              重试此步骤
+            </Button>
           )}
         </div>
       )}

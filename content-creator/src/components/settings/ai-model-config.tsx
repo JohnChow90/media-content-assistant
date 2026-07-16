@@ -9,6 +9,7 @@ import {
   addModel,
   removeModel,
 } from '@/lib/store/ai-settings';
+import { useMounted } from '@/lib/hooks/use-mounted';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -86,14 +87,23 @@ const EMPTY_FORM: NewModelForm = {
 // ─── 主组件 ──────────────────────────────────────────────────────────────────
 
 export function AIModelConfig() {
-  const [settings, setSettings] = useState<AISettings>(() => getAISettings());
-  const [systemPrompt, setSystemPrompt] = useState(() => getAISettings().systemPrompt);
+  const mounted = useMounted();
+  const [settings, setSettings] = useState<AISettings>({ activeModelId: '', models: [], systemPrompt: '' });
+  const [systemPrompt, setSystemPrompt] = useState('');
   const [visibleKeys, setVisibleKeys] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newModel, setNewModel] = useState<NewModelForm>(EMPTY_FORM);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // mounted 后从 localStorage 加载实际配置，避免 SSR hydration mismatch
+  useEffect(() => {
+    if (!mounted) return;
+    const s = getAISettings();
+    setSettings(s);
+    setSystemPrompt(s.systemPrompt);
+  }, [mounted]);
 
   useEffect(() => {
     return () => {
@@ -188,6 +198,10 @@ export function AIModelConfig() {
     setSaved(true);
     savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
   }, [settings, systemPrompt]);
+
+  // mount 前不渲染有状态内容，避免 SSR/客户端 hydration mismatch
+  // 注意：必须放在所有 hook 调用之后，否则会触发 "Rendered more hooks than during the previous render"
+  if (!mounted) return null;
 
   const hasModels = settings.models.length > 0;
 

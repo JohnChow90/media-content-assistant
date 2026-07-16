@@ -2,24 +2,67 @@
  * API 请求验证 Schema
  *
  * 使用 zod 对 API 请求体进行类型验证，确保请求数据合法后进入处理逻辑。
+ *
+ * B4 修复：
+ * - endpoint 加白名单校验（防 SSRF）
+ * - apiKey/content 加长度限制（防内存攻击）
  */
 
 import { z } from 'zod';
 
+/**
+ * B4: AI endpoint 白名单
+ * 仅允许已知的 AI 提供商域名，防止 SSRF 攻击。
+ * 用户在设置里填的 endpoint 必须匹配这些域名之一。
+ */
+const ALLOWED_AI_ENDPOINT_HOSTS = [
+  'api.openai.com',
+  'api.deepseek.com',
+  'apihub.agnes-ai.com',
+  'dashscope.aliyuncs.com',
+  'open.bigmodel.cn',
+  'aip.baidubce.com',
+  'api.moonshot.cn',
+  'api.minimax.chat',
+  'api.lingyiwanwu.com',
+  'api.siliconflow.cn',
+  'api.together.xyz',
+  'api.groq.com',
+  'api.anthropic.com',
+  'generativelanguage.googleapis.com',
+];
+
+/**
+ * 校验 endpoint 是否在白名单内
+ * 允许 http/https，主机名必须匹配白名单（含子域名）
+ */
+function validateEndpoint(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_AI_ENDPOINT_HOSTS.some(
+      (allowed) => host === allowed || host.endsWith(`.${allowed}`),
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** 聊天消息 Schema */
 export const ChatMessageSchema = z.object({
   role: z.enum(['user', 'assistant', 'system', 'tool']),
-  content: z.string().nullable().default(''),
-  tool_calls: z.array(z.unknown()).optional(),
-  tool_call_id: z.string().optional(),
-  name: z.string().optional(),
+  // B4: 单条消息内容加长度限制，防内存攻击
+  content: z.string().max(100_000, '单条消息内容最多 100000 字符').nullable().default(''),
+  tool_calls: z.array(z.unknown()).max(50, 'tool_calls 最多 50 个').optional(),
+  tool_call_id: z.string().max(200).optional(),
+  name: z.string().max(100).optional(),
 });
 
 /** 工具结果 Schema */
 export const ToolResultSchema = z.object({
-  tool_call_id: z.string().min(1, 'tool_call_id 不能为空'),
-  name: z.string().min(1, 'name 不能为空'),
-  result: z.string(),
+  tool_call_id: z.string().min(1, 'tool_call_id 不能为空').max(200),
+  name: z.string().min(1, 'name 不能为空').max(100),
+  result: z.string().max(100_000, '工具结果最多 100000 字符'),
 });
 
 /** AI 聊天请求 Schema */
@@ -28,15 +71,26 @@ export const ChatRequestSchema = z.object({
     .array(ChatMessageSchema)
     .min(1, '消息列表至少需要 1 条消息')
     .max(200, '消息列表最多 200 条'),
-  model: z.string().optional(),
-  provider: z.string().optional(),
-  apiKey: z.string().optional(),
-  endpoint: z.string().url('endpoint 必须是有效的 URL').optional().or(z.literal('')),
+  model: z.string().max(200).optional(),
+  provider: z.string().max(100).optional(),
+  // B4: apiKey 加长度限制
+  apiKey: z.string().min(10, 'apiKey 至少 10 个字符').max(500, 'apiKey 最多 500 字符').optional(),
+  // B4: endpoint 白名单校验（防 SSRF）
+  endpoint: z
+    .string()
+    .url('endpoint 必须是有效的 URL')
+    .max(500, 'endpoint 最多 500 字符')
+    .refine(validateEndpoint, 'endpoint 不在允许的 AI 服务商白名单内')
+    .optional()
+    .or(z.literal('')),
   systemPrompt: z.string().max(10000, '系统提示词最多 10000 字符').optional(),
   toolsEnabled: z.boolean().optional().default(false),
-  toolResults: z.array(ToolResultSchema).optional(),
+  toolResults: z.array(ToolResultSchema).max(50, 'toolResults 最多 50 个').optional(),
   pageContext: z.string().max(5000, '页面上下文最多 5000 字符').optional(),
 });
 
 /** 从 ChatRequestSchema 推导的类型 */
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
+
+/** 导出白名单供其他模块使用 */
+export { ALLOWED_AI_ENDPOINT_HOSTS, validateEndpoint };

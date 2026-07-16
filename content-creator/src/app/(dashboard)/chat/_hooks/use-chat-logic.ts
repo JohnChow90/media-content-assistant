@@ -8,6 +8,8 @@ import {
 } from "@/lib/store/ai-settings";
 import type { AIChatMessage, AIModel } from "@/lib/types";
 import { getPageContextData } from "@/lib/ai/page-context";
+import { enhancePrompt } from "@/lib/ai/enhance-prompt";
+import type { ChatInputRef } from "@/components/ai/chat-input";
 import {
   executeTool,
   confirmAndExecute,
@@ -60,9 +62,11 @@ function loadSessionFromUrl(): {
 export interface UseChatLogicReturn {
   messages: AIChatMessage[];
   isStreaming: boolean;
+  isEnhancing: boolean;
   activeModelId: string;
   models: AIModel[];
   scrollRef: React.RefObject<HTMLDivElement | null>;
+  inputRef: React.RefObject<ChatInputRef | null>;
   modelName: string;
   pendingConfirmation: ConfirmationDialog | null;
   handleModelChange: (modelId: string) => void;
@@ -74,7 +78,7 @@ export interface UseChatLogicReturn {
   handleLike: (id: string) => void;
   handleDislike: (id: string) => void;
   handleRetry: (id: string) => void;
-  handleQuickAction: (prompt: string) => void;
+  handleQuickAction: (prompt: string, mode?: "send" | "enhance") => void;
 }
 
 export function useChatLogic(): UseChatLogicReturn {
@@ -87,7 +91,10 @@ export function useChatLogic(): UseChatLogicReturn {
   const [pendingConfirmation, setPendingConfirmation] =
     useState<ConfirmationDialog | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
+  // 提示词增强进行中
+  const [isEnhancing, setIsEnhancing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<ChatInputRef>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const pathname = usePathname();
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -222,32 +229,19 @@ export function useChatLogic(): UseChatLogicReturn {
     while (round < maxRounds) {
       round++;
 
-      const requestMessages = currentMessages.filter(
-        (m) => m.role !== "tool"
-      );
-      const requestToolResults = currentMessages.filter(
-        (m): m is { role: "tool"; tool_call_id: string; name: string; content: string } =>
-          m.role === "tool"
-      );
-
+      // B7 修复：直接把完整 currentMessages（含 tool 消息）作为 messages 发送，
+      // 保持 assistant(tool_calls) → tool 的原始顺序，避免 OpenAI 400 错误。
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: requestMessages,
+          messages: currentMessages,
           model: modelId,
           provider: providerName,
           apiKey: currentModel?.apiKey,
           endpoint: currentModel?.endpoint,
           toolsEnabled: true,
           pageContext: pageContextStr,
-          toolResults: requestToolResults.length > 0
-            ? requestToolResults.map((t) => ({
-                tool_call_id: t.tool_call_id,
-                name: t.name,
-                result: t.content,
-              }))
-            : undefined,
         }),
         signal: abortController.signal,
       });
@@ -707,18 +701,42 @@ export function useChatLogic(): UseChatLogicReturn {
   }, [activeModelId, models]);
 
   const handleQuickAction = useCallback(
-    (prompt: string) => {
+    (prompt: string, mode?: "send" | "enhance") => {
+      if (mode === "enhance") {
+        if (isEnhancing || isStreaming) return;
+        const currentInput = inputRef.current?.getValue() ?? "";
+        if (!currentInput.trim()) {
+          inputRef.current?.setValue("请先在这里写下你想问的问题，再点「优化提问」");
+          return;
+        }
+        setIsEnhancing(true);
+        const currentModel = models.find((m) => m.id === activeModelId);
+        enhancePrompt(currentInput, currentModel, getPageContextData(pathname))
+          .then((enhanced) => {
+            if (enhanced) {
+              inputRef.current?.setValue(enhanced);
+            }
+          })
+          .catch((err) => {
+            const msg = err instanceof Error ? err.message : "增强失败";
+            inputRef.current?.setValue(`${currentInput}\n\n[优化失败] ${msg}`);
+          })
+          .finally(() => setIsEnhancing(false));
+        return;
+      }
       sendMessage(prompt);
     },
-    [sendMessage]
+    [sendMessage, isEnhancing, isStreaming, models, activeModelId, pathname]
   );
 
   return {
     messages,
     isStreaming,
+    isEnhancing,
     activeModelId,
     models,
     scrollRef,
+    inputRef,
     modelName,
     pendingConfirmation,
     handleModelChange,

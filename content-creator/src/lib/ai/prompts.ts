@@ -322,3 +322,46 @@ ${content}
 
 直接输出改写后的完整文章，不要任何解释、不要前后缀、不要「以下是改写后的内容」这种话。保留原文的 Markdown 结构。`;
 }
+
+// ─── 多渠道分发：平台封面图 prompt ────────────────────────────────
+
+/**
+ * 生成小红书封面图的英文 prompt
+ *
+ * 小红书封面特点：竖版 3:4、色彩鲜艳、有生活感、文字少
+ */
+export function getXiaohongshuCoverPrompt(title: string, contentDigest: string): string {
+  return `A vertical book cover image for a Xiaohongshu (Little Red Book) post.
+Title topic: "${title.slice(0, 60)}"
+Content vibe: ${contentDigest.slice(0, 200)}
+
+Style requirements:
+- Vertical composition, 3:4 aspect ratio
+- Bright, warm, lifestyle photography aesthetic
+- Soft natural lighting, pastel color palette (pink, cream, beige tones)
+- Cozy and inviting mood, like a curated lifestyle post
+- Include subtle props or flat-lay elements related to the topic
+- No text, no watermark, no people's faces
+- Clean and minimal, with generous negative space at top for title overlay`;
+}
+
+/**
+ * 生成头条号封面图的英文 prompt
+ *
+ * 头条号封面特点：横版 16:9、信息感强、偏新闻/资讯风格
+ */
+export function getToutiaoCoverPrompt(title: string, contentDigest: string): string {
+  return `A wide cover image for a Toutiao (news feed) article.
+Title topic: "${title.slice(0, 60)}"
+Content vibe: ${contentDigest.slice(0, 200)}
+
+Style requirements:
+- Wide horizontal composition, 16:9 aspect ratio
+- Editorial news photography aesthetic, professional and informative
+- Strong visual hierarchy, clear focal point
+- Slightly desaturated, documentary-style color grading
+- Conveys authority and credibility
+- No text, no watermark, no people's faces
+- Suitable for mobile news feed display`;
+}
+

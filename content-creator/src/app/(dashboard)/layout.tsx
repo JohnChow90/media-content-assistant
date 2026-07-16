@@ -6,6 +6,8 @@ import dynamic from "next/dynamic";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { TopBar } from "@/components/layout/top-bar";
 import { ErrorBoundary } from "@/components/shared/error-boundary";
+import { useCurrentUser } from "@/lib/hooks/use-current-user";
+import { PlatformOnboarding } from "@/components/onboarding/platform-onboarding";
 
 const MobileNav = dynamic(
   () => import("@/components/layout/mobile-nav").then((m) => ({ default: m.MobileNav })),
@@ -18,6 +20,10 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { user, ready, isOnboarded } = useCurrentUser();
+
+  // 已登录但未完成 onboarding（未选主渠道）时弹窗
+  const showOnboarding = ready && !!user && !isOnboarded;
 
   return (
     <div className="min-h-screen bg-background">
@@ -44,6 +50,9 @@ export default function DashboardLayout({
       </div>
 
       <MobileNav />
+
+      {/* 首次进入：选择主渠道 */}
+      <PlatformOnboarding open={showOnboarding} />
     </div>
   );
 }
