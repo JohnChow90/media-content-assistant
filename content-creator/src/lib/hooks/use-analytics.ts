@@ -14,6 +14,7 @@ const DEFAULT_SUMMARY = {
   totalComments: 0,
   totalShares: 0,
   totalFollowers: 0,
+  totalPublishedCount: 0,
   avgViews: 0,
   avgLikes: 0,
   avgComments: 0,
@@ -80,6 +81,7 @@ interface AnalyticsSummary {
   totalComments: number;
   totalShares: number;
   totalFollowers: number;
+  totalPublishedCount: number;
   avgViews: number;
   avgLikes: number;
   avgComments: number;

@@ -85,6 +85,32 @@ export interface AnalyticsData {
   comments: number;
   shares: number;
   followers: number;
+  /** 当日发表文章篇数（公众号后台"发表篇数"列） */
+  publishedCount?: number;
+}
+
+/** 单篇文章的运营统计数据
+ *  来源：公众号后台"内容概况"报表（按文章明细）
+ *  注意：同一篇文章会按"传播渠道"拆成多行，导入时已按标题聚合 */
+export interface ArticleStat {
+  /** 文章标题（作为唯一标识） */
+  title: string;
+  /** 发表日期（YYYY-MM-DD） */
+  publishDate: string;
+  /** 平台代码 */
+  platform: string;
+  /** 累计阅读量（所有渠道相加） */
+  views: number;
+  /** 累计分享量（如有） */
+  shares: number;
+  /** 累计收藏量（如有） */
+  favorites: number;
+  /** 累计点赞/在看（如有） */
+  likes: number;
+  /** 累计留言/评论（如有） */
+  comments: number;
+  /** 涉及的传播渠道数（去重后） */
+  channelCount: number;
 }
 
 /** 运营知识文章 */

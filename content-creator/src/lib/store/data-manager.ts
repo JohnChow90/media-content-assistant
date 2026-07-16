@@ -4,7 +4,8 @@
  * 提供 localStorage 数据的导出、导入、备份、清理功能
  */
 
-import { parseImportFile } from '@/lib/utils/file-import';
+import { parseImportFile, type ImportModule } from '@/lib/utils/file-import';
+import type { AnalyticsData } from '@/lib/types';
 
 /**
  * B6 修复：补全所有 cc_* 存储 key
@@ -27,6 +28,7 @@ const STORAGE_KEYS = {
   userProfile: 'cc_user_profile',     // 用户账号、Pro 状态
   platforms: 'cc_platforms',          // 平台配置
   analytics: 'cc_analytics',          // 数据分析
+  articleStats: 'cc_article_stats',   // 文章明细统计（按文章标题聚合）
   // 不纳入备份的内部状态 key（仅用于运行时标记）
   // cc_seeded, cc_seed_version, cc_chat_sessions_version, cc_notified_drafts, cc_local_user
 } as const;
@@ -134,21 +136,30 @@ export function exportModuleData(moduleName: keyof typeof STORAGE_KEYS): void {
  * 从文件导入数据（合并模式）
  * 支持格式：.json（备份）、.csv、.md、.txt、.docx、.xlsx/.xls
  */
-export async function importFromFile(file: File): Promise<{
+export async function importFromFile(file: File, targetModule?: ImportModule): Promise<{
   success: boolean;
   imported: Record<string, number>;
   errors: string[];
+  /** 诊断信息：解析出的表头 */
+  detectedHeaders?: string[];
+  /** 诊断信息：识别原因 */
+  detectedReason?: string;
+  /** 诊断信息：最终识别的类型 */
+  detectedType?: string;
 }> {
   const result = {
     success: true,
     imported: {} as Record<string, number>,
     errors: [] as string[],
+    detectedHeaders: undefined as string[] | undefined,
+    detectedReason: undefined as string | undefined,
+    detectedType: undefined as string | undefined,
   };
 
   try {
     const fileName = file.name.toLowerCase();
 
-    // ── JSON: 全量备份导入（已有逻辑） ──
+    // ── JSON: 全量备份导入（已有逻辑，忽略 targetModule） ──
     if (fileName.endsWith('.json')) {
       const text = await file.text();
       let parsed: unknown;
@@ -182,8 +193,29 @@ export async function importFromFile(file: File): Promise<{
         }
       });
     } else {
-      // ── 其他格式：通过 file-import 解析 ──
-      const parsed = await parseImportFile(file);
+      // ── 其他格式：通过 file-import 解析（用户必须选择目标模块） ──
+      console.log('[import] 开始解析文件:', file.name, '目标模块:', targetModule, '大小:', file.size, '类型:', file.type);
+      if (!targetModule) {
+        result.success = false;
+        result.errors.push('请先选择导入到哪个模块');
+        return result;
+      }
+      let parsed;
+      try {
+        parsed = await parseImportFile(file, targetModule);
+        console.log('[import] 解析结果:', { type: parsed.type, ...Object.fromEntries(Object.entries(parsed).map(([k, v]) => [k, Array.isArray(v) ? `${v.length} 条` : v])) });
+      } catch (parseErr) {
+        console.error('[import] parseImportFile 抛错:', parseErr);
+        result.success = false;
+        result.errors.push(parseErr instanceof Error ? parseErr.message : '解析失败');
+        return result;
+      }
+      // 诊断：把表头和识别原因记到 result，UI 会显示
+      result.detectedHeaders = parsed.detectedHeaders;
+      result.detectedReason = parsed.detectedReason;
+      result.detectedType = parsed.type;
+      console.log('[import] 表头:', parsed.detectedHeaders);
+      console.log('[import] 识别原因:', parsed.detectedReason);
 
       if (parsed.type === 'knowledge' && parsed.articles) {
         const { addArticle } = await import('./knowledge');
@@ -218,15 +250,56 @@ export async function importFromFile(file: File): Promise<{
       }
 
       if (parsed.type === 'analytics' && parsed.analytics) {
-        const { addAnalyticsData, clearAnalyticsData } = await import('./analytics');
-        // 替换旧数据，用新导入的数据
-        clearAnalyticsData();
-        let count = 0;
-        for (const record of parsed.analytics) {
-          addAnalyticsData(record);
-          count++;
+        const { getAnalyticsData, addAnalyticsData, clearAnalyticsData } = await import('./analytics');
+        // 按日期 merge 模式：用户可能分多次上传不同维度的数据
+        // （如先上传 tendency.xls 含阅读量/分享，再上传 user_analysis.xls 含净增粉丝）
+        // 新数据按日期 merge 到现有数据上，相同日期的记录合并字段，
+        // 新数据有值的字段覆盖旧数据同字段，新数据无值的字段保留旧数据值。
+        const existing = getAnalyticsData();
+        const dateMap = new Map<string, AnalyticsData>();
+        for (const r of existing) {
+          dateMap.set(r.date, { ...r });
         }
-        result.imported['运营数据'] = count;
+        let mergedCount = 0;
+        for (const record of parsed.analytics) {
+          const prev = dateMap.get(record.date);
+          if (prev) {
+            // merge：新数据非 0 字段覆盖旧数据，新数据 0 字段保留旧数据值
+            // 这样"先传 tendency 再传 user_analysis"时，tendency 的 views/shares 不会被 user_analysis 的 0 值覆盖
+            const merged: AnalyticsData = {
+              date: record.date,
+              platform: record.platform || prev.platform,
+              views: record.views || prev.views,
+              likes: record.likes || prev.likes,
+              comments: record.comments || prev.comments,
+              shares: record.shares || prev.shares,
+              followers: record.followers || prev.followers,
+              publishedCount: record.publishedCount || prev.publishedCount,
+            };
+            dateMap.set(record.date, merged);
+          } else {
+            dateMap.set(record.date, { ...record });
+          }
+          mergedCount++;
+        }
+        // 整体写回（先清空再追加）
+        clearAnalyticsData();
+        const sorted = Array.from(dateMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+        for (const record of sorted) {
+          addAnalyticsData(record);
+        }
+        result.imported['运营数据'] = mergedCount;
+        console.log('[import] 已 merge 写入 cc_analytics: 本次合并', mergedCount, '条，总记录数', sorted.length, '条');
+      }
+
+      // 文章明细统计（来自 tendency.xls 的内容概况区块）
+      // 与 analytics 同步导入：解析 tendency.xls 时会附带返回 articleStats
+      // 采用替换模式（每次上传 tendency.xls 都用最新的文章明细覆盖旧数据）
+      if (parsed.type === 'analytics' && parsed.articleStats && parsed.articleStats.length > 0) {
+        const { setArticleStats } = await import('./article-stats');
+        setArticleStats(parsed.articleStats);
+        result.imported['文章明细'] = parsed.articleStats.length;
+        console.log('[import] 已写入 cc_article_stats:', parsed.articleStats.length, '篇');
       }
 
       if (parsed.type === 'schedules' && parsed.schedules) {
