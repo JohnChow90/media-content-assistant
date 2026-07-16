@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { BreadcrumbNav } from "@/components/layout/breadcrumb-nav";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 interface TopBarProps {
   sidebarCollapsed: boolean;
@@ -33,6 +34,7 @@ export function TopBar({ sidebarCollapsed }: TopBarProps) {
             className="w-56 pl-8 h-8 rounded-lg bg-muted border-transparent text-sm focus-visible:w-72 focus-visible:border-border focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring/20 transition-all duration-200"
           />
         </div>
+        <ThemeToggle />
         <div
           className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-semibold"
           title="个人账户"

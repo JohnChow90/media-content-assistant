@@ -43,6 +43,7 @@ export function getAnalyticsSummary(platform?: string) {
   const totalComments = records.reduce((sum, r) => sum + r.comments, 0);
   const totalShares = records.reduce((sum, r) => sum + r.shares, 0);
   const totalFollowers = records.reduce((sum, r) => sum + r.followers, 0);
+  const totalPublishedCount = records.reduce((sum, r) => sum + (r.publishedCount || 0), 0);
 
   const avgViews = records.length > 0 ? Math.round(totalViews / records.length) : 0;
   const avgLikes = records.length > 0 ? Math.round(totalLikes / records.length) : 0;
@@ -55,6 +56,7 @@ export function getAnalyticsSummary(platform?: string) {
     totalComments,
     totalShares,
     totalFollowers,
+    totalPublishedCount,
     avgViews,
     avgLikes,
     avgComments,

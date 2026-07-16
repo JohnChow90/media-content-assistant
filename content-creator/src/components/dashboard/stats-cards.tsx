@@ -2,10 +2,6 @@
 
 import { Eye, Users, TrendingUp, MessageCircle } from 'lucide-react';
 import { useAnalyticsSummary } from '@/lib/hooks/use-analytics';
-import { getTopics } from '@/lib/store/topics';
-import { TopicStatus } from '@/lib/constants/status';
-import { useMemo } from 'react';
-import { useMounted } from '@/lib/hooks/use-mounted';
 
 function formatNumber(num: number): string {
   return num.toLocaleString('zh-CN');
@@ -20,20 +16,13 @@ const STAT_CONFIGS = [
 
 export function StatsCards() {
   const { summary, isLoading } = useAnalyticsSummary();
-  const mounted = useMounted();
-
-  const publishedCount = useMemo(() => {
-    if (!mounted) return 0;
-    const topics = getTopics();
-    return topics.filter((t) => t.status === TopicStatus.Published).length;
-  }, [mounted]);
 
   const totalInteractions = summary.totalLikes + summary.totalComments + summary.totalShares;
 
   const stats = [
     { ...STAT_CONFIGS[0], value: formatNumber(summary.totalViews), change: 12.5 },
     { ...STAT_CONFIGS[1], value: formatNumber(summary.totalFollowers), change: 8.3 },
-    { ...STAT_CONFIGS[2], value: formatNumber(publishedCount), change: 5.2 },
+    { ...STAT_CONFIGS[2], value: formatNumber(summary.totalPublishedCount), change: 5.2 },
     { ...STAT_CONFIGS[3], value: formatNumber(totalInteractions), change: 15.7 },
   ];
 
