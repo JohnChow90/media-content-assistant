@@ -68,10 +68,12 @@ export function WorkflowStarter() {
   }, [mounted, loadHotTopics, loadTopics]);
 
   // 默认日期：明天
+  // B19: SSR-safe 客户端默认值初始化（避免服务端/客户端日期不一致的 hydration mismatch），加 eslint-disable
   useEffect(() => {
     if (!scheduleDate) {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setScheduleDate(tomorrow.toISOString().slice(0, 10));
     }
   }, [scheduleDate]);
@@ -110,6 +112,9 @@ export function WorkflowStarter() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(`启动失败: ${msg}`);
+    } finally {
+      // D16: 无论成功/失败都重置 starting，避免按钮一直 loading
+      // （成功跳转后组件卸载，setStarting 无副作用；失败时恢复按钮可点击）
       setStarting(false);
     }
   };

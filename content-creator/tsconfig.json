@@ -1,6 +1,10 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
+    // D23: target 从 ES2017 升到 ES2022。
+    // Next.js 16 + Node.js 20+ 原生支持 ES2022（top-level await、class fields、
+    // private methods、Array.at()、Object.hasOwn()、Error.cause 等），
+    // 升 target 可减少下产物辅助代码、享受新语法。
+    "target": "ES2022",
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
     "skipLibCheck": true,

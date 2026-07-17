@@ -255,6 +255,8 @@ export function ArticlePreview({ content }: ArticlePreviewProps) {
             </td>
           ),
           img: ({ src, alt }) => (
+            // C28: markdown 内嵌图片 src 是任意外部 URL 或 base64，next/image 需配置 remotePatterns 且要求 width/height，保留 <img>
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={typeof src === 'string' ? src : undefined}
               alt={alt}

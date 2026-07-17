@@ -63,9 +63,12 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
   const inputRef = useRef<ChatInputRef>(null);
 
   // 客户端挂载后加载 localStorage 配置
+  // B19: 这是 SSR-safe 客户端配置初始化（hydration 后从 localStorage 读用户配置），
+  // 不属于 derive state 反模式，加 eslint-disable 规避 react-hooks/set-state-in-effect。
   useEffect(() => {
     if (typeof window === "undefined") return;
     const settings = getAISettings();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setModels(settings.models);
     setActiveModelId(settings.activeModelId);
   }, []);
@@ -490,7 +493,8 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
         abortControllerRef.current = null;
       }
     },
-    // processToolCallLoop 是组件内函数声明，闭包捕获最新状态，无需列入依赖
+    // C29: processToolCallLoop 是组件内函数声明，闭包捕获最新状态，无需列入依赖
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [isStreaming, messages, activeModelId, models, pathname],
   );
 

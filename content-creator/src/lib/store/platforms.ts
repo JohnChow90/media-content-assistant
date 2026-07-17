@@ -1,6 +1,7 @@
 import type { Platform } from '@/lib/types';
 import { PLATFORMS } from '@/lib/constants/platforms';
 import { getFromStorage, setToStorage } from '@/lib/utils/storage';
+import { emitStoreChange } from '@/lib/store/store-events';
 
 const STORAGE_KEY = 'cc_platforms';
 export function getPlatforms(): Platform[] {
@@ -23,11 +24,15 @@ export function updatePlatform(
 
   platforms[index] = { ...platforms[index], ...updates };
   setToStorage(STORAGE_KEY, platforms);
+  // C9 修复：派发 platforms 通道事件，订阅方（如 platform-config）可自动刷新
+  emitStoreChange('platforms');
   return platforms;
 }
 
 /** 重置平台配置为默认值 */
 export function resetPlatforms(): Platform[] {
   setToStorage(STORAGE_KEY, PLATFORMS);
+  // C9 修复：重置也派发事件
+  emitStoreChange('platforms');
   return [...PLATFORMS];
 }

@@ -20,7 +20,10 @@ export function ServiceWorkerRegistration() {
     navigator.serviceWorker
       .register("/sw.js")
       .then((registration) => {
-        console.log("[SW] 注册成功:", registration.scope);
+        // B20: 调试日志用 NODE_ENV 包裹，生产构建不输出
+        if (process.env.NODE_ENV !== "production") {
+          console.log("[SW] 注册成功:", registration.scope);
+        }
       })
       .catch((error) => {
         console.error("[SW] 注册失败:", error);

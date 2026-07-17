@@ -64,9 +64,11 @@ export function ImageApiConfig() {
   const [testError, setTestError] = useState('');
 
   // 加载现有配置
+  // B19: SSR-safe 客户端配置初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
   useEffect(() => {
     if (!mounted) return;
     const settings = getAISettings();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setApiKey(settings.imageApiKey || '');
     setEndpoint(settings.imageEndpoint || PRESETS[0].endpoint);
     setModel(settings.imageModel || PRESETS[0].model);
@@ -273,7 +275,8 @@ export function ImageApiConfig() {
           <p>• 配置后，「多渠道分发」会自动为小红书、头条号生成封面图</p>
           <p>• 「自动化工作流」的配图生成步骤也会使用此配置</p>
           <p>• Agnes 当前免费期，推荐使用</p>
-          <p>• 图片以 base64 形式存储在 localStorage，注意存储空间（约 5MB 上限）</p>
+          {/* C13 修复：文案过时，A6 修复后图片已迁移到 IndexedDB（idb:// 引用），不再存 localStorage */}
+          <p>• 图片存于 IndexedDB，localStorage 只存 idb:// 引用，不占用配额</p>
         </CardContent>
       </Card>
     </div>

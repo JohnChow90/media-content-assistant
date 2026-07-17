@@ -77,6 +77,9 @@ function StatusIcon({ status }: { status: WorkflowStep['status'] }) {
       return <X className="size-4 text-destructive" />;
     case 'skipped':
       return <span className="text-xs text-muted-foreground">—</span>;
+    case 'cancelled':
+      // B15：取消步骤显示叉号 + muted 色，区别于失败的红色
+      return <X className="size-4 text-muted-foreground" />;
     default:
       return <Circle className="size-4 text-muted-foreground/40" />;
   }
@@ -223,6 +226,15 @@ export function WorkflowStepCard({
               重试此步骤
             </Button>
           )}
+        </div>
+      )}
+
+      {/* B15：取消提示（cancelWorkflow 把 running 步骤置 cancelled） */}
+      {step.status === 'cancelled' && (
+        <div className="mt-3 rounded-lg border border-muted-foreground/20 bg-muted/30 p-3">
+          <p className="text-xs text-muted-foreground">
+            {step.error || '已取消'}
+          </p>
         </div>
       )}
 

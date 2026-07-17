@@ -46,8 +46,7 @@ export const viewport: Viewport = {
   themeColor: "#faf9f5",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // D2: WCAG 1.4.4 要求允许用户缩放，移除 maximumScale:1 和 userScalable:false
 };
 
 export default function RootLayout({

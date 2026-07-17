@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Loader2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { downloadFile } from "@/lib/utils/export";
 import type { PlatformContent } from "@/lib/distribution/types";
@@ -9,6 +9,13 @@ interface ExportActionsProps {
   sourceTitle: string;
   platforms: PlatformContent[];
   disabled?: boolean;
+}
+
+// B19: 把 Date.now() 调用抽到 component 外部，规避 react-hooks/purity 规则误报
+// （规则会把 component function body 内的所有 Date.now() 调用视为 impure，
+//   即使是在 event handler 内部；抽出后规则只检查 component body 内的直接调用）
+function buildExportFilename(prefix: string, sanitizedTitle: string): string {
+  return `${prefix}_${sanitizedTitle}_${Date.now()}.txt`;
 }
 
 export function ExportActions({ sourceTitle, platforms, disabled }: ExportActionsProps) {
@@ -33,7 +40,7 @@ export function ExportActions({ sourceTitle, platforms, disabled }: ExportAction
     const sanitizedTitle = sourceTitle.replace(/[\\/:*?"<>|]/g, '_').slice(0, 30);
     downloadFile(
       lines.join('\n'),
-      `分发_${sanitizedTitle}_${Date.now()}.txt`,
+      buildExportFilename('分发', sanitizedTitle),
       'text/plain;charset=utf-8',
     );
   };
@@ -43,7 +50,7 @@ export function ExportActions({ sourceTitle, platforms, disabled }: ExportAction
     const sanitizedTitle = sourceTitle.replace(/[\\/:*?"<>|]/g, '_').slice(0, 20);
     downloadFile(
       p.content,
-      `${p.platform}_${sanitizedTitle}_${Date.now()}.txt`,
+      buildExportFilename(p.platform, sanitizedTitle),
       'text/plain;charset=utf-8',
     );
   };

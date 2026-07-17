@@ -13,6 +13,7 @@ import {
   type ToolCall,
 } from './base-provider';
 import { normalizeChatEndpoint } from './normalize';
+import { formatUpstreamError } from '@/lib/api/wechat-errors';
 
 export interface OpenAIProviderOptions {
   apiKey?: string;
@@ -77,8 +78,11 @@ export class OpenAIProvider extends BaseAIProvider {
       });
 
       if (!response.ok) {
+        // B11: errorText 可能含 trace id / 上游服务名 / 内部 IP，服务端记录完整内容，客户端只给通用提示
         const errorText = await response.text();
-        yield `[OpenAI] API 请求失败 (${response.status}): ${errorText}`;
+        const traceId = `openai-stream-${Date.now()}`;
+        console.error(`[OpenAI Provider] 流式请求失败 (status=${response.status}, traceId=${traceId}):`, errorText);
+        yield `[OpenAI] ${formatUpstreamError(new Error(errorText), traceId)}`;
         return;
       }
 
@@ -178,9 +182,12 @@ export class OpenAIProvider extends BaseAIProvider {
       });
 
       if (!response.ok) {
+        // B11: errorText 可能含 trace id / 上游服务名 / 内部 IP，服务端记录完整内容，客户端只给通用提示
         const errorText = await response.text();
+        const traceId = `openai-tools-${Date.now()}`;
+        console.error(`[OpenAI Provider] 工具调用请求失败 (status=${response.status}, traceId=${traceId}):`, errorText);
         return {
-          content: `[OpenAI] API 请求失败 (${response.status}): ${errorText}`,
+          content: `[OpenAI] ${formatUpstreamError(new Error(errorText), traceId)}`,
         };
       }
 

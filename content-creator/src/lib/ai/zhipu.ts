@@ -3,11 +3,12 @@
  *
  * 智谱 GLM 系列模型使用自有 API 格式，当前为占位实现，返回模拟响应。
  *
- * TODO: 接入智谱 GLM API
+ * C30: 这是 intentional 的占位实现，不是遗忘的 TODO。
+ * 智谱 API 兼容 OpenAI 格式，用户可直接在 AI 设置中选择 OpenAI 兼容模式接入智谱。
+ * 如需原生接入（JWT 鉴权等），未来在此实现：
  * - 鉴权方式：使用 API Key（JWT 格式）
  * - API 文档：https://open.bigmodel.cn/dev/api
  * - 请求格式：POST https://open.bigmodel.cn/api/paas/v4/chat/completions
- * - 注意：智谱 API 也支持 OpenAI 兼容格式，可直接复用 OpenAIProvider
  */
 
 import { BaseAIProvider, type ChatMessage, type SendMessageOptions, type ChatCompletion } from './base-provider';

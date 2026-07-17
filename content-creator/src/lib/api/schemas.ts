@@ -92,5 +92,33 @@ export const ChatRequestSchema = z.object({
 /** 从 ChatRequestSchema 推导的类型 */
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
+/** A1 修复：图片生成请求 Schema
+ * - prompt 加长度限制（DALL-E 3 上限 4000 字符）
+ * - apiKey/endpoint/model 加长度限制
+ * - endpoint 由路由层用 validateEndpoint 二次校验（白名单）
+ * - size/style 用枚举限制合法值（与 types/workflow.ts 的 ImageSize/ImageStyle 一致） */
+export const ImageGenerateSchema = z.object({
+  prompt: z.string().min(1, 'prompt 不能为空').max(4000, 'prompt 最多 4000 字符'),
+  size: z.enum(['square', 'landscape_4_3', 'landscape_16_9', 'portrait_4_3']).optional(),
+  style: z.enum(['realistic', 'illustration', 'minimal']).optional(),
+  apiKey: z.string().min(10, 'apiKey 至少 10 个字符').max(500, 'apiKey 最多 500 字符').optional(),
+  endpoint: z.string().url('endpoint 必须是有效的 URL').max(500, 'endpoint 最多 500 字符').optional().or(z.literal('')),
+  model: z.string().max(200, 'model 最多 200 字符').optional(),
+});
+
+/** B12 修复：微信草稿保存请求 Schema */
+export const WeChatDraftSaveSchema = z.object({
+  title: z.string().min(1, 'title 不能为空').max(100, 'title 最多 100 字符'),
+  content: z.string().min(1, 'content 不能为空').max(1_000_000, 'content 过长（超过 1MB）'),
+  digest: z.string().max(500, 'digest 最多 500 字符').optional().default(''),
+  coverImage: z.string().max(5_000_000, 'coverImage 过大（超过 5MB）').optional(),
+});
+
+/** B12 修复：微信草稿删除请求 Schema */
+export const WeChatDraftDeleteSchema = z.object({
+  // mediaId 格式：微信返回的 media_id 通常是字符串，长度 1-200
+  mediaId: z.string().min(1, 'mediaId 不能为空').max(200, 'mediaId 格式异常'),
+});
+
 /** 导出白名单供其他模块使用 */
 export { ALLOWED_AI_ENDPOINT_HOSTS, validateEndpoint };

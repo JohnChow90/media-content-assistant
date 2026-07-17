@@ -61,7 +61,14 @@ export type WorkflowStepType =
   | 'notify_publish';
 
 /** 工作流步骤状态 */
-export type WorkflowStepStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
+// B15：新增 'cancelled'，用于 cancelWorkflow 时把 running 步骤置为终态
+export type WorkflowStepStatus =
+  | 'pending'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'skipped'
+  | 'cancelled';
 
 /** 工作流步骤执行记录 */
 export interface WorkflowStep {

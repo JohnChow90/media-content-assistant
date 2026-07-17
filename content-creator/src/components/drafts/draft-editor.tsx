@@ -73,6 +73,10 @@ export function DraftEditor({ draft, onSave }: DraftEditorProps) {
   }, [debouncedTitle, debouncedContent, onSave]);
 
   // 草稿 ID 变化时同步本地状态（如切换到不同草稿）
+  // C7 修复：原实现用 useRef 在 render 阶段缓存 draft（违反 react-hooks/refs），
+  // 且依赖整个 draft 会导致 word_count 自动更新时覆盖用户正在编辑的内容。
+  // 现在改为：依赖 draft.id 触发同步，用 initializedDraftId 守卫保证只同步一次。
+  // effect 闭包内的 draft 即为该 id 变化时的最新 draft（React 保证 prop 在 effect 运行时是最新的）。
   const initializedDraftId = useRef<string | null>(null);
   useEffect(() => {
     if (initializedDraftId.current === draft.id) return;
@@ -83,7 +87,9 @@ export function DraftEditor({ draft, onSave }: DraftEditorProps) {
       setSaved(true);
       isFirstRender.current = true;
     });
-  }, [draft]);
+    // 只在 draft.id 变化时同步；draft 其他字段变化不触发（守卫会提前 return）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.id]);
 
   const insertMarkdown = useCallback(
     (btn: ToolbarButton) => {
@@ -254,6 +260,8 @@ export function DraftEditor({ draft, onSave }: DraftEditorProps) {
           </div>
           <div className="flex flex-wrap gap-2">
             {draft.images.map((img) => (
+              // C28: 配图是 base64 data URL，next/image 对 base64 不优化，保留 <img>
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={img.id}
                 src={img.url}

@@ -217,7 +217,10 @@ export function countWords(content: string): number {
 }
 
 /** 清空所有草稿 */
-export function clearDrafts(): void {
+export async function clearDrafts(): Promise<void> {
   setToStorage(STORAGE_KEY, []);
+  // D19: 同时清空 IndexedDB 中的图片，避免 localStorage 清空后残留孤儿图片
+  const { clearAllImages } = await import('@/lib/utils/image-storage');
+  await clearAllImages();
   emitStoreChange('drafts');
 }

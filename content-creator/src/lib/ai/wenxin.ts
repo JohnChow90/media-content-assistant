@@ -4,7 +4,9 @@
  * 文心一言使用百度自有的 API 格式（access_token 鉴权 + 不同请求结构），
  * 与 OpenAI 不兼容。当前为占位实现，返回模拟响应。
  *
- * TODO: 接入文心一言 ERNIE Bot API
+ * C30: 这是 intentional 的占位实现，不是遗忘的 TODO。
+ * 文心一言 API 与 OpenAI 不兼容，需单独实现原生接入。
+ * 未来接入时参考：
  * - 鉴权方式：使用 API Key + Secret Key 获取 access_token
  * - API 文档：https://cloud.baidu.com/doc/WENXINWORKSHOP/s/Jlil6u3h6
  * - 请求格式：POST https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/{model}

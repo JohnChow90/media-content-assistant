@@ -1,5 +1,6 @@
 import type { AISettings, AIModel } from '@/lib/types';
 import { getFromStorage, setToStorage } from '@/lib/utils/storage';
+import { emitStoreChange } from '@/lib/store/store-events';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -47,6 +48,8 @@ function migrateSettings(settings: AISettings): AISettings {
   if (changed) {
     const migrated = { ...settings, models: migratedModels };
     setToStorage(AI_SETTINGS_KEY, migrated);
+    // C9 修复：迁移时也派发事件，订阅方（如 ai-panel / chat-panel）能感知配置变化
+    emitStoreChange('ai-settings');
     return migrated;
   }
   return settings;
@@ -63,6 +66,8 @@ export function updateAISettings(data: Partial<AISettings>): AISettings {
   const current = getAISettings();
   const updated: AISettings = { ...current, ...data };
   setToStorage(AI_SETTINGS_KEY, updated);
+  // C9 修复：派发 ai-settings 通道事件
+  emitStoreChange('ai-settings');
   return updated;
 }
 
@@ -75,6 +80,8 @@ export function setActiveModel(modelId: string): AISettings {
   }
   const updated: AISettings = { ...current, activeModelId: modelId };
   setToStorage(AI_SETTINGS_KEY, updated);
+  // C9 修复：派发 ai-settings 通道事件
+  emitStoreChange('ai-settings');
   return updated;
 }
 
@@ -99,6 +106,8 @@ export function addModel(model: AIModel): AISettings {
     current.activeModelId = model.id;
   }
   setToStorage(AI_SETTINGS_KEY, current);
+  // C9 修复：派发 ai-settings 通道事件
+  emitStoreChange('ai-settings');
   return current;
 }
 
@@ -121,5 +130,7 @@ export function removeModel(modelId: string): AISettings {
         : current.activeModelId,
   };
   setToStorage(AI_SETTINGS_KEY, updated);
+  // C9 修复：派发 ai-settings 通道事件
+  emitStoreChange('ai-settings');
   return updated;
 }

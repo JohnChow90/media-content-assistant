@@ -23,6 +23,11 @@
 # misc
 .DS_Store
 *.pem
+# D25: 补全常见系统/编辑器临时文件
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.log
 
 # debug
 npm-debug.log*
@@ -32,6 +37,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# D25: .env.example 需要入库，例外放行
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +46,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# D25: 编辑器/IDE 配置（项目级统一约定，避免个人配置污染仓库）
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# D25: AI 辅助工具临时产物（本地调试用，不入库）
+.claude/
+.trae-html-share-packages/
+claude-ui-prototype/
+platform-api-research/

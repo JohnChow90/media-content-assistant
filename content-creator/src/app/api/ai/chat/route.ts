@@ -230,18 +230,15 @@ function createStreamResponse(
 
 /**
  * 创建模拟流式响应（当未配置 API Key 时使用）
+ *
+ * C20 修复：原实现回显 userContent.slice(0, 100)，可能含敏感信息
+ * （用户在对话里粘贴的 API key / 密码 / 业务机密），且会进入聊天历史。
+ * 改为只提示配置说明，不回显用户内容。
  */
 function createMockStreamResponse(
-  messages: { role: string; content: string }[],
+  _messages: { role: string; content: string }[],
 ): Response {
-  const lastUserMessage = [...messages]
-    .reverse()
-    .find((m) => m.role === 'user');
-  const userContent = lastUserMessage?.content || '';
-
   const mockResponse = `感谢您的消息！当前 AI 助手尚未完全配置。
-
-您发送的内容：「${userContent.slice(0, 100)}${userContent.length > 100 ? '...' : ''}」
 
 **配置说明：**
 - 请在「系统设置 → AI 模型」中配置对应模型的 API Key

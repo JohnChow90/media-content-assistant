@@ -67,14 +67,16 @@ export function useCurrentUser(): UseCurrentUser {
     setReady(true);
   }, []);
 
+  // B19: SSR-safe 客户端用户初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
-    // 监听 store 变化（user-store 写入时复用 'workflows' 通道）
+    // 监听 store 变化（A8 修复后 user-store 用 'user-profile' 通道）
     // 必须过滤 store 名，否则 chat-history 等其他 store 变化会
     // 同步触发 refresh → setState，撞上别的组件渲染周期导致报错
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail;
-      if (detail?.store === 'workflows') refresh();
+      if (detail?.store === 'user-profile') refresh();
     };
     window.addEventListener('cc:store-change', handler);
     // 页面重新可见时刷新（处理多 tab 场景）

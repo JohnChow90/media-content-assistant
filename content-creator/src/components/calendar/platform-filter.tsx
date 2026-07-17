@@ -5,7 +5,7 @@ interface PlatformFilterProps {
   onChange: (platform: string | null) => void;
 }
 
-export function PlatformFilter({ selected, onChange }: PlatformFilterProps) {
+export function PlatformFilter(_props: PlatformFilterProps) {
   // 微信公众号是唯一平台，不需筛选
   return null;
 }

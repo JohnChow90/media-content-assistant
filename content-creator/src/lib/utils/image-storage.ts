@@ -151,6 +151,29 @@ export async function deleteImages(urls: string[]): Promise<void> {
 }
 
 /**
+ * D19+D20: 清空 IndexedDB 中的所有图片
+ *
+ * clearDrafts / clearAllData 调用，避免 localStorage 清空后 IndexedDB 残留孤儿图片。
+ * 失败不抛错（避免阻塞数据清理流程），仅 console.error。
+ */
+export async function clearAllImages(): Promise<void> {
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch (e) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('[image-storage] clearAllImages 失败:', e);
+    }
+  }
+}
+
+/**
  * 迁移草稿的图片到 IndexedDB
  * 在 createDraft / updateDraft 写入 localStorage 前调用
  * 返回迁移后的草稿（图片 url 改为 idb:// 引用）

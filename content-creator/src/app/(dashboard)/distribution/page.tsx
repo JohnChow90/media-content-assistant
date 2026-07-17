@@ -4,7 +4,6 @@ import { useState, useCallback, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Zap, Loader2, FileText, AlertCircle, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { SourceSelector } from "@/components/distribution/source-selector";
 import { PlatformCard } from "@/components/distribution/platform-card";

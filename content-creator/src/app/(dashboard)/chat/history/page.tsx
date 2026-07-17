@@ -8,9 +8,15 @@ import { PageHeader } from '@/components/shared/page-header';
 import { Plus, Trash2, ChevronRight, Calendar, Bot, MessageCircle, MessageSquare } from 'lucide-react';
 import { getSessions, deleteSession, type ChatSession } from '@/lib/store/chat-history';
 
+// C3 修复：原实现监听所有 cc:store-change 事件，导致 topics/knowledge/workflows 等任意
+// store 变化都会触发 chat history 重新读取 localStorage。改为只监听 chat-history 通道。
 function subscribeToStore(callback: () => void) {
-  window.addEventListener('cc:store-change', callback);
-  return () => window.removeEventListener('cc:store-change', callback);
+  const handler = (e: Event) => {
+    const detail = (e as CustomEvent).detail;
+    if (detail?.store === 'chat-history') callback();
+  };
+  window.addEventListener('cc:store-change', handler);
+  return () => window.removeEventListener('cc:store-change', handler);
 }
 
 /** 从 session.messages 中提取预览文本（最后一条 AI 回复） */

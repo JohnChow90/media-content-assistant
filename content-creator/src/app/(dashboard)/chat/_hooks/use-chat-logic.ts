@@ -90,7 +90,6 @@ export function useChatLogic(): UseChatLogicReturn {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [pendingConfirmation, setPendingConfirmation] =
     useState<ConfirmationDialog | null>(null);
-  const [isHydrated, setIsHydrated] = useState(false);
   // 提示词增强进行中
   const [isEnhancing, setIsEnhancing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -98,17 +97,28 @@ export function useChatLogic(): UseChatLogicReturn {
   const abortControllerRef = useRef<AbortController | null>(null);
   const pathname = usePathname();
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // B4 修复：用 ref 缓存最新 messages，避免在 setMessages updater 里执行副作用。
+  // 原代码在 updater 内调 createSession + setCurrentSessionId + window.history.replaceState，
+  // 违反 updater 纯函数原则（StrictMode 下执行两次，会创建两个 session）。
+  const messagesRef = useRef<AIChatMessage[]>([]);
+  // 同步更新 currentSessionId 的 ref，供防抖保存回调使用
+  const currentSessionIdRef = useRef<string | null>(null);
 
   // 客户端挂载后加载 localStorage 数据和 URL session
+  // B19: 这是 SSR-safe 客户端配置初始化（hydration 后从 localStorage/URL 读用户配置），
+  // 不属于 derive state 反模式，加 eslint-disable 规避 react-hooks/set-state-in-effect。
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const settings = getAISettings();
     const sessionData = loadSessionFromUrl();
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setModels(settings.models);
     setActiveModelId(sessionData.modelId || settings.activeModelId);
     setMessages(sessionData.messages);
+    messagesRef.current = sessionData.messages;
+    currentSessionIdRef.current = sessionData.sessionId;
     setCurrentSessionId(sessionData.sessionId);
 
     if (sessionData.modelId) {
@@ -118,11 +128,28 @@ export function useChatLogic(): UseChatLogicReturn {
         // 模型可能已被删除，忽略
       }
     }
-
-    setIsHydrated(true);
   }, []);
 
   // 自动保存对话到 localStorage（防抖 500ms）
+  // B4 修复：保存逻辑放在 setTimeout 闭包内，直接读 messagesRef.current，
+  // 不再通过 setMessages updater 回读最新值（避免 updater 副作用）。
+  //
+  // D5 设计说明：
+  // - 这里有两个 useEffect：第一个同步 messagesRef，第二个做防抖保存。
+  // - 之所以分开，是因为防抖 setTimeout 的闭包需要在创建时捕获最新的 messagesRef，
+  //   而 messagesRef 的更新（第一个 effect）和防抖触发（第二个 effect）在同一个 render commit 后执行。
+  // - 顺序保证：React 保证同一组件内 useEffect 按声明顺序执行，
+  //   所以 messagesRef.current 一定在防抖 setTimeout 创建前更新为最新值。
+  useEffect(() => {
+    // 同步 ref
+    messagesRef.current = messages;
+  }, [messages]);
+
+  // 同步 currentSessionId 到 ref，供防抖保存回调使用
+  useEffect(() => {
+    currentSessionIdRef.current = currentSessionId;
+  }, [currentSessionId]);
+
   useEffect(() => {
     if (messages.length === 0) return;
 
@@ -131,34 +158,33 @@ export function useChatLogic(): UseChatLogicReturn {
     }
 
     saveTimeoutRef.current = setTimeout(() => {
-      setMessages((currentMessages) => {
-        if (currentMessages.length === 0) return currentMessages;
+      const currentMessages = messagesRef.current;
+      if (currentMessages.length === 0) return;
 
-        if (currentSessionId) {
-          const existing = storeGetSession(currentSessionId);
-          if (existing) {
-            const firstUser = currentMessages.find((m) => m.role === "user");
-            const title = firstUser
-              ? firstUser.content.slice(0, 30) +
-                (firstUser.content.length > 30 ? "…" : "")
-              : existing.title;
-            storeSaveSession({
-              ...existing,
-              title,
-              messages: currentMessages,
-              model: activeModelId,
-            });
-          }
-        } else if (currentMessages.length > 0) {
-          const session = createSession(currentMessages, activeModelId);
-          setCurrentSessionId(session.id);
-          const url = new URL(window.location.href);
-          url.searchParams.set("session", session.id);
-          window.history.replaceState({}, "", url.toString());
+      const sessionId = currentSessionIdRef.current;
+      if (sessionId) {
+        const existing = storeGetSession(sessionId);
+        if (existing) {
+          const firstUser = currentMessages.find((m) => m.role === "user");
+          const title = firstUser
+            ? firstUser.content.slice(0, 30) +
+              (firstUser.content.length > 30 ? "…" : "")
+            : existing.title;
+          storeSaveSession({
+            ...existing,
+            title,
+            messages: currentMessages,
+            model: activeModelId,
+          });
         }
-
-        return currentMessages;
-      });
+      } else if (currentMessages.length > 0) {
+        const session = createSession(currentMessages, activeModelId);
+        setCurrentSessionId(session.id);
+        currentSessionIdRef.current = session.id;
+        const url = new URL(window.location.href);
+        url.searchParams.set("session", session.id);
+        window.history.replaceState({}, "", url.toString());
+      }
     }, 500);
 
     return () => {
@@ -166,7 +192,7 @@ export function useChatLogic(): UseChatLogicReturn {
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [messages, activeModelId, currentSessionId]);
+  }, [messages, activeModelId]);
 
   // 滚动到底部
   useEffect(() => {
@@ -598,6 +624,8 @@ export function useChatLogic(): UseChatLogicReturn {
         abortControllerRef.current = null;
       }
     },
+    // C29: processToolCallLoop 是组件内 helper，引用的 setState/imports 都稳定，每次 render 重新创建是有意的
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [isStreaming, messages, activeModelId, models, pathname]
   );
 
@@ -657,6 +685,11 @@ export function useChatLogic(): UseChatLogicReturn {
   const handleRetry = useCallback(
     (id: string) => {
       if (isStreaming) return;
+      // B5 修复：原代码在 setMessages updater 里 setTimeout(() => sendMessage)，
+      // 违反 updater 纯函数原则（StrictMode 下执行两次，会重复发送消息）。
+      // 改为：updater 只算新 messages，副作用（sendMessage 调度）移到 updater 外。
+      let userContentToRetry = "";
+      let shouldRetry = false;
       setMessages((prev) => {
         const idx = prev.findIndex((m) => m.id === id);
         if (idx === -1) return prev;
@@ -683,9 +716,14 @@ export function useChatLogic(): UseChatLogicReturn {
           timestamp: new Date().toISOString(),
           model: activeModelId,
         };
-        setTimeout(() => sendMessage(userContent), 50);
+        userContentToRetry = userContent;
+        shouldRetry = true;
         return [...prev.slice(0, idx + 1), newAssistantMessage];
       });
+      // B5 修复：sendMessage 调度移出 updater，避免 updater 副作用
+      if (shouldRetry) {
+        setTimeout(() => sendMessage(userContentToRetry), 50);
+      }
     },
     [isStreaming, activeModelId, sendMessage]
   );

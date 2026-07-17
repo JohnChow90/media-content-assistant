@@ -1,4 +1,5 @@
 import type { ArticleStat } from '@/lib/types';
+import { emitStoreChange } from '@/lib/store/store-events';
 import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 const STORAGE_KEY = 'cc_article_stats';
@@ -18,12 +19,14 @@ export function addArticleStat(stat: ArticleStat): ArticleStat {
     records.push(stat);
   }
   setToStorage(STORAGE_KEY, records);
+  emitStoreChange('article-stats');
   return stat;
 }
 
 /** 批量替换所有文章统计（导入时使用） */
 export function setArticleStats(stats: ArticleStat[]): void {
   setToStorage(STORAGE_KEY, stats);
+  emitStoreChange('article-stats');
 }
 
 /** 按平台筛选 */
@@ -36,6 +39,7 @@ export function getArticleStatsByPlatform(platform?: string): ArticleStat[] {
 /** 清空所有文章统计 */
 export function clearArticleStats(): void {
   setToStorage(STORAGE_KEY, []);
+  emitStoreChange('article-stats');
 }
 
 /** 获取汇总统计（总阅读量、总分享量等） */
