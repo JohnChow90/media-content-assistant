@@ -28,15 +28,24 @@ export default function TopicsPage() {
   const { update } = useUpdateTopic();
   const { remove } = useDeleteTopic();
 
+  // C2 修复：合并两个 useEffect，去掉 setTimeout race condition，
+  // 改用 await seedData() + store 事件监听自动刷新
   useEffect(() => {
-    seedData();
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
+    let cancelled = false;
+    (async () => {
+      await seedData();
+      if (cancelled) return;
       mutate();
-    }, 100);
-    return () => clearTimeout(timer);
+    })();
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'topics') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('cc:store-change', handler);
+    };
   }, [mutate]);
 
   const handleCreate = useCallback(

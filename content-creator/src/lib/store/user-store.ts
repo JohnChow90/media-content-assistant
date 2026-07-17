@@ -14,6 +14,7 @@
  */
 
 import { emitStoreChange } from './store-events';
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 // ─── 类型 ───────────────────────────────────────────────────────
 
@@ -127,14 +128,8 @@ function simpleHash(input: string): string {
 // ─── 存储读写 ───────────────────────────────────────────────────
 
 function readFromStorage(): UserProfile | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as UserProfile;
-  } catch {
-    return null;
-  }
+  // B17: 统一用 getFromStorage（已处理 SSR / JSON 解析失败 / typeof window 检测）
+  return getFromStorage<UserProfile | null>(STORAGE_KEY, null);
 }
 
 function writeToStorage(profile: UserProfile | null): void {
@@ -142,12 +137,12 @@ function writeToStorage(profile: UserProfile | null): void {
   if (profile === null) {
     localStorage.removeItem(STORAGE_KEY);
   } else {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    // B17: 统一用 setToStorage（配额不足会抛 QuotaExceededError，由调用方处理）
+    setToStorage(STORAGE_KEY, profile);
   }
-  // 复用现有 store 事件机制，让组件能监听变化
-  // 这里用 'workflows' 作为事件通道（已存在于 StoreKey union），
-  // 避免改动 StoreKey 类型定义
-  emitStoreChange('workflows');
+  // A8 修复：之前借用 'workflows' 通道（因 StoreKey 没有 'user-profile'）
+  // 会导致用户登录/登出时错误刷新工作流列表。现在 StoreKey 已补全。
+  emitStoreChange('user-profile');
 }
 
 // ─── 对外 API ───────────────────────────────────────────────────

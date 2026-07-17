@@ -1,6 +1,27 @@
 const STORE_CHANGE_EVENT = 'cc:store-change';
 
-export type StoreKey = 'topics' | 'schedules' | 'hot-topics' | 'knowledge' | 'platform-rules' | 'chat-history' | 'drafts' | 'workflows';
+/**
+ * A7 修复：补全 StoreKey 类型联合
+ * 之前缺失 6 个 store 的事件通道，导致：
+ * - distributions 借用 'topics' 通道
+ * - user-store 借用 'workflows' 通道
+ * - analytics / article-stats / platforms / ai-settings 完全不派发事件
+ */
+export type StoreKey =
+  | 'topics'
+  | 'schedules'
+  | 'hot-topics'
+  | 'knowledge'
+  | 'platform-rules'
+  | 'chat-history'
+  | 'drafts'
+  | 'workflows'
+  | 'distributions'
+  | 'analytics'
+  | 'article-stats'
+  | 'platforms'
+  | 'user-profile'
+  | 'ai-settings';
 
 function emitStoreChange(storeName: StoreKey): void {
   if (typeof window === 'undefined') return;
@@ -13,20 +34,4 @@ function emitStoreChange(storeName: StoreKey): void {
   });
 }
 
-function useStoreChangeListener(
-  storeName: StoreKey,
-  onChange: () => void,
-): void {
-  if (typeof window === 'undefined') return;
-
-  const listener = (e: Event) => {
-    const detail = (e as CustomEvent).detail;
-    if (detail?.store === storeName) {
-      onChange();
-    }
-  };
-
-  window.addEventListener(STORE_CHANGE_EVENT, listener);
-}
-
-export { emitStoreChange, useStoreChangeListener };
+export { emitStoreChange };

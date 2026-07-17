@@ -14,7 +14,7 @@ const STATIC_ASSETS = [
   '/manifest.json',
 ];
 
-// @ts-ignore — Service Worker 全局作用域
+// @ts-expect-error — Service Worker 全局作用域
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
 sw.addEventListener('install', (event: ExtendableEvent) => {

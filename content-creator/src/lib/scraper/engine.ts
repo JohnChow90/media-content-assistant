@@ -32,11 +32,24 @@ function genId(pref: string): string {
   return `${pref}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-async function fetchTO(url: string, opts: RequestInit = {}, ms = 8000): Promise<Response> {
+async function fetchTO(url: string, opts: RequestInit = {}, ms = 5000): Promise<Response> {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try { return await fetch(url, { ...opts, signal: c.signal }); }
   finally { clearTimeout(t); }
+}
+
+/**
+ * C21 修复：给 Promise 加总超时
+ * Vercel Serverless 函数默认 10 秒超时，scrapeAll 并行 3 源时
+ * 单源 8 秒超时 × 3 = 24 秒（远超 10 秒）。
+ * 改为：单源超时降到 5 秒 + 总超时 8 秒（留 2 秒给响应序列化）。
+ */
+async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
 }
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
@@ -98,7 +111,7 @@ async function scrapeWeibo(): Promise<HotTopic[]> {
     });
     cacheSet('weibo', topics);
     return topics;
-  } catch (e) { console.error('[Weibo]', e); return []; }
+  } catch (e) { console.error('[Weibo]', e instanceof Error ? e.message : String(e)); return []; }
 }
 
 // ─── 百度热搜 ────────────────────────────────────────────────────────────────
@@ -157,7 +170,7 @@ async function scrapeBaidu(): Promise<HotTopic[]> {
     }));
     cacheSet('baidu', topics);
     return topics;
-  } catch (e) { console.error('[Baidu]', e); return []; }
+  } catch (e) { console.error('[Baidu]', e instanceof Error ? e.message : String(e)); return []; }
 }
 
 // ─── 知乎热榜 ────────────────────────────────────────────────────────────────
@@ -191,7 +204,7 @@ async function scrapeZhihu(): Promise<HotTopic[]> {
     });
     cacheSet('zhihu', topics);
     return topics;
-  } catch (e) { console.error('[Zhihu]', e); return []; }
+  } catch (e) { console.error('[Zhihu]', e instanceof Error ? e.message : String(e)); return []; }
 }
 
 // ─── 公共接口 ────────────────────────────────────────────────────────────────
@@ -205,18 +218,33 @@ export interface ScrapeResult {
 
 /**
  * 并行爬取所有平台热点，返回汇总结果
+ *
+ * C21 修复：原实现并行 3 源，单源 8 秒超时，最坏 24 秒（远超 Vercel 10s 限制）。
+ * 现在每个源独立用 withTimeout 包一层（5 秒超时），总响应时间 ≤ 5s + 开销。
+ * 超时的源返回空 topics + error 提示，不阻塞其他源。
  */
 export async function scrapeAll(): Promise<ScrapeResult[]> {
-  const results = await Promise.allSettled([
-    scrapeWeibo().then(topics => ({ source: '微博热搜', platform: 'weibo', topics })),
-    scrapeBaidu().then(topics => ({ source: '百度热搜', platform: 'baidu', topics })),
-    scrapeZhihu().then(topics => ({ source: '知乎热榜', platform: 'zhihu', topics })),
-  ]);
+  const sources: Array<{ source: string; platform: string; fn: () => Promise<HotTopic[]> }> = [
+    { source: '微博热搜', platform: 'weibo', fn: scrapeWeibo },
+    { source: '百度热搜', platform: 'baidu', fn: scrapeBaidu },
+    { source: '知乎热榜', platform: 'zhihu', fn: scrapeZhihu },
+  ];
 
-  return results.map(r => {
-    if (r.status === 'fulfilled') return r.value;
-    return { source: '未知', platform: 'unknown', topics: [], error: String(r.reason) };
-  });
+  // C21：每个源独立用 withTimeout 包一层（单源 5s 超时），
+  // 保证总响应时间 ≤ 5s + 一点开销，远低于 Vercel 10s 限制。
+  // 不再用 Promise.allSettled 的总超时（类型元组和 fallback 不兼容，且 race 无法拿部分结果）。
+  const settled = await Promise.all(
+    sources.map(async ({ source, platform, fn }) => {
+      try {
+        const topics = await withTimeout(fn(), 5000, [] as HotTopic[]);
+        return { source, platform, topics } as ScrapeResult;
+      } catch (e) {
+        return { source, platform, topics: [], error: e instanceof Error ? e.message : String(e) } as ScrapeResult;
+      }
+    }),
+  );
+
+  return settled;
 }
 
 /**

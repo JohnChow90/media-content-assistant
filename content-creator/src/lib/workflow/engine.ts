@@ -31,6 +31,82 @@ import {
   type AIConfig,
 } from './steps';
 
+/**
+ * C23 修复：每个 runId 关联一个 AbortController，cancelWorkflow 时 abort。
+ * step 函数当前未透传 signal 到 fetch（架构改动较大，后续优化），
+ * 但 abortController 可让流式 reader 提前退出（generate_content 的 reader.read() 循环），
+ * 减少不必要的 token 消耗。
+ */
+const abortControllers = new Map<string, AbortController>();
+
+function getAbortController(runId: string): AbortController {
+  let controller = abortControllers.get(runId);
+  if (!controller) {
+    controller = new AbortController();
+    abortControllers.set(runId, controller);
+  }
+  return controller;
+}
+
+/**
+ * C25+C26 修复：安全的 workflow 状态更新
+ *
+ * 原问题：
+ * - C25: catch 块里先 updateWorkflowStep 再 updateWorkflowRun，两次写入非原子。
+ *   如果第二次写入抛错（QuotaExceededError），会留下 step=failed 但 run=running 的不一致状态。
+ * - C26: catch 块里的 updateWorkflowRun/updateWorkflowStep 会二次抛 QuotaExceededError，
+ *   冒到 executeNextStep 的调用方，导致 UI 看不到"步骤失败"的提示，只看到"存储配额不足"。
+ *
+ * 修复策略：
+ * - 先更新 run（整体状态优先），再更新 step（细节）。这样即使 step 更新失败，run 已经是 failed。
+ * - 两次更新都用 try-catch 包住，失败时 console.error 但不抛错。
+ * - 保证 catch 块总能 return，不会二次抛错。
+ */
+function safeMarkStepFailed(
+  runId: string,
+  stepType: WorkflowStepType,
+  errorMsg: string,
+): void {
+  try {
+    updateWorkflowStep(runId, stepType, {
+      status: 'failed',
+      error: errorMsg,
+      completedAt: new Date().toISOString(),
+    });
+  } catch (e) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('[workflow] updateWorkflowStep 失败（步骤已失败但状态未写入）:', e);
+    }
+  }
+}
+
+function safeMarkRunFailed(
+  runId: string,
+  stepType: WorkflowStepType,
+  errorMsg: string,
+): void {
+  try {
+    updateWorkflowRun(runId, {
+      status: 'failed',
+      error: `步骤 ${stepType} 失败: ${errorMsg}`,
+    });
+  } catch (e) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('[workflow] updateWorkflowRun 失败（run 状态未标记 failed）:', e);
+    }
+  }
+}
+
+function safeMarkRunCancelled(runId: string): void {
+  try {
+    updateWorkflowRun(runId, { status: 'cancelled' });
+  } catch (e) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('[workflow] updateWorkflowRun 失败（run 状态未标记 cancelled）:', e);
+    }
+  }
+}
+
 // ─── 类型定义 ───────────────────────────────────────────────────
 
 export interface WorkflowStartParams {
@@ -176,6 +252,8 @@ export async function executeNextStep(
   if (!nextStep) {
     // 所有步骤完成
     const finalRun = updateWorkflowRun(runId, { status: 'completed' });
+    // C23: 工作流进入终态，清理 AbortController 防止 Map 无限增长
+    abortControllers.delete(runId);
     return finalRun!;
   }
 
@@ -194,8 +272,10 @@ export async function executeNextStep(
     if (isAbort || isCancelled) {
       // 被 cancel 中断，保持 cancelled 状态，不标 failed
       if (!isCancelled) {
-        updateWorkflowRun(runId, { status: 'cancelled' });
+        // C26: 用 safe helper 避免 QuotaExceededError 二次抛出
+        safeMarkRunCancelled(runId);
       }
+      abortControllers.delete(runId); // C23: 清理
       onProgress?.({
         runId,
         stepType: nextStep.type,
@@ -206,15 +286,12 @@ export async function executeNextStep(
     }
 
     const errorMsg = error instanceof Error ? error.message : String(error);
-    updateWorkflowStep(runId, nextStep.type, {
-      status: 'failed',
-      error: errorMsg,
-      completedAt: new Date().toISOString(),
-    });
-    updateWorkflowRun(runId, {
-      status: 'failed',
-      error: `步骤 ${nextStep.type} 失败: ${errorMsg}`,
-    });
+    // C25: 先更新 run（整体状态优先），再更新 step（细节）。
+    // 这样即使 step 更新失败，run 已经是 failed，UI 能正确显示终态。
+    // C26: 两次更新都用 safe helper 包住，避免 QuotaExceededError 二次抛错。
+    safeMarkRunFailed(runId, nextStep.type, errorMsg);
+    safeMarkStepFailed(runId, nextStep.type, errorMsg);
+    abortControllers.delete(runId); // C23: 清理
     onProgress?.({
       runId,
       stepType: nextStep.type,
@@ -241,6 +318,9 @@ export async function executeNextStep(
  * - 入口先检查是否已被取消（用户可能在 await 期间点了取消）
  * - 每个 case 内部统一用 latestRun（重新从 localStorage 读取），避免旧快照导致状态不一致
  * - 被 cancel 时抛 AbortError，让上层 executeNextStep 走取消分支而非 failed 分支
+ *
+ * D14 说明：run 参数实际作为 fallback 使用（getWorkflowRunById 返回 undefined 时兜底），
+ * 因此不加 `_` 前缀。删除 run 参数需要改 executeNextStep 的调用方，收益小风险高，保留。
  */
 async function executeStep(
   runId: string,
@@ -249,7 +329,9 @@ async function executeStep(
   onProgress?: ProgressCallback,
 ): Promise<void> {
   // A1: 入口检查取消状态（递归进来时可能已被 cancel）
-  if (run.status === 'cancelled') {
+  // D14: 重新读取 latestRun，不依赖传入的 run 快照
+  const latestRunEntry = getWorkflowRunById(runId);
+  if (latestRunEntry?.status === 'cancelled') {
     throw new DOMException('工作流已取消', 'AbortError');
   }
 
@@ -311,6 +393,7 @@ async function executeStep(
         (chunk, fullText) => {
           onProgress?.({ runId, stepType, status: 'running', chunk, fullText });
         },
+        getAbortController(runId).signal, // C23: abort 时 fetch 立即终止
       );
       ensureNotCancelled(); // A1: await 后检查取消
       updateWorkflowStep(runId, stepType, {
@@ -333,17 +416,28 @@ async function executeStep(
       try {
         const result = await stepGenerateImages(latestRunI.topicId, aiConfig);
         ensureNotCancelled(); // A1: await 后检查取消
+        // A6 修复：把 base64 图片迁移到 IndexedDB，避免 step.result 撑爆 localStorage。
+        // storeImage 把 data:image/xxx 转成 idb://img_xxx 引用，save_draft 用 resolveImageUrl 还原。
+        const { migrateDraftImages } = await import('@/lib/utils/image-storage');
+        const migrated = await migrateDraftImages({
+          coverImage: result.coverImage,
+          images: result.images,
+        });
         updateWorkflowStep(runId, stepType, {
           status: 'completed',
           result: {
-            images: result.images,
-            coverImage: result.coverImage,
+            images: migrated.images,
+            coverImage: migrated.coverImage,
             imageCount: result.images.length,
             errors: result.errors,
           },
           completedAt: new Date().toISOString(),
         });
-        onProgress?.({ runId, stepType, status: 'completed', result });
+        onProgress?.({ runId, stepType, status: 'completed', result: {
+          ...result,
+          images: migrated.images,
+          coverImage: migrated.coverImage,
+        } });
       } catch (err) {
         // A1: 被 cancel 中断时不标 skipped，直接抛出让上层处理
         const isAbort =
@@ -387,6 +481,7 @@ async function executeStep(
         (chunk, fullText) => {
           onProgress?.({ runId, stepType, status: 'running', chunk, fullText });
         },
+        getAbortController(runId).signal, // C23: abort 时 fetch 立即终止
       );
       ensureNotCancelled(); // A1: await 后检查取消
       updateWorkflowStep(runId, stepType, {
@@ -421,6 +516,17 @@ async function executeStep(
       const images = imagesResult?.images || [];
       const coverImage = imagesResult?.coverImage;
 
+      // A6 修复：step.result 里存的是 idb:// 引用，传给 stepSaveDraft 前需要还原成 base64
+      // （草稿系统内部会再次调用 migrateDraftImages 把 base64 迁回 IndexedDB）
+      const { resolveImageUrl } = await import('@/lib/utils/image-storage');
+      const resolvedImages = await Promise.all(
+        images.map(async (img) => ({
+          ...img,
+          url: await resolveImageUrl(img.url),
+        })),
+      );
+      const resolvedCoverImage = coverImage ? await resolveImageUrl(coverImage) : undefined;
+
       // 诊断：图片为空时记录原因，方便排查"草稿箱没图"问题
       if (images.length === 0) {
         if (imagesStep?.status === 'skipped') {
@@ -443,16 +549,19 @@ async function executeStep(
       const result = await stepSaveDraft(
         latestRun.topicId,
         runId,
-        images,
-        coverImage,
+        resolvedImages,
+        resolvedCoverImage,
       );
-      ensureNotCancelled(); // A1: await 后检查取消
+      // B13 修复：先把 draftId 落到工作流记录，再做取消检查
+      // 原顺序：ensureNotCancelled 抛错 → updateWorkflowRun 不执行 → 草稿已落库但工作流看不到
+      // 新顺序：先登记 → 再检查取消；若被取消，由 executeNextStep 走 cancel 分支
       updateWorkflowRun(runId, { draftId: result.draftId });
       updateWorkflowStep(runId, stepType, {
         status: 'completed',
         result,
         completedAt: new Date().toISOString(),
       });
+      ensureNotCancelled(); // A1: await 后检查取消（即使取消，draftId 已登记）
       onProgress?.({ runId, stepType, status: 'completed', result });
       break;
     }
@@ -468,13 +577,14 @@ async function executeStep(
         latestRunS.scheduleDate,
         latestRunS.scheduleTime,
       );
-      ensureNotCancelled();
+      // B13 修复（同 save_draft）：先登记 scheduleId，再检查取消
       updateWorkflowRun(runId, { scheduleId: result.scheduleId });
       updateWorkflowStep(runId, stepType, {
         status: 'completed',
         result,
         completedAt: new Date().toISOString(),
       });
+      ensureNotCancelled();
       onProgress?.({ runId, stepType, status: 'completed', result });
       break;
     }
@@ -502,6 +612,11 @@ async function executeStep(
  *
  * A1 修复：重试时清空该步骤产出的依赖字段，避免下游读到旧产出。
  * 例如重试 save_draft 时清空 draftId，重试 create_schedule 时清空 scheduleId。
+ *
+ * B14 修复：原实现只重置当前步骤，后续 completed 步骤的 result 失效但状态保留。
+ * 重跑后留下孤儿数据（新 draftId + 旧 scheduleId）。
+ * 现在和 retryFromStep 一样，把当前及之后所有 completed 步骤都重置为 pending，
+ * 并清空对应产出字段，让下游用最新数据重新执行。
  */
 export async function retryStep(
   runId: string,
@@ -513,19 +628,32 @@ export async function retryStep(
     throw new Error(`工作流 ${runId} 不存在`);
   }
 
-  // 重置步骤状态
-  updateWorkflowStep(runId, stepType, {
-    status: 'pending',
-    error: undefined,
-    startedAt: undefined,
-    completedAt: undefined,
-    result: undefined,
-  });
+  // B14：找到指定步骤的索引，重置当前及之后所有步骤
+  const startIdx = run.steps.findIndex((s) => s.type === stepType);
+  if (startIdx === -1) {
+    throw new Error(`步骤 ${stepType} 不存在`);
+  }
 
-  // 清空该步骤产出的依赖字段，避免下游读到旧产出导致状态不一致
+  // 收集后续步骤类型，用于清空对应产出字段
+  const stepTypes = run.steps.slice(startIdx).map((s) => s.type);
   const resetUpdates: Record<string, undefined> = {};
-  if (stepType === 'save_draft') resetUpdates.draftId = undefined;
-  if (stepType === 'create_schedule') resetUpdates.scheduleId = undefined;
+  if (stepTypes.includes('save_draft')) resetUpdates.draftId = undefined;
+  if (stepTypes.includes('create_schedule')) resetUpdates.scheduleId = undefined;
+  // 从热点启动时，重试包含 generate_topic 必须清空 topicId
+  if (stepTypes.includes('generate_topic') && run.hotTopicId) {
+    resetUpdates.topicId = undefined;
+  }
+
+  for (let i = startIdx; i < run.steps.length; i++) {
+    const step = run.steps[i];
+    updateWorkflowStep(runId, step.type, {
+      status: 'pending',
+      error: undefined,
+      startedAt: undefined,
+      completedAt: undefined,
+      result: undefined,
+    });
+  }
 
   updateWorkflowRun(runId, {
     status: 'pending',
@@ -562,7 +690,7 @@ export async function retryFromStep(
     throw new Error(`步骤 ${stepType} 不存在`);
   }
 
-  // A3: 重置该步及之后所有步骤（无论状态），保证下游重新执行
+  // A9 修复：重置该步及之后所有步骤（无论状态），保证下游重新执行
   const resetUpdates: Record<string, undefined> = {};
   // 根据重试起点清空对应的产出字段，避免下游读到旧产出
   // 顺序：generate_topic(topicId) → generate_content → generate_images → de_ai
@@ -570,11 +698,13 @@ export async function retryFromStep(
   const stepTypes = run.steps.slice(startIdx).map((s) => s.type);
   if (stepTypes.includes('save_draft')) resetUpdates.draftId = undefined;
   if (stepTypes.includes('create_schedule')) resetUpdates.scheduleId = undefined;
-  // 注意：topicId 是启动参数（从选题启动时），不能清空
-  // generate_topic 产出的 topicId 在从热点启动时需要重新生成，所以重试 generate_topic 时清空
-  if (stepTypes.includes('generate_topic') && !run.topicId) {
-    // 从热点启动且重试包含 generate_topic，清空让重新生成
-    // 但如果 run.topicId 存在且 run.hotTopicId 不存在（从选题启动），保留 topicId
+  // A9 修复：原条件 `&& !run.topicId` 完全反了，导致从热点启动重试 generate_topic 时
+  // topicId 不会被清空，generate_topic 直接跳过，热点不会被重新生成新选题。
+  // 正确逻辑：
+  //   - 从热点启动（hotTopicId 存在、topicId 由 generate_topic 产出）→ 重试 generate_topic 必须清空 topicId
+  //   - 从选题启动（topicId 是输入参数）→ 不应重试 generate_topic，即使重试也保留 topicId
+  if (stepTypes.includes('generate_topic') && run.hotTopicId) {
+    resetUpdates.topicId = undefined;
   }
 
   for (let i = startIdx; i < run.steps.length; i++) {
@@ -648,12 +778,42 @@ export async function retryEntireWorkflow(
 
 /**
  * 取消工作流
+ *
+ * B15 修复：原实现只把 run.status 置为 cancelled，
+ * 但步骤列表里还可能有 running 状态的步骤，
+ * UI 上会显示"已取消的工作流里有一个还在转"的怪状。
+ *
+ * 现在 cancelWorkflow 同步把所有 running 步骤置为 cancelled，
+ * UI 立刻显示终态。executeNextStep 入口的 cancelled 检查仍保留作为兜底。
  */
 export function cancelWorkflow(runId: string): WorkflowRun | undefined {
-  return updateWorkflowRun(runId, {
+  // C23: abort 进行中的 fetch / stream reader，减少不必要的 token 消耗
+  const controller = abortControllers.get(runId);
+  if (controller) {
+    controller.abort();
+    abortControllers.delete(runId);
+  }
+
+  const run = getWorkflowRunById(runId);
+  if (run) {
+    for (const step of run.steps) {
+      if (step.status === 'running') {
+        updateWorkflowStep(runId, step.type, {
+          status: 'cancelled',
+          error: '已取消',
+          completedAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
+  const updated = updateWorkflowRun(runId, {
     status: 'cancelled',
     error: '用户取消',
   });
+
+  // 工作流进入终态后清理 controller（防止 Map 无限增长）
+  abortControllers.delete(runId);
+  return updated;
 }
 
 // ─── AI 配置从 localStorage 读取 ────────────────────────────────

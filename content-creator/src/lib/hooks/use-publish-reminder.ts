@@ -66,6 +66,8 @@ export function usePublishReminder() {
   const [permission, setPermission] = useState<NotificationPermissionState>('default');
   const [pendingReminders, setPendingReminders] = useState<PendingReminder[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // C24: 跟踪所有 notification 自动关闭的 setTimeout，组件卸载时统一清理
+  const notificationTimeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   // 初始化权限状态（用 useSyncExternalStore 避免 hydration 不匹配，这里仅同步外部权限状态）
   useEffect(() => {
@@ -118,13 +120,15 @@ export function usePublishReminder() {
       };
 
       // 5 秒后自动关闭（部分浏览器需要）
-      setTimeout(() => {
+      const closeTimeout = setTimeout(() => {
         try {
           notification.close();
         } catch {
           // ignore
         }
+        notificationTimeoutsRef.current.delete(closeTimeout);
       }, 10000);
+      notificationTimeoutsRef.current.add(closeTimeout);
 
       markNotified(draft.id);
     },
@@ -194,11 +198,18 @@ export function usePublishReminder() {
     };
     document.addEventListener('visibilitychange', visibilityHandler);
 
+    // C24: 在 effect 内拷贝 ref，cleanup 时用拷贝的变量（避免 ref 值变化导致 cleanup 读到新值）
+    const timeoutsSnapshot = notificationTimeoutsRef.current;
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
+      // C24: 清理所有未触发的 notification 自动关闭定时器
+      for (const t of timeoutsSnapshot) {
+        clearTimeout(t);
+      }
+      timeoutsSnapshot.clear();
       window.removeEventListener('cc:store-change', handler);
       document.removeEventListener('visibilitychange', visibilityHandler);
     };

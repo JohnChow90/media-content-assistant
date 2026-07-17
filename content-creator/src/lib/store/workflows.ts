@@ -21,6 +21,9 @@ export function getWorkflowRunById(id: string): WorkflowRun | undefined {
   return runs.find((r) => r.id === id);
 }
 
+/** D15: 工作流记录最大保留数量，超过则删除最旧的 */
+const MAX_WORKFLOW_RUNS = 50;
+
 /** 创建工作流运行记录 */
 export function createWorkflowRun(
   data: Omit<WorkflowRun, 'id' | 'createdAt' | 'updatedAt'>
@@ -34,6 +37,19 @@ export function createWorkflowRun(
     updatedAt: now,
   };
   runs.unshift(newRun);
+  // D15: 限制工作流记录数量，超过 MAX_WORKFLOW_RUNS 时删除最旧的。
+  // 工作流记录含步骤 result（可能含图片引用/文章内容），不限制会撑爆 localStorage。
+  // 保留策略：优先保留未完成的（pending/running），其次按时间倒序保留最新的。
+  if (runs.length > MAX_WORKFLOW_RUNS) {
+    // 先按状态排序：未完成的在前，已完成的在后；同状态按时间倒序
+    runs.sort((a, b) => {
+      const aActive = a.status === 'pending' || a.status === 'running';
+      const bActive = b.status === 'pending' || b.status === 'running';
+      if (aActive !== bActive) return aActive ? -1 : 1;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+    runs.length = MAX_WORKFLOW_RUNS;
+  }
   setToStorage(STORAGE_KEY, runs);
   emitStoreChange('workflows');
   return newRun;

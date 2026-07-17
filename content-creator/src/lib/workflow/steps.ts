@@ -123,6 +123,7 @@ export async function stepGenerateContent(
   topicId: string,
   aiConfig: AIConfig,
   onChunk: (chunk: string, fullText: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   const topic = getTopicById(topicId);
   if (!topic) {
@@ -147,7 +148,7 @@ export async function stepGenerateContent(
     { role: 'user' as const, content: prompt },
   ];
 
-  const fullText = await callAIStream(messages, aiConfig, onChunk);
+  const fullText = await callAIStream(messages, aiConfig, onChunk, signal);
 
   // 保存到选题
   updateTopic(topicId, {
@@ -321,6 +322,7 @@ export async function stepDeAI(
   topicId: string,
   aiConfig: AIConfig,
   onChunk: (chunk: string, fullText: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   const topic = getTopicById(topicId);
   if (!topic) {
@@ -341,7 +343,7 @@ export async function stepDeAI(
     { role: 'user' as const, content: prompt },
   ];
 
-  const fullText = await callAIStream(messages, aiConfig, onChunk);
+  const fullText = await callAIStream(messages, aiConfig, onChunk, signal);
 
   // 3. 更新选题内容
   updateTopic(topicId, { content: fullText });
@@ -490,6 +492,7 @@ async function callAIStream(
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
   aiConfig: AIConfig,
   onChunk: (chunk: string, fullText: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   if (!aiConfig.apiKey) {
     throw new Error('缺少 AI API Key，请到「系统设置 → AI 模型」配置');
@@ -510,6 +513,7 @@ async function callAIStream(
       stream: true,
       temperature: 0.7,
     }),
+    signal,
   });
 
   if (!response.ok) {

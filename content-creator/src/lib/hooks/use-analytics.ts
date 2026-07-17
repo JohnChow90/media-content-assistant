@@ -48,10 +48,18 @@ export function useAnalytics(filters?: AnalyticsFilters): UseAnalyticsReturn {
   }, []);
 
   useEffect(() => {
-    const handler = () => mutate();
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'analytics') mutate();
+    };
     window.addEventListener('cc:store-change', handler);
     return () => window.removeEventListener('cc:store-change', handler);
   }, [mutate]);
+
+  // B6 修复：解构 filters 为原始类型依赖（platform + dateRange.start/end）
+  const platform = filters?.platform;
+  const dateStart = filters?.dateRange?.start;
+  const dateEnd = filters?.dateRange?.end;
 
   const analytics = useMemo(() => {
     void version;
@@ -59,18 +67,17 @@ export function useAnalytics(filters?: AnalyticsFilters): UseAnalyticsReturn {
 
     let result = getAnalyticsData();
 
-    if (filters?.platform) {
-      result = result.filter((r) => r.platform === filters.platform);
+    if (platform) {
+      result = result.filter((r) => r.platform === platform);
     }
 
-    if (filters?.dateRange) {
-      const { start, end } = filters.dateRange;
-      result = result.filter((r) => r.date >= start && r.date <= end);
+    if (dateStart && dateEnd) {
+      result = result.filter((r) => r.date >= dateStart && r.date <= dateEnd);
     }
 
     result.sort((a, b) => a.date.localeCompare(b.date));
     return result;
-  }, [filters, version, mounted]);
+  }, [platform, dateStart, dateEnd, version, mounted]);
 
   return { analytics, isLoading: !mounted, mutate };
 }

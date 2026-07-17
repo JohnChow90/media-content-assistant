@@ -38,32 +38,37 @@ export function useHotTopics(filters?: HotTopicsFilters): UseHotTopicsReturn {
     return () => window.removeEventListener('cc:store-change', handler);
   }, [mutate]);
 
+  // B6 修复：解构 filters 为原始类型依赖，避免对象引用每次 render 变化导致 useMemo 失效
+  const category = filters?.category;
+  const platform = filters?.platform;
+  const query = filters?.query;
+
   const topics = useMemo(() => {
     void version;
     if (!mounted) return [];
 
     let result = getHotTopics();
 
-    if (filters?.category) {
-      result = result.filter((t) => t.category === filters.category);
+    if (category) {
+      result = result.filter((t) => t.category === category);
     }
 
-    if (filters?.platform) {
-      result = result.filter((t) => t.platform === filters.platform);
+    if (platform) {
+      result = result.filter((t) => t.platform === platform);
     }
 
-    if (filters?.query) {
-      const query = filters.query.toLowerCase();
+    if (query) {
+      const q = query.toLowerCase();
       result = result.filter(
         (t) =>
-          t.title.toLowerCase().includes(query) ||
-          t.summary.toLowerCase().includes(query) ||
-          t.tags.some((tag) => tag.toLowerCase().includes(query))
+          t.title.toLowerCase().includes(q) ||
+          t.summary.toLowerCase().includes(q) ||
+          t.tags.some((tag) => tag.toLowerCase().includes(q))
       );
     }
 
     return result;
-  }, [filters, version, mounted]);
+  }, [category, platform, query, version, mounted]);
 
   return { topics, isLoading: !mounted, mutate };
 }

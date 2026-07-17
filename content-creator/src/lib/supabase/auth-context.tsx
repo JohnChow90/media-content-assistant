@@ -26,23 +26,30 @@ function hasSupabaseConfig(): boolean {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window === 'undefined') return null;
-    if (hasSupabaseConfig()) return null;
-    const localUserData = localStorage.getItem('cc_local_user');
-    if (localUserData) {
-      try {
-        const { email } = JSON.parse(localUserData);
-        return { id: 'local-user', email, user_metadata: {} } as unknown as User;
-      } catch {}
-    }
-    return null;
-  });
+  // C6 修复：原实现用 useState lazy initializer 读 localStorage（SSR 返回 null，
+  // 客户端 hydration 后读 localStorage 返回 user，造成 hydration mismatch）。
+  // 改为初始 null + useEffect 客户端加载，保证 SSR/CSR 一致。
+  const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
   const [teamRole, setTeamRole] = useState<TeamMember['role'] | null>(null);
   const [isLoading, setIsLoading] = useState(() => !hasSupabaseConfig() ? false : true);
   const isConfigured = hasSupabaseConfig();
+
+  // C6: 本地模式下客户端挂载后从 localStorage 读取 user
+  useEffect(() => {
+    if (isConfigured) return; // 配置了 supabase 时由下方 supabase init 处理
+    const localUserData = localStorage.getItem('cc_local_user');
+    if (localUserData) {
+      try {
+        const { email } = JSON.parse(localUserData);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setUser({ id: 'local-user', email, user_metadata: {} } as unknown as User);
+      } catch {
+        // 损坏的 localUserData 忽略
+      }
+    }
+  }, [isConfigured]);
 
   const loadUserData = useCallback(async (userId: string) => {
     if (!isConfigured) return;

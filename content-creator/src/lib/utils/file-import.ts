@@ -224,6 +224,17 @@ export interface ImportResult {
 export async function parseImportFile(file: File, targetModule?: ImportModule): Promise<ImportResult> {
   const fileName = file.name.toLowerCase();
 
+  // A5 缓解：xlsx 0.18.5 存在 ReDoS / Prototype Pollution 漏洞（npm 无补丁版本）。
+  // 限制上传文件大小，降低 ReDoS 触发概率（攻击者需要构造超大/复杂 Excel 才能触发）。
+  // 10MB 覆盖正常公众号后台导出的 Excel，超限拒绝。
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error(
+      `文件过大（${(file.size / 1024 / 1024).toFixed(1)}MB），最大支持 10MB。` +
+      '如需导入更大文件，请先拆分或在公众号后台导出时缩小时间范围。'
+    );
+  }
+
   // ── Text-based formats (.json, .csv, .md, .txt) ──
   const isTextFormat = fileName.endsWith('.json') || fileName.endsWith('.csv') || fileName.endsWith('.md') || fileName.endsWith('.markdown') || fileName.endsWith('.txt');
 

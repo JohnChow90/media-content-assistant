@@ -199,9 +199,9 @@ export function DataManagement() {
     refreshInfo();
   }
 
-  function handleClearAll() {
+  async function handleClearAll() {
     if (window.confirm('确定要清空所有数据吗？此操作不可恢复！建议先导出备份。')) {
-      clearAllData();
+      await clearAllData();
       setResult({ type: 'success', message: '所有数据已清空' });
       refreshInfo();
     }

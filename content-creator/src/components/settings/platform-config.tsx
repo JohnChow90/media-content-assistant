@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { Platform } from '@/lib/types';
 import {
   getPlatforms,
   updatePlatform,
   resetPlatforms,
 } from '@/lib/store/platforms';
+import { useMounted } from '@/lib/hooks/use-mounted';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,12 +21,25 @@ const PLATFORM_LOGOS: Record<string, React.FC<{ className?: string; size?: numbe
 };
 
 export function PlatformConfig() {
-  const [platforms, setPlatforms] = useState<Platform[]>(() => getPlatforms());
+  // B3 修复：原代码 `useState(() => getPlatforms())` 在 render 阶段读 localStorage，
+  // SSR 返回空数组，客户端 hydration 时返回已保存配置，触发 hydration mismatch。
+  // 改为初始值用空数组，useEffect 在客户端挂载后再加载真实配置。
+  const [platforms, setPlatforms] = useState<Platform[]>([]);
   const [saved, setSaved] = useState(false);
   /** 记录哪些平台展开了 API 配置 */
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   /** 记录哪些密钥字段当前可见 */
   const [visibleSecrets, setVisibleSecrets] = useState<Record<string, boolean>>({});
+
+  // B3 修复：客户端挂载后加载平台配置
+  // B19: SSR-safe 客户端配置初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPlatforms(getPlatforms());
+  }, []);
+
+  /** mounted 标记，用于避免 hydration mismatch（仅客户端渲染真实数据后才交互） */
+  const mounted = useMounted();
 
   /** 切换平台启用状态 */
   const handleToggle = useCallback((code: string, enabled: boolean) => {
@@ -67,12 +81,31 @@ export function PlatformConfig() {
     setSaved(false);
   }, []);
 
-  /** 保存配置到 localStorage */
+  /** 保存配置到 localStorage
+   *
+   * A3 修复：敏感字段（secret: true）不再写入 localStorage。
+   * 微信 AppSecret/Token/EncodingAESKey 等只显示掩码，实际值由服务端
+   * 通过 process.env.WECHAT_APP_* 读取，客户端完全不应接触。
+   * 客户端保存的敏感字段为空字符串（已脱敏），不影响业务。 */
   const handleSave = useCallback(() => {
     platforms.forEach((p) => {
+      const safeApiValues: Record<string, string> = {};
+      for (const field of p.apiFields) {
+        const value = p.apiValues[field.key] || '';
+        if (field.secret && !value) {
+          // 敏感字段为空时不写入，保留原有空值
+          safeApiValues[field.key] = '';
+        } else if (field.secret) {
+          // 敏感字段有值：仅保存掩码占位（实际值不入 localStorage）
+          // 服务端实际从 process.env 读取，这里只用于 UI 显示"已配置"状态
+          safeApiValues[field.key] = value ? '••••••••' : '';
+        } else {
+          safeApiValues[field.key] = value;
+        }
+      }
       updatePlatform(p.code, {
         enabled: p.enabled,
-        apiValues: p.apiValues,
+        apiValues: safeApiValues,
       });
     });
     setSaved(true);

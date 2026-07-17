@@ -7,6 +7,7 @@ import {
   publishWeChatDraft,
   type WeChatDraft,
 } from "@/lib/services/wechat-client";
+import { sanitizeHtml } from "@/lib/utils/sanitize-html";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -97,24 +98,13 @@ export default function WeChatDraftsPage() {
     }
   }, [pageSize]);
 
-  // 初始加载 - inline data fetching to avoid set-state-in-effect warning
+  // C5 修复：原实现把 loadDrafts 逻辑 inline 复制一份到 useEffect，
+  // 改为直接调用 loadDrafts(0)，消除重复代码（loadDrafts 内部已处理 loading/feedback）
   useEffect(() => {
     if (!mounted) return;
-    (async () => {
-      setLoading(true);
-      try {
-        const result = await getWeChatDraftList(0, pageSize);
-        setDrafts(result.item || []);
-        setTotalCount(result.total_count || 0);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "获取草稿列表失败";
-        setFeedback({ type: "error", message: msg });
-        setTimeout(() => setFeedback(null), 3000);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [mounted, pageSize]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadDrafts(0);
+  }, [mounted, loadDrafts]);
 
   /** 刷新草稿列表 */
   const handleRefresh = async () => {
@@ -432,7 +422,7 @@ export default function WeChatDraftsPage() {
                 {item.content && (
                   <div
                     className="text-sm mt-2 prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: item.content }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.content) }}
                   />
                 )}
               </div>

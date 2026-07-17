@@ -32,7 +32,10 @@ export function SourceSelector({ onSelect, selected }: SourceSelectorProps) {
     }
   }, []);
 
+  // B19: 这是 fetch-on-mount 初始化（挂载后加载草稿列表），
+  // 不属于 derive state 反模式，加 eslint-disable 规避 react-hooks/set-state-in-effect。
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadDrafts();
   }, [loadDrafts]);
 

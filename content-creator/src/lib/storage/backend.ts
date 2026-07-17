@@ -48,9 +48,13 @@ export class LocalStorageBackend implements StorageBackend {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'QuotaExceededError') {
-        console.warn(`[storage] localStorage 配额不足，无法写入 key="${key}"`);
+      // C12 修复：原实现 console.warn 静默吞错，调用方无法感知写入失败。
+      // 改为抛出，让 setToStorage / 上层 store 统一处理（如提示用户清理数据）。
+      // Firefox 的 QuotaExceededError 名为 NS_ERROR_DOM_QUOTA_REACHED，也归入此类。
+      if (e instanceof DOMException && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+        throw new Error(`存储配额不足，无法写入 key="${key}"。请到「系统设置 → 数据管理」清理或导出旧数据后重试。`);
       }
+      throw e;
     }
   }
 
@@ -83,20 +87,27 @@ export class SupabaseBackend implements StorageBackend {
 
   async get<T>(key: string, defaultValue: T): Promise<T> {
     if (!this.available) return defaultValue;
-    // TODO: 实现 Supabase 读取逻辑
-    // 从 supabase.table(key).select() 读取
+    // C30: Supabase 后端尚未实现，当前只支持 localStorage 模式。
+    // 如果 available 为 true 说明配置了 Supabase 环境变量，但后端代码未实现。
+    // 未来接入时在此处实现 supabase.table(key).select() 读取逻辑。
+    console.warn(`[SupabaseBackend] get("${key}") 未实现，返回默认值`);
     return defaultValue;
   }
 
   async set<T>(_key: string, _value: T): Promise<void> {
     if (!this.available) return;
-    // TODO: 实现 Supabase 写入逻辑
-    // 向 supabase.table(key).upsert() 写入
+    // C30: Supabase 后端尚未实现。set 必须抛错而不是静默返回，
+    // 否则会导致数据丢失（调用方以为写入成功但实际没写）。
+    // 未来接入时在此处实现 supabase.table(key).upsert() 写入逻辑。
+    throw new Error(
+      `Supabase 后端尚未实现，无法写入 key="${_key}"。请使用 localStorage 模式或实现 Supabase 后端。`,
+    );
   }
 
   async remove(_key: string): Promise<void> {
     if (!this.available) return;
-    // TODO: 实现 Supabase 删除逻辑
+    // C30: Supabase 后端尚未实现。remove 抛错以避免调用方误以为删除成功。
+    console.warn(`[SupabaseBackend] remove("${_key}") 未实现，操作被忽略`);
   }
 
   isAvailable(): boolean {

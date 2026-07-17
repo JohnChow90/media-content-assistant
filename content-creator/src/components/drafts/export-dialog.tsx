@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { sanitizeHtml } from '@/lib/utils/sanitize-html';
 import type { Draft } from '@/lib/types/workflow';
 import { Check, Copy } from 'lucide-react';
 
@@ -218,7 +219,7 @@ export function ExportDialog({
         {/* 预览区 */}
         <div className="flex-1 overflow-y-auto rounded-lg border bg-background p-4 min-h-[200px] max-h-[400px]">
           {format === 'wechat' ? (
-            <div dangerouslySetInnerHTML={{ __html: exportContent }} />
+            <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(exportContent) }} />
           ) : (
             <pre className="text-sm whitespace-pre-wrap font-mono text-foreground">
               {exportContent}

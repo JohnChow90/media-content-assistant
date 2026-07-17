@@ -12,6 +12,8 @@ const LOGO_PATHS: Record<string, string> = {
 
 function LogoImg({ code, ...props }: IconProps & { code: string }) {
   const src = LOGO_PATHS[code] || LOGO_PATHS.wechat;
+  // C28: 本地 SVG 矢量图，next/image 对 SVG 不做位图优化（需 dangerouslyAllowSVG），保留 <img>
+  // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" width={props.size || 20} height={props.size || 20} {...props} />;
 }
 

@@ -273,6 +273,8 @@ function DraftsContent() {
               <Card key={draft.id} className="flex flex-col">
                 {/* 封面图或占位色块 */}
                 {draft.coverImage ? (
+                  // C28: coverImage 是 base64 data URL（IndexedDB 解析后），next/image 对 base64 不优化且要求 width/height 必填，保留 <img>
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={draft.coverImage}
                     alt=""

@@ -38,7 +38,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error("[ErrorBoundary] 捕获渲染错误:", error);
     console.error("[ErrorBoundary] 组件栈:", errorInfo.componentStack);
-    // TODO: 对接错误监控服务（如 Sentry）
+    // C30: 未来对接错误监控服务（如 Sentry）时在此处上报 error + errorInfo。
+    // 当前仅 console.error，生产环境可考虑接入 Sentry/Datadog 等。
   }
 
   private handleRetry = (): void => {

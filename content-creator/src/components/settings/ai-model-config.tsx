@@ -98,9 +98,11 @@ export function AIModelConfig() {
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // mounted 后从 localStorage 加载实际配置，避免 SSR hydration mismatch
+  // B19: SSR-safe 客户端配置初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
   useEffect(() => {
     if (!mounted) return;
     const s = getAISettings();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSettings(s);
     setSystemPrompt(s.systemPrompt);
   }, [mounted]);

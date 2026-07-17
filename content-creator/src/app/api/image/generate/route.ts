@@ -19,19 +19,11 @@
 import { NextRequest } from 'next/server';
 import { generateImage } from '@/lib/services/image-generator';
 import { requireAuth } from '@/lib/api/auth';
-import type { ImageSize, ImageStyle } from '@/lib/types/workflow';
+import { checkRateLimit, createRateLimitResponse } from '@/lib/api/rate-limit';
+import { ImageGenerateSchema, validateEndpoint } from '@/lib/api/schemas';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-interface RequestBody {
-  prompt: string;
-  size?: ImageSize;
-  style?: ImageStyle;
-  apiKey?: string;
-  endpoint?: string;
-  model?: string;
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,11 +31,22 @@ export async function POST(request: NextRequest) {
     const authError = await requireAuth(request);
     if (authError) return authError;
 
-    const body: RequestBody = await request.json();
+    // B3: 速率限制（图片生成是高成本接口，更严格限流）
+    // A1 修复：原代码 `if (rateLimitError) return rateLimitError` 逻辑错误——
+    // checkRateLimit 总是返回对象（永不为 falsy），应检查 allowed 字段，
+    // 并用 createRateLimitResponse 转成标准 429 Response。
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const rateLimitResult = checkRateLimit(ip, { windowMs: 60_000, maxRequests: 5 });
+    if (!rateLimitResult.allowed) {
+      return createRateLimitResponse(rateLimitResult);
+    }
 
-    if (!body.prompt || typeof body.prompt !== 'string') {
+    const body = ImageGenerateSchema.parse(await request.json());
+
+    // A1: endpoint 白名单校验（防 SSRF）
+    if (body.endpoint && !validateEndpoint(body.endpoint)) {
       return Response.json(
-        { success: false, error: 'prompt 不能为空' },
+        { success: false, error: '图片生成 endpoint 不在允许的服务商白名单内' },
         { status: 400 },
       );
     }

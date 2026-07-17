@@ -21,17 +21,27 @@ export default function KnowledgeArticlePage() {
 
   const [activeSection, setActiveSection] = useState<string>('');
 
-  // 初始化种子数据
+  // C1 修复：原实现用 setTimeout 100ms 等 seedData 完成（race condition），
+  // 改为 await seedData() 完成后立即 mutate，并监听 knowledge store 变化自动刷新
   useEffect(() => {
-    import('@/lib/store/seed').then(({ seedData }) => seedData());
-  }, []);
-
-  // 种子数据写入后刷新
-  useEffect(() => {
-    const timer = setTimeout(() => {
+    let cancelled = false;
+    (async () => {
+      const { seedData } = await import('@/lib/store/seed');
+      if (cancelled) return;
+      await seedData();
+      if (cancelled) return;
       mutate();
-    }, 100);
-    return () => clearTimeout(timer);
+    })();
+    // 监听 store 变化，seedData 写入完成后会派发事件，触发 mutate 重新读取
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'knowledge') mutate();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('cc:store-change', handler);
+    };
   }, [mutate]);
 
   const handleDelete = useCallback(() => {

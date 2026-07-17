@@ -1,4 +1,5 @@
 import type { AnalyticsData } from '@/lib/types';
+import { emitStoreChange } from '@/lib/store/store-events';
 import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 const STORAGE_KEY = 'cc_analytics';
@@ -17,6 +18,7 @@ export function addAnalyticsData(data: Omit<AnalyticsData, 'date'> & { date?: st
   };
   records.push(newRecord);
   setToStorage(STORAGE_KEY, records);
+  emitStoreChange('analytics');
   return newRecord;
 }
 
@@ -30,6 +32,7 @@ export function getAnalyticsByPlatform(platform?: string): AnalyticsData[] {
 /** 清空所有分析数据 */
 export function clearAnalyticsData(): void {
   setToStorage(STORAGE_KEY, []);
+  emitStoreChange('analytics');
 }
 
 /** 获取汇总统计 */

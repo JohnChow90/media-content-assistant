@@ -63,18 +63,21 @@ export async function requireAuth(
   }
 
   // 本地模式：校验同源（防 CSRF）
-  // 允许：同源请求、Sec-Fetch-Site 为 same-origin 或 none（用户直接操作）
-  // 拒绝：跨站请求
+  // A2 修复：原实现对 secFetchSite === null 直接放行，导致非浏览器客户端（curl/Python 等）
+  // 可以绕过鉴权。现在：
+  // 1. secFetchSite === 'same-origin' 或 'none'（浏览器直接操作）才放行
+  // 2. secFetchSite 为 null（非浏览器客户端）时，要求 host 为 localhost/127.0.0.1
+  //    或配置了共享密钥 LOCAL_API_TOKEN
   const origin = request.headers.get('origin');
   const host = request.headers.get('host');
   const secFetchSite = request.headers.get('sec-fetch-site');
 
-  // same-origin 或 none（浏览器直接发起）都允许
-  if (secFetchSite === 'same-origin' || secFetchSite === 'none' || secFetchSite === null) {
+  // 浏览器同源请求或用户直接键入地址 → 放行
+  if (secFetchSite === 'same-origin' || secFetchSite === 'none') {
     return null;
   }
 
-  // 校验 Origin 与 Host 一致
+  // 校验 Origin 与 Host 一致（浏览器跨站请求场景）
   if (origin && host) {
     try {
       const originHost = new URL(origin).host;
@@ -83,6 +86,23 @@ export async function requireAuth(
       }
     } catch {
       // Origin 解析失败
+    }
+  }
+
+  // A2: 非浏览器客户端（secFetchSite === null）
+  // 仅在 localhost/127.0.0.1 或配置了 LOCAL_API_TOKEN 时放行
+  if (secFetchSite === null) {
+    // 本地开发环境：host 是 localhost 或 127.0.0.1
+    if (host && (host.startsWith('localhost:') || host.startsWith('127.0.0.1:'))) {
+      return null;
+    }
+    // 共享密钥：请求头 x-api-token 与 process.env.LOCAL_API_TOKEN 一致
+    const localToken = process.env.LOCAL_API_TOKEN;
+    if (localToken) {
+      const requestToken = request.headers.get('x-api-token');
+      if (requestToken && requestToken === localToken) {
+        return null;
+      }
     }
   }
 

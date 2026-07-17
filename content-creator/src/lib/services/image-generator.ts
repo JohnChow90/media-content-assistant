@@ -21,6 +21,7 @@ import {
   getImageGenerationPrompt,
   getImagePlanPrompt,
 } from '@/lib/ai/prompts';
+import { formatUpstreamError } from '@/lib/api/wechat-errors';
 
 // ─── 常量 ───────────────────────────────────────────────────────
 
@@ -187,21 +188,28 @@ export async function generateImage(
 
       if (!response.ok) {
         const errorText = await response.text();
-        // 400/5xx 可能是间歇性上游错误，重试
-        // 401/403 是认证问题，不重试
+        // B11: 服务端日志保留完整 errorText 用于排查（含 trace id / 上游服务名）
+        const traceId = `img-gen-${Date.now()}-${attempt}`;
+        console.error(`[image-generator] 图片生成失败 (status=${response.status}, attempt=${attempt}/${MAX_RETRIES}, traceId=${traceId}):`, errorText);
+        // C22 修复：原实现把 400 也当可重试错误，但 400 通常是业务错误
+        // （prompt 含敏感词 / 参数非法 / content policy 违规），重试 5 次只是浪费 API 调用。
+        // 现在只重试 5xx（上游服务异常）和 429（限流），其他状态码直接抛错。
+        // 401/403 是认证问题，不重试。
         const isRetryable =
-          response.status === 400 || response.status >= 500;
+          response.status === 429 || response.status >= 500;
         if (isRetryable && attempt < MAX_RETRIES) {
-          lastError = new Error(
-            `图片生成失败: HTTP ${response.status} ${response.statusText} - ${errorText}`,
-          );
-          // 等 2 秒后重试
-          await new Promise((r) => setTimeout(r, 2000));
+          // B11: lastError 只保留通用提示，不暴露 errorText
+          lastError = new Error(formatUpstreamError(new Error(errorText), traceId));
+          // D10: 指数退避（1s/2s/4s/8s/16s），避免在 API 限流时加重上游负担。
+          // 429 时优先读 Retry-After 头（秒），Agnes 不返回该头时退化为指数退避。
+          const retryAfter = response.headers.get('retry-after');
+          const baseDelay = retryAfter ? parseInt(retryAfter, 10) * 1000 : 1000 * Math.pow(2, attempt - 1);
+          const delay = Math.min(baseDelay, 16000); // 上限 16 秒
+          await new Promise((r) => setTimeout(r, delay));
           continue;
         }
-        throw new Error(
-          `图片生成失败: HTTP ${response.status} ${response.statusText} - ${errorText}`,
-        );
+        // B11: 抛错也用通用提示，避免 errorText 流到客户端
+        throw new Error(formatUpstreamError(new Error(errorText), traceId));
       }
 
       const data = await response.json();
@@ -221,10 +229,12 @@ export async function generateImage(
         revisedPrompt: item.revised_prompt,
       };
     } catch (error) {
-      // 网络错误也重试
+      // 网络错误也重试（指数退避）
       if (attempt < MAX_RETRIES) {
         lastError = error instanceof Error ? error : new Error(String(error));
-        await new Promise((r) => setTimeout(r, 2000));
+        // D10: 网络错误指数退避（1s/2s/4s/8s/16s）
+        const delay = Math.min(1000 * Math.pow(2, attempt - 1), 16000);
+        await new Promise((r) => setTimeout(r, delay));
         continue;
       }
       throw error;
@@ -288,10 +298,11 @@ export async function analyzeContentForImages(
   });
 
   if (!response.ok) {
+    // B11: 服务端日志保留完整 errorText，客户端只给通用提示
     const errorText = await response.text();
-    throw new Error(
-      `配图规划失败: HTTP ${response.status} ${response.statusText} - ${errorText}`,
-    );
+    const traceId = `img-plan-${Date.now()}`;
+    console.error(`[image-generator] 配图规划失败 (status=${response.status}, traceId=${traceId}):`, errorText);
+    throw new Error(formatUpstreamError(new Error(errorText), traceId));
   }
 
   const data = await response.json();

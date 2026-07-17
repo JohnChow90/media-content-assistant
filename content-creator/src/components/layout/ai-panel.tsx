@@ -20,14 +20,29 @@ interface AIPanelProps {
 }
 
 function useChatLogic() {
-  const initialSettings = getAISettings();
+  // B2 修复：原代码 `const initialSettings = getAISettings()` 在 render 阶段读 localStorage，
+  // SSR 返回默认值，客户端 hydration 时返回用户配置，触发 hydration mismatch。
+  // 改为初始值用空配置，useEffect 在客户端挂载后再加载真实配置。
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [activeModelId, setActiveModelId] = useState<string>(initialSettings.activeModelId);
-  const [models, setModels] = useState<AIModel[]>(initialSettings.models);
+  const [activeModelId, setActiveModelId] = useState<string>('');
+  const [models, setModels] = useState<AIModel[]>([]);
+  const [systemPrompt, setSystemPrompt] = useState('');
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const pathname = usePathname();
+
+  // B2 修复：客户端挂载后加载 AI 配置
+  // B19: SSR-safe 客户端配置初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
+  useEffect(() => {
+    const settings = getAISettings();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setActiveModelId(settings.activeModelId);
+    setModels(settings.models);
+    setSystemPrompt(settings.systemPrompt);
+    setSettingsLoaded(true);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -81,7 +96,7 @@ function useChatLogic() {
       const providerName = currentModel?.provider || "qwen";
 
       const pageContext = getPageContext(pathname);
-      const systemPromptContent = `${initialSettings.systemPrompt}\n\n【当前页面】\n用户当前在：${pageContext}`;
+      const systemPromptContent = `${systemPrompt}\n\n【当前页面】\n用户当前在：${pageContext}`;
 
       const chatMessages = [
         { role: "system", content: systemPromptContent },
@@ -184,7 +199,7 @@ function useChatLogic() {
         abortControllerRef.current = null;
       }
     },
-    [isStreaming, messages, activeModelId, models, initialSettings.systemPrompt, pathname]
+    [isStreaming, messages, activeModelId, models, systemPrompt, pathname]
   );
 
   const handleClearMessages = useCallback(() => {

@@ -38,7 +38,7 @@ export function saveDistribution(result: DistributionResult): DistributionResult
   }
 
   setToStorage(STORAGE_KEY, items);
-  emitStoreChange('topics');
+  emitStoreChange('distributions');
   return result;
 }
 
@@ -47,14 +47,14 @@ export function deleteDistribution(id: string): DistributionResult[] {
   const items = getDistributions();
   const filtered = items.filter((d) => d.id !== id);
   setToStorage(STORAGE_KEY, filtered);
-  emitStoreChange('topics');
+  emitStoreChange('distributions');
   return filtered;
 }
 
 /** 清空所有分发记录 */
 export function clearDistributions(): void {
   setToStorage(STORAGE_KEY, []);
-  emitStoreChange('topics');
+  emitStoreChange('distributions');
 }
 
 /** 生成唯一 ID */

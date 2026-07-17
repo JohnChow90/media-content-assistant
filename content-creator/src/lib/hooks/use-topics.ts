@@ -43,22 +43,26 @@ export function useTopics(filters?: TopicsFilters): UseTopicsReturn {
     return () => window.removeEventListener('cc:store-change', handler);
   }, [mutate]);
 
+  // B6 修复：解构 filters 为原始类型依赖
+  const status = filters?.status;
+  const platform = filters?.platform;
+
   const topics = useMemo(() => {
     void version;
     if (!mounted) return [];
 
     let result = getTopics();
 
-    if (filters?.status) {
-      result = result.filter((t) => t.status === filters.status);
+    if (status) {
+      result = result.filter((t) => t.status === status);
     }
 
-    if (filters?.platform) {
-      result = result.filter((t) => t.platform === filters.platform);
+    if (platform) {
+      result = result.filter((t) => t.platform === platform);
     }
 
     return result;
-  }, [filters, version, mounted]);
+  }, [status, platform, version, mounted]);
 
   return { topics, isLoading: !mounted, mutate };
 }
