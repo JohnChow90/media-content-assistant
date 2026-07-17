@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Crown, Check, Zap, Share2, FolderOpen } from "lucide-react";
 import { activatePro } from "@/lib/store/user-store";
+import { useAuth } from "@/lib/supabase/auth-context";
 import { useRouter } from "next/navigation";
 
 interface UpgradeDialogProps {
@@ -35,9 +36,13 @@ const PRO_FEATURES = [
 
 export function UpgradeDialog({ open, onOpenChange }: UpgradeDialogProps) {
   const router = useRouter();
+  const { user: authUser, refreshProStatus } = useAuth();
 
-  const handleActivate = () => {
-    activatePro();
+  const handleActivate = async () => {
+    // Supabase 模式下传入 authUserId，同时更新 localStorage + profiles 表
+    await activatePro(authUser?.id);
+    // 刷新 auth context 中的 isPro
+    await refreshProStatus();
     onOpenChange(false);
     // 刷新当前页面让 Pro 状态生效
     router.refresh();

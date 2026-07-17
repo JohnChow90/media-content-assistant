@@ -6,15 +6,19 @@
  * 订阅 user-store 的变化，提供响应式的用户状态。
  * 监听 'cc:store-change' 事件自动刷新。
  *
- * 兼容性：如果基础版 auth-context 已经创建了 cc_local_user，
- * 但 cc_user_profile 还不存在，会自动迁移一份过来，
- * 让用户不用重新注册就能用 Pro 功能。
+ * 兼容性：
+ * - 本地模式（无 Supabase）：从 localStorage cc_user_profile 读取
+ * - Supabase 模式：从 auth context 读取，自动同步到 localStorage
+ *
+ * 数据优先级：Supabase profiles.is_pro（优先） > localStorage cc_user_profile
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/lib/supabase/auth-context';
 import {
   getCurrentUser,
   registerAccount,
+  writeToStorage,
   type UserProfile,
 } from '@/lib/store/user-store';
 
@@ -32,54 +36,85 @@ export interface UseCurrentUser {
 
 /**
  * 检查基础版的 cc_local_user，如果有就迁移到 cc_user_profile
- * 这样用户用基础版登录后，Pro 功能也能识别到用户身份
  */
 function migrateLocalUserIfNeeded(): UserProfile | null {
   if (typeof window === 'undefined') return null;
-
-  // 已经有 cc_user_profile 就不迁移
   const existing = getCurrentUser();
   if (existing) return existing;
-
-  // 检查基础版的 cc_local_user
   try {
     const raw = localStorage.getItem('cc_local_user');
     if (!raw) return null;
     const localUser = JSON.parse(raw);
     if (!localUser?.email) return null;
-
-    // 用基础版的邮箱注册一个 Pro 版账号
-    // 密码用固定值，因为基础版登录时不校验密码
     return registerAccount(localUser.email, 'cc_default_password_from_local');
   } catch {
     return null;
   }
 }
 
+/**
+ * 从 auth context 创建本地 UserProfile（Supabase 模式下使用）
+ * 这样前端组件（分布页、onboarding 弹窗）能保持一致的 user 对象
+ */
+function createProfileFromAuth(
+  authUser: { id: string; email?: string | null },
+  isPro: boolean,
+): UserProfile {
+  return {
+    id: authUser.id,
+    email: authUser.email || '',
+    displayName: authUser.email?.split('@')[0] || '用户',
+    passwordHash: '',
+    primaryPlatform: null, // localStorage 中已有则保留，没有则 null（触发 onboarding）
+    isPro,
+    proActivatedAt: isPro ? new Date().toISOString() : null,
+    createdAt: new Date().toISOString(),
+    lastLoginAt: new Date().toISOString(),
+  };
+}
+
 export function useCurrentUser(): UseCurrentUser {
+  const { isConfigured, isPro: supabaseIsPro, user: authUser } = useAuth();
+
   const [user, setUser] = useState<UserProfile | null>(null);
   const [ready, setReady] = useState(false);
 
   const refresh = useCallback(() => {
     // 先尝试迁移基础版用户
     migrateLocalUserIfNeeded();
-    setUser(getCurrentUser());
-    setReady(true);
-  }, []);
 
-  // B19: SSR-safe 客户端用户初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
+    if (isConfigured && authUser) {
+      // ─── Supabase 模式 ──────────────────────────────────
+      const localUser = getCurrentUser();
+
+      if (localUser) {
+        // 已有本地 profile：用服务端 isPro 覆盖
+        localUser.isPro = supabaseIsPro;
+        // 同步写回 localStorage，保持一致性
+        writeToStorage(localUser);
+        setUser(localUser);
+      } else {
+        // 无本地 profile（刚注册的 Supabase 用户）：从 auth context 创建
+        const profile = createProfileFromAuth(authUser, supabaseIsPro);
+        writeToStorage(profile);
+        setUser(profile);
+      }
+    } else {
+      // ─── 本地模式 ──────────────────────────────────────
+      setUser(getCurrentUser());
+    }
+
+    setReady(true);
+  }, [isConfigured, supabaseIsPro, authUser]);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
-    // 监听 store 变化（A8 修复后 user-store 用 'user-profile' 通道）
-    // 必须过滤 store 名，否则 chat-history 等其他 store 变化会
-    // 同步触发 refresh → setState，撞上别的组件渲染周期导致报错
     const handler = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail?.store === 'user-profile') refresh();
     };
     window.addEventListener('cc:store-change', handler);
-    // 页面重新可见时刷新（处理多 tab 场景）
     const visibilityHandler = () => {
       if (document.visibilityState === 'visible') refresh();
     };

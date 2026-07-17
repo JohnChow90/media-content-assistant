@@ -60,7 +60,7 @@ export function PlatformOnboarding({
   const [selected, setSelected] = useState<PlatformCode | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!selected) return;
     setSubmitting(true);
     try {

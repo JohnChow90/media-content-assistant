@@ -9,12 +9,14 @@ interface AuthContextType {
   profile: Profile | null;
   team: Team | null;
   teamRole: TeamMember['role'] | null;
+  isPro: boolean;
   isLoading: boolean;
   isConfigured: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, displayName?: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  refreshProStatus: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -35,6 +37,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [teamRole, setTeamRole] = useState<TeamMember['role'] | null>(null);
   const [isLoading, setIsLoading] = useState(() => !hasSupabaseConfig() ? false : true);
   const isConfigured = hasSupabaseConfig();
+
+  const isPro = profile?.is_pro ?? false;
 
   // C6: 本地模式下客户端挂载后从 localStorage 读取 user
   useEffect(() => {
@@ -92,6 +96,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await loadUserData(user.id);
     }
   }, [user, loadUserData]);
+
+  /** 只刷新 Pro 状态（轻量，不重载整个 profile） */
+  const refreshProStatus = useCallback(async () => {
+    if (!isConfigured || !user) return;
+    try {
+      const { createClient } = await import('./client');
+      const supabase = createClient();
+      const { data } = await supabase
+        .from('profiles')
+        .select('is_pro')
+        .eq('id', user.id)
+        .single();
+      if (data && profile) {
+        setProfile({ ...profile, is_pro: data.is_pro });
+      }
+    } catch {
+      // 静默失败，下次 refreshProfile 时会同步
+    }
+  }, [isConfigured, user, profile]);
 
   useEffect(() => {
     if (!isConfigured) {
@@ -211,12 +234,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profile,
         team,
         teamRole,
+        isPro,
         isLoading,
         isConfigured,
         signIn,
         signUp,
         signOut,
         refreshProfile,
+        refreshProStatus,
       }}
     >
       {children}
