@@ -132,7 +132,7 @@ function readFromStorage(): UserProfile | null {
   return getFromStorage<UserProfile | null>(STORAGE_KEY, null);
 }
 
-function writeToStorage(profile: UserProfile | null): void {
+export function writeToStorage(profile: UserProfile | null): void {
   if (typeof window === 'undefined') return;
   if (profile === null) {
     localStorage.removeItem(STORAGE_KEY);
@@ -224,13 +224,32 @@ export function setPrimaryPlatform(
 
 /**
  * 激活 Pro（当前阶段手动激活，未来接支付回调）
+ *
+ * 双写策略：
+ * - localStorage cc_user_profile（本地模式兼容）
+ * - Supabase profiles.is_pro（Supabase 模式）
  */
-export function activatePro(): UserProfile {
+export async function activatePro(
+  /** Supabase auth user ID（Supabase 模式下传入，用于更新 profiles 表） */
+  supabaseUserId?: string,
+): Promise<UserProfile> {
   const profile = readFromStorage();
   if (!profile) throw new Error('未登录');
   profile.isPro = true;
   profile.proActivatedAt = new Date().toISOString();
   writeToStorage(profile);
+
+  // 如果提供了 Supabase userId，同步更新 profiles 表
+  if (supabaseUserId) {
+    try {
+      const { createClient } = await import('@/lib/supabase/client');
+      const supabase = createClient();
+      await supabase.from('profiles').update({ is_pro: true }).eq('id', supabaseUserId);
+    } catch {
+      // localStorage 优先，Supabase 同步失败不影响体验
+    }
+  }
+
   return profile;
 }
 

@@ -16,6 +16,7 @@ CREATE TABLE profiles (
   email TEXT NOT NULL,
   display_name TEXT,
   avatar_url TEXT,
+  is_pro BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
