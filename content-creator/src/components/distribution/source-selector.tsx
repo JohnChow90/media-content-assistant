@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Search, RefreshCw, PenLine, Loader2, FileText } from "lucide-react";
+import { Search, RefreshCw, PenLine, Loader2, FileText, FileClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getWeChatDraftList, type WeChatDraft } from "@/lib/services/wechat-client";
+import { Badge } from "@/components/ui/badge";
+import { getDraftsWithResolvedImages } from "@/lib/store/drafts";
+import type { Draft } from "@/lib/types/workflow";
 
 interface SourceSelectorProps {
   onSelect: (title: string, content: string) => void;
@@ -12,7 +14,7 @@ interface SourceSelectorProps {
 }
 
 export function SourceSelector({ onSelect, selected }: SourceSelectorProps) {
-  const [drafts, setDrafts] = useState<WeChatDraft[]>([]);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [manualTitle, setManualTitle] = useState("");
@@ -22,31 +24,39 @@ export function SourceSelector({ onSelect, selected }: SourceSelectorProps) {
   const loadDrafts = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await getWeChatDraftList(0, 20);
-      setDrafts(result?.item || []);
+      // 读取系统内草稿箱（cc_drafts），解析图片 URL 用于 UI 显示
+      const list = await getDraftsWithResolvedImages();
+      setDrafts(list);
     } catch {
-      // 微信 API 未配置时静默失败
       setDrafts([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // B19: 这是 fetch-on-mount 初始化（挂载后加载草稿列表），
+  // B19: fetch-on-mount 初始化（挂载后加载草稿列表），
   // 不属于 derive state 反模式，加 eslint-disable 规避 react-hooks/set-state-in-effect。
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadDrafts();
   }, [loadDrafts]);
 
+  // 监听草稿箱变化（其他页面创建/编辑草稿后能同步）
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.store === 'drafts') loadDrafts();
+    };
+    window.addEventListener('cc:store-change', handler);
+    return () => window.removeEventListener('cc:store-change', handler);
+  }, [loadDrafts]);
+
   const filteredDrafts = drafts.filter((d) => {
     if (!search) return true;
-    const first = d.content.news_item[0];
-    if (!first) return false;
     const q = search.toLowerCase();
     return (
-      first.title.toLowerCase().includes(q) ||
-      first.digest.toLowerCase().includes(q)
+      d.title.toLowerCase().includes(q) ||
+      (d.summary || '').toLowerCase().includes(q)
     );
   });
 
@@ -83,6 +93,16 @@ export function SourceSelector({ onSelect, selected }: SourceSelectorProps) {
           <FileText size={16} strokeWidth={1.75} />
           选择文章来源
         </h3>
+        <p
+          className="mt-1"
+          style={{
+            fontFamily: 'var(--font-sans)',
+            fontSize: 11,
+            color: 'var(--muted-foreground)',
+          }}
+        >
+          从系统草稿箱选择已创作的文章，或手动输入内容
+        </p>
       </div>
 
       {/* 草稿箱搜索 */}
@@ -123,7 +143,7 @@ export function SourceSelector({ onSelect, selected }: SourceSelectorProps) {
             </span>
           </div>
         ) : filteredDrafts.length === 0 ? (
-          <p
+          <div
             className="py-6 text-center"
             style={{
               fontFamily: 'var(--font-sans)',
@@ -131,15 +151,18 @@ export function SourceSelector({ onSelect, selected }: SourceSelectorProps) {
               color: 'var(--muted-foreground)',
             }}
           >
-            {search ? '没有匹配的草稿' : '暂无草稿，请先配置微信公众号或手动输入'}
-          </p>
+            <FileClock className="size-6 mx-auto mb-2 opacity-40" />
+            <p>{search ? '没有匹配的草稿' : '草稿箱为空'}</p>
+            <p className="mt-1 opacity-70">
+              先到「草稿箱」创建文章，或使用下方手动输入
+            </p>
+          </div>
         ) : (
           filteredDrafts.map((draft) => {
-            const first = draft.content.news_item[0];
-            const isActive = activeDraftId === draft.media_id;
+            const isActive = activeDraftId === draft.id;
             return (
               <button
-                key={draft.media_id}
+                key={draft.id}
                 type="button"
                 className="text-left p-3 rounded-lg cursor-pointer btn-press transition-colors"
                 style={{
@@ -149,31 +172,50 @@ export function SourceSelector({ onSelect, selected }: SourceSelectorProps) {
                     : '1px solid var(--border)',
                 }}
                 onClick={() => {
-                  setActiveDraftId(draft.media_id);
-                  onSelect(first.title, first.content);
+                  setActiveDraftId(draft.id);
+                  onSelect(draft.title, draft.content);
                 }}
               >
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <p
+                    className="truncate flex-1"
+                    style={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: 'var(--foreground)',
+                    }}
+                  >
+                    {draft.title}
+                  </p>
+                  {draft.status === 'published' && (
+                    <Badge variant="secondary" className="shrink-0 text-[9px] px-1 py-0">
+                      已发布
+                    </Badge>
+                  )}
+                </div>
                 <p
                   className="truncate"
-                  style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: 'var(--foreground)',
-                  }}
-                >
-                  {first.title}
-                </p>
-                <p
-                  className="mt-0.5 truncate"
                   style={{
                     fontFamily: 'var(--font-serif)',
                     fontSize: 12,
                     color: 'var(--muted-foreground)',
                   }}
                 >
-                  {first.digest || first.title}
+                  {draft.summary || draft.title}
                 </p>
+                <div
+                  className="mt-1 flex items-center gap-2"
+                  style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 10,
+                    color: 'var(--muted-foreground)',
+                  }}
+                >
+                  <span>{draft.wordCount} 字</span>
+                  <span>·</span>
+                  <span>{new Date(draft.updatedAt).toLocaleDateString('zh-CN')}</span>
+                </div>
               </button>
             );
           })

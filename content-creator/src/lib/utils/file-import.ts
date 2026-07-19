@@ -758,8 +758,6 @@ function parseCSVImport(text: string, _fileName?: string, targetModule?: ImportM
     throw new Error('CSV 文件没有数据行');
   }
 
-  const headerStr = headers.join(',').toLowerCase();
-
   // 用户必须明确选择目标模块，不再自动识别
   if (!targetModule) {
     throw new Error('请先选择导入到哪个模块');

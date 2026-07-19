@@ -1,16 +1,16 @@
 import { createClient } from '@/lib/supabase/client';
-import type { 
-  Topic, 
-  InsertTables, 
+import type {
+  Topic,
+  InsertTables,
   UpdateTables,
   Schedule,
   HotTopic,
   KnowledgeArticle,
   PlatformRule,
   ViolationWord,
-  Team
+  Team,
 } from '@/lib/supabase/database.types';
-import type { TopicStatus, Priority } from '@/lib/constants/status';
+import type { TopicStatus } from '@/lib/constants/status';
 
 const supabase = createClient();
 

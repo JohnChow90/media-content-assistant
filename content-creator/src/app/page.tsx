@@ -1,6 +1,10 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Sparkles, Share2, BarChart3, CalendarCheck } from 'lucide-react';
+import { Sparkles, Share2, BarChart3, CalendarCheck, Crown } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { useCurrentUser } from '@/lib/hooks/use-current-user';
 
 const features = [
   { icon: Sparkles, title: 'AI智能选题', desc: '基于热点趋势与读者画像，智能推荐高潜力选题方向' },
@@ -10,6 +14,20 @@ const features = [
 ];
 
 export default function Home() {
+  // P5 修复：统一走 useCurrentUser，兼容本地模式和 Supabase 模式
+  // 避免直接调 getCurrentUser() 导致 Supabase 模式下 isPro 状态不准
+  const { user, ready, isPro } = useCurrentUser();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
+
+  const isLoggedIn = mounted && ready && !!user;
+  const displayName = user?.displayName || user?.email?.split('@')[0] || '用户';
+  const initial = displayName.charAt(0).toUpperCase();
+
   return (
     <main className="min-h-screen antialiased">
       {/* ── Navigation ── */}
@@ -28,18 +46,51 @@ export default function Home() {
             >
               功能介绍
             </Link>
-            <Link
-              href="/login"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              登录
-            </Link>
-            <Link
-              href="/register"
-              className="btn-press inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-card transition-colors hover:bg-primary/90"
-            >
-              注册
-            </Link>
+            {isLoggedIn ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  className="btn-press inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-card transition-colors hover:bg-primary/90"
+                >
+                  立即开始
+                </Link>
+                {/* 静态用户头像（非交互，仅展示登录状态） */}
+                <div className="relative" title={`${displayName}${isPro ? ' · Pro' : ''}`}>
+                  <div
+                    className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                      isPro
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-primary/10 text-primary'
+                    }`}
+                  >
+                    {initial}
+                  </div>
+                  {isPro && (
+                    <span
+                      className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-amber-500 text-white ring-2 ring-background"
+                      title="Pro 用户"
+                    >
+                      <Crown className="size-2.5" />
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  登录
+                </Link>
+                <Link
+                  href="/register"
+                  className="btn-press inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-card transition-colors hover:bg-primary/90"
+                >
+                  注册
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </nav>

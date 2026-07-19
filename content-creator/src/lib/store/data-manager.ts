@@ -397,10 +397,9 @@ export async function importModuleData(file: File, moduleName: keyof typeof STOR
   try {
     const text = await file.text();
     const parsed = JSON.parse(text);
-    
-    const backup = parsed as StorageBackup | unknown[];
-    const data = Array.isArray(parsed) 
-      ? { [moduleName]: parsed } 
+
+    const data = Array.isArray(parsed)
+      ? { [moduleName]: parsed }
       : 'data' in (parsed as object)
         ? ((parsed as StorageBackup).data as Record<string, unknown>)
         : (parsed as Record<string, unknown>);

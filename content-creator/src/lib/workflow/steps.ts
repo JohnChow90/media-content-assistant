@@ -21,7 +21,6 @@ import {
 } from '@/lib/store/topics';
 import {
   createDraft,
-  updateDraft,
   updateDraftStatus,
 } from '@/lib/store/drafts';
 import {

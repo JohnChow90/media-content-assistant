@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { BreadcrumbNav } from "@/components/layout/breadcrumb-nav";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { UserMenu } from "@/components/layout/user-menu";
 
 interface TopBarProps {
   sidebarCollapsed: boolean;
@@ -35,12 +36,7 @@ export function TopBar({ sidebarCollapsed }: TopBarProps) {
           />
         </div>
         <ThemeToggle />
-        <div
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-semibold"
-          title="个人账户"
-        >
-          P
-        </div>
+        <UserMenu />
       </div>
     </header>
   );

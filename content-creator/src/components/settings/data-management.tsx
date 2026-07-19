@@ -7,7 +7,6 @@ import {
   getStorageInfo,
   getTotalStorageUsage,
   clearAllData,
-  clearModuleData,
   cleanupInvalidData,
   type StorageInfo,
 } from '@/lib/store/data-manager';

@@ -37,24 +37,6 @@ function isDatabaseAvailable(): boolean {
   return !!(url && key && url !== 'your-supabase-project-url');
 }
 
-function convertLocalToDbTopic(local: LocalTopic, teamId: string): Omit<Topic, 'created_by'> {
-  return {
-    id: local.id,
-    team_id: teamId,
-    title: local.title,
-    description: local.description,
-    content: local.content,
-    status: local.status as Topic['status'],
-    priority: local.priority as Topic['priority'],
-    platform: local.platform,
-    tags: local.tags,
-    hot_topic_id: local.hotTopicId || null,
-    scheduled_date: local.scheduledDate || null,
-    created_at: local.createdAt,
-    updated_at: local.updatedAt,
-  };
-}
-
 function convertDbToLocalTopic(db: Topic): LocalTopic {
   return {
     id: db.id,

@@ -28,7 +28,6 @@ function useChatLogic() {
   const [activeModelId, setActiveModelId] = useState<string>('');
   const [models, setModels] = useState<AIModel[]>([]);
   const [systemPrompt, setSystemPrompt] = useState('');
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const pathname = usePathname();
@@ -41,7 +40,6 @@ function useChatLogic() {
     setActiveModelId(settings.activeModelId);
     setModels(settings.models);
     setSystemPrompt(settings.systemPrompt);
-    setSettingsLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -339,13 +337,11 @@ function ChatBody({
   messages,
   isStreaming,
   scrollRef,
-  onQuickAction,
   modelName,
 }: {
   messages: AIChatMessage[];
   isStreaming: boolean;
   scrollRef: React.RefObject<HTMLDivElement | null>;
-  onQuickAction: (prompt: string) => void;
   modelName?: string;
 }) {
   return (
@@ -367,13 +363,11 @@ function ChatBody({
 }
 
 function ChatFooter({
-  messages,
   isStreaming,
   onQuickAction,
   onSend,
   onStop,
 }: {
-  messages: AIChatMessage[];
   isStreaming: boolean;
   onQuickAction: (prompt: string) => void;
   onSend: (content: string) => void;
@@ -433,12 +427,10 @@ function AIDesktopPanel({ open, onClose }: AIPanelProps) {
         messages={messages}
         isStreaming={isStreaming}
         scrollRef={scrollRef}
-        onQuickAction={handleQuickAction}
         modelName={modelName}
       />
 
       <ChatFooter
-        messages={messages}
         isStreaming={isStreaming}
         onQuickAction={handleQuickAction}
         onSend={sendMessage}
@@ -498,11 +490,9 @@ function AIMobilePanel({ open, onClose }: AIPanelProps) {
           isStreaming={isStreaming}
           modelName={modelName}
           scrollRef={scrollRef}
-          onQuickAction={handleQuickAction}
         />
 
         <ChatFooter
-          messages={messages}
           isStreaming={isStreaming}
           onQuickAction={handleQuickAction}
           onSend={sendMessage}

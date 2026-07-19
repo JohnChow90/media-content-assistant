@@ -35,7 +35,8 @@ export interface UseCurrentUser {
 }
 
 /**
- * 检查基础版的 cc_local_user，如果有就迁移到 cc_user_profile
+ * 旧版迁移：cc_local_user → cc_user_profile
+ * P3 修复后 auth-context 已统一用 user-store，但保留迁移逻辑兼容老用户
  */
 function migrateLocalUserIfNeeded(): UserProfile | null {
   if (typeof window === 'undefined') return null;
@@ -46,7 +47,9 @@ function migrateLocalUserIfNeeded(): UserProfile | null {
     if (!raw) return null;
     const localUser = JSON.parse(raw);
     if (!localUser?.email) return null;
-    return registerAccount(localUser.email, 'cc_default_password_from_local');
+    // 旧版 cc_local_user 无密码字段，迁移时用 email 作默认密码
+    // 用户后续可登录时用 email 当密码进入系统
+    return registerAccount(localUser.email, localUser.email);
   } catch {
     return null;
   }

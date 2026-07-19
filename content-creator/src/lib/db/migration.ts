@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
-import type { Team, Topic, Schedule, HotTopic, KnowledgeArticle, PlatformRule, ViolationWord } from '@/lib/supabase/database.types';
+import type { Topic, Schedule } from '@/lib/supabase/database.types';
 import { getFromStorage } from '@/lib/utils/storage';
 import { clearAllData } from '@/lib/store/data-manager';
 

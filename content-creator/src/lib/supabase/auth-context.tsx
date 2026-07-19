@@ -41,18 +41,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isPro = profile?.is_pro ?? false;
 
   // C6: 本地模式下客户端挂载后从 localStorage 读取 user
+  // P3 修复：本地模式统一走 user-store（cc_user_profile），不再读 cc_local_user
   useEffect(() => {
     if (isConfigured) return; // 配置了 supabase 时由下方 supabase init 处理
-    const localUserData = localStorage.getItem('cc_local_user');
-    if (localUserData) {
-      try {
-        const { email } = JSON.parse(localUserData);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setUser({ id: 'local-user', email, user_metadata: {} } as unknown as User);
-      } catch {
-        // 损坏的 localUserData 忽略
+    let mounted = true;
+    (async () => {
+      const { getCurrentUser } = await import('@/lib/store/user-store');
+      if (!mounted) return;
+      const profile = getCurrentUser();
+      if (profile) {
+        setUser({
+          id: profile.id,
+          email: profile.email,
+          user_metadata: { display_name: profile.displayName },
+        } as unknown as User);
       }
-    }
+    })();
+    return () => { mounted = false; };
   }, [isConfigured]);
 
   const loadUserData = useCallback(async (userId: string) => {
@@ -164,11 +169,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     if (!isConfigured) {
-      // 本地单用户模式：直接登录成功
-      const localUser = { id: 'local-user', email, user_metadata: { display_name: email.split('@')[0] } } as unknown as User;
-      setUser(localUser);
-      localStorage.setItem('cc_local_user', JSON.stringify({ email }));
-      return { error: null };
+      // P3 修复：本地模式统一走 user-store.signIn，校验密码哈希
+      try {
+        const { signIn: localSignIn } = await import('@/lib/store/user-store');
+        const profile = localSignIn(email, password);
+        setUser({
+          id: profile.id,
+          email: profile.email,
+          user_metadata: { display_name: profile.displayName },
+        } as unknown as User);
+        return { error: null };
+      } catch (error) {
+        return { error: error instanceof Error ? error : new Error('登录失败') };
+      }
     }
     try {
       const { createClient } = await import('./client');
@@ -182,11 +195,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = async (email: string, password: string, displayName?: string) => {
     if (!isConfigured) {
-      // 本地单用户模式：注册成功，直接登录
-      const localUser = { id: 'local-user', email, user_metadata: { display_name: displayName || email.split('@')[0] } } as unknown as User;
-      setUser(localUser);
-      localStorage.setItem('cc_local_user', JSON.stringify({ email, displayName }));
-      return { error: null };
+      // P3 修复：本地模式统一走 user-store.registerAccount
+      try {
+        const { registerAccount } = await import('@/lib/store/user-store');
+        const profile = registerAccount(email, password, displayName);
+        setUser({
+          id: profile.id,
+          email: profile.email,
+          user_metadata: { display_name: profile.displayName },
+        } as unknown as User);
+        return { error: null };
+      } catch (error) {
+        return { error: error instanceof Error ? error : new Error('注册失败') };
+      }
     }
     try {
       const { createClient } = await import('./client');
@@ -206,12 +227,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     if (!isConfigured) {
+      // P3 修复：本地模式统一走 user-store.signOut，清 cc_user_profile
+      // cc_local_user 是旧版残留，兼容性清理
+      try {
+        const { signOut: localSignOut } = await import('@/lib/store/user-store');
+        localSignOut();
+        localStorage.removeItem('cc_local_user');
+      } catch {
+        // 静默失败
+      }
       setUser(null);
       setProfile(null);
       setTeam(null);
       setTeamRole(null);
-      localStorage.removeItem('cc_local_user');
-      // 不需要 reload/server call
       return;
     }
     try {
