@@ -42,11 +42,14 @@ export function useKnowledgeArticles(filters?: KnowledgeFilters): UseKnowledgeAr
     return () => window.removeEventListener('cc:store-change', handler);
   }, [mutate]);
 
+  // B6 修复：解构 filters 为原始类型依赖
+  const category = filters?.category;
+
   const articles = useMemo(() => {
     void version;
     if (!mounted) return [];
-    return getArticles(filters);
-  }, [filters, version, mounted]);
+    return getArticles(category ? { category } : undefined);
+  }, [category, version, mounted]);
 
   return { articles, isLoading: !mounted, mutate };
 }

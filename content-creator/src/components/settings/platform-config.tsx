@@ -1,34 +1,45 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { Platform } from '@/lib/types';
 import {
   getPlatforms,
   updatePlatform,
   resetPlatforms,
 } from '@/lib/store/platforms';
+import { useMounted } from '@/lib/hooks/use-mounted';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { RotateCcw, Save, Check, ChevronDown, ChevronUp, CircleHelp, Eye, EyeOff } from 'lucide-react';
-import { WechatIcon, ToutiaoIcon, BaijiahaoIcon, PengpaiIcon } from '@/components/icons/platform-logos';
+import { WechatIcon } from '@/components/icons/platform-logos';
 
 /** 平台 Logo 映射 */
 const PLATFORM_LOGOS: Record<string, React.FC<{ className?: string; size?: number; style?: React.CSSProperties }>> = {
   wechat: WechatIcon,
-  toutiao: ToutiaoIcon,
-  baijiahao: BaijiahaoIcon,
-  pengpai: PengpaiIcon,
 };
 
 export function PlatformConfig() {
-  const [platforms, setPlatforms] = useState<Platform[]>(() => getPlatforms());
+  // B3 修复：原代码 `useState(() => getPlatforms())` 在 render 阶段读 localStorage，
+  // SSR 返回空数组，客户端 hydration 时返回已保存配置，触发 hydration mismatch。
+  // 改为初始值用空数组，useEffect 在客户端挂载后再加载真实配置。
+  const [platforms, setPlatforms] = useState<Platform[]>([]);
   const [saved, setSaved] = useState(false);
   /** 记录哪些平台展开了 API 配置 */
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   /** 记录哪些密钥字段当前可见 */
   const [visibleSecrets, setVisibleSecrets] = useState<Record<string, boolean>>({});
+
+  // B3 修复：客户端挂载后加载平台配置
+  // B19: SSR-safe 客户端配置初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPlatforms(getPlatforms());
+  }, []);
+
+  /** mounted 标记，用于避免 hydration mismatch（仅客户端渲染真实数据后才交互） */
+  useMounted();
 
   /** 切换平台启用状态 */
   const handleToggle = useCallback((code: string, enabled: boolean) => {
@@ -70,12 +81,31 @@ export function PlatformConfig() {
     setSaved(false);
   }, []);
 
-  /** 保存配置到 localStorage */
+  /** 保存配置到 localStorage
+   *
+   * A3 修复：敏感字段（secret: true）不再写入 localStorage。
+   * 微信 AppSecret/Token/EncodingAESKey 等只显示掩码，实际值由服务端
+   * 通过 process.env.WECHAT_APP_* 读取，客户端完全不应接触。
+   * 客户端保存的敏感字段为空字符串（已脱敏），不影响业务。 */
   const handleSave = useCallback(() => {
     platforms.forEach((p) => {
+      const safeApiValues: Record<string, string> = {};
+      for (const field of p.apiFields) {
+        const value = p.apiValues[field.key] || '';
+        if (field.secret && !value) {
+          // 敏感字段为空时不写入，保留原有空值
+          safeApiValues[field.key] = '';
+        } else if (field.secret) {
+          // 敏感字段有值：仅保存掩码占位（实际值不入 localStorage）
+          // 服务端实际从 process.env 读取，这里只用于 UI 显示"已配置"状态
+          safeApiValues[field.key] = value ? '••••••••' : '';
+        } else {
+          safeApiValues[field.key] = value;
+        }
+      }
       updatePlatform(p.code, {
         enabled: p.enabled,
-        apiValues: p.apiValues,
+        apiValues: safeApiValues,
       });
     });
     setSaved(true);
@@ -135,7 +165,7 @@ export function PlatformConfig() {
           return (
             <div
               key={platform.code}
-              className="rounded-2xl border border-black/[0.06] bg-card transition-all hover:border-black/[0.12] hover:shadow-sm"
+              className="rounded-2xl border border-border/60 bg-card transition-all hover:border-border hover:shadow-card"
             >
               {/* 平台信息头部 */}
               <div className="flex items-center gap-4 p-5">
@@ -156,12 +186,12 @@ export function PlatformConfig() {
                       {platform.name}
                     </h3>
                     {configured && (
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-600">
+                      <span className="inline-flex items-center rounded-full bg-[var(--success-50)] px-2 py-0.5 text-[11px] font-medium text-success">
                         已配置
                       </span>
                     )}
                     {partial && (
-                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-600">
+                      <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-warning">
                         部分配置
                       </span>
                     )}
@@ -196,7 +226,7 @@ export function PlatformConfig() {
 
               {/* API 参数配置区域（可展开） */}
               {isExpanded && platform.apiFields.length > 0 && (
-                <div className="border-t border-black/[0.06] bg-muted/30 px-5 py-4">
+                <div className="border-t border-border/60 bg-muted/30 px-5 py-4">
                   <div className="mb-3 flex items-center gap-2">
                     <h4 className="text-sm font-medium">API 接入配置</h4>
                     <span className="text-[11px] text-muted-foreground">
@@ -215,7 +245,7 @@ export function PlatformConfig() {
                               {field.label}
                             </label>
                             {field.required && (
-                              <span className="text-[10px] font-medium text-red-500">
+                              <span className="text-[10px] font-medium text-destructive">
                                 必填
                               </span>
                             )}
@@ -288,13 +318,13 @@ export function PlatformConfig() {
 
                   {/* 注意事项 */}
                   {platform.notes && platform.notes.length > 0 && (
-                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-                      <div className="mb-2 text-xs font-medium text-amber-800">
+                    <div className="mt-4 rounded-lg border border-warning/30 bg-brand-50 px-4 py-3">
+                      <div className="mb-2 text-xs font-medium text-warning">
                         ⚠️ 注意事项
                       </div>
                       <ul className="flex flex-col gap-1.5">
                         {platform.notes.map((note, index) => (
-                          <li key={index} className="text-[11px] leading-relaxed text-amber-700">
+                          <li key={index} className="text-[11px] leading-relaxed text-foreground/70">
                             {index + 1}. {note}
                           </li>
                         ))}

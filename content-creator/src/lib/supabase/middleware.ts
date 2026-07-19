@@ -45,7 +45,21 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Protected routes - redirect to login if not authenticated
-  const protectedPaths = ['/topics', '/schedules', '/hot-topics', '/knowledge', '/rules', '/analytics', '/settings'];
+  // 列表必须覆盖 (dashboard) 路由组下所有页面路径，否则未登录用户可直接访问
+  const protectedPaths = [
+    '/dashboard',
+    '/topics',
+    '/drafts',
+    '/distribution',
+    '/wechat-drafts',
+    '/chat',
+    '/knowledge',
+    '/platform-rules',
+    '/hot-topics',
+    '/workflow',
+    '/settings',
+    '/calendar',
+  ];
   const isProtectedPath = protectedPaths.some(path =>
     request.nextUrl.pathname.startsWith(path)
   );

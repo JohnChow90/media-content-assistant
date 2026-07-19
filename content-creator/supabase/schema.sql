@@ -16,6 +16,7 @@ CREATE TABLE profiles (
   email TEXT NOT NULL,
   display_name TEXT,
   avatar_url TEXT,
+  is_pro BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -467,15 +468,16 @@ CREATE OR REPLACE FUNCTION create_personal_team()
 RETURNS TRIGGER AS $$
 DECLARE
   team_slug TEXT;
+  new_team_id UUID;
 BEGIN
   team_slug := 'personal-' || NEW.id::text;
   
   INSERT INTO public.teams (name, slug, owner_id)
   VALUES ('个人空间', team_slug, NEW.id)
-  RETURNING id INTO team_slug;
+  RETURNING id INTO new_team_id;
   
   INSERT INTO public.team_members (team_id, user_id, role)
-  VALUES (team_slug, NEW.id, 'owner');
+  VALUES (new_team_id, NEW.id, 'owner');
   
   RETURN NEW;
 END;

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, MessageSquare, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { APP_CONFIG } from "@/lib/config";
-import { NAV_ITEMS } from "@/lib/constants/navigation";
+import { NAV_ITEMS, PRO_NAV_ITEMS } from "@/lib/constants/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -25,6 +25,7 @@ const NAV_GROUPS = [
   { label: "运营", items: NAV_ITEMS.slice(4, 7) },
   { label: "AI", items: NAV_ITEMS.slice(7, 8) },
   { label: "系统", items: NAV_ITEMS.slice(8) },
+  { label: "Pro 升级版", items: PRO_NAV_ITEMS },
 ];
 
 function NavLink({
@@ -38,9 +39,9 @@ function NavLink({
   onSubmenuToggle,
 }: {
   href: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   label: string;
-  badge?: string;
+  badge?: string | number;
   collapsed: boolean;
   isActive: boolean;
   hasSubmenu?: boolean;
@@ -50,22 +51,17 @@ function NavLink({
     <Link
       href={href}
       className={cn(
-        "group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
+        "group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-200",
         isActive
-          ? "text-primary"
+          ? "bg-popover text-foreground border border-sidebar-border shadow-xs"
           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       )}
     >
-      {/* Active indicator bar */}
-      {isActive && (
-        <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-primary shadow-[0_0_8px_0] shadow-primary/50 animate-pulse-soft" />
-      )}
-
       <Icon
         className={cn(
           "size-[18px] shrink-0 transition-all duration-200",
           isActive
-            ? "text-primary drop-shadow-[0_0_6px_var(--color-primary)/0.3]"
+            ? "text-primary"
             : "text-muted-foreground group-hover:text-sidebar-foreground"
         )}
       />
@@ -78,7 +74,7 @@ function NavLink({
         {label}
       </span>
       {!collapsed && badge && (
-        <span className="ml-auto flex size-5 items-center justify-center rounded-full bg-primary/12 px-1.5 text-[10px] font-semibold text-primary">
+        <span className="ml-auto flex size-5 items-center justify-center rounded-full bg-brand-50 px-1.5 text-[10px] font-semibold text-primary">
           {badge}
         </span>
       )}
@@ -128,7 +124,7 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 z-40 flex h-full flex-col bg-sidebar backdrop-blur-xl border-r border-sidebar-border transition-all duration-350 ease-out md:flex",
+        "fixed left-0 top-0 z-40 flex h-full flex-col bg-sidebar border-r border-sidebar-border transition-all duration-350 ease-out md:flex",
         collapsed ? "w-[72px]" : "w-56",
         "max-md:hidden"
       )}
@@ -175,21 +171,18 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
                         <Link
                           href="/chat"
                           className={cn(
-                            "group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200",
+                            "group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-200",
                             isChatActive
-                              ? "text-primary"
+                              ? "bg-popover text-foreground border border-sidebar-border shadow-xs"
                               : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                           )}
                           onClick={() => setIsChatExpanded(true)}
                         >
-                          {isChatActive && (
-                            <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-primary shadow-[0_0_8px_0] shadow-primary/50 animate-pulse-soft" />
-                          )}
                           <Icon
                             className={cn(
                               "size-[18px] shrink-0 transition-all duration-200",
                               isChatActive
-                                ? "text-primary drop-shadow-[0_0_6px_var(--color-primary)/0.3]"
+                                ? "text-primary"
                                 : "text-muted-foreground group-hover:text-sidebar-foreground"
                             )}
                           />
@@ -225,15 +218,12 @@ export function AppSidebar({ collapsed, onToggle }: AppSidebarProps) {
                                 key={sub.href}
                                 href={sub.href}
                                 className={cn(
-                                  "group relative flex items-center gap-3 rounded-lg pl-9 pr-3 py-[7px] text-sm transition-all duration-200",
+                                  "group relative flex items-center gap-3 rounded-lg pl-9 pr-3 py-[7px] text-sm font-medium transition-all duration-200",
                                   subActive
-                                    ? "text-primary bg-primary/6"
+                                    ? "text-primary bg-popover border border-sidebar-border shadow-xs"
                                     : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                                 )}
                               >
-                                {subActive && (
-                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-0.5 rounded-full bg-primary/60" />
-                                )}
                                 <sub.icon className="size-[15px] shrink-0" />
                                 <span>{sub.label}</span>
                               </Link>

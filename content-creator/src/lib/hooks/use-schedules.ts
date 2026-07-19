@@ -41,18 +41,22 @@ export function useSchedules(filters?: SchedulesFilters): UseSchedulesReturn {
     return () => window.removeEventListener('cc:store-change', handler);
   }, [mutate]);
 
+  // B6 修复：解构 filters 为原始类型依赖
+  const date = filters?.date;
+  const platform = filters?.platform;
+
   const schedules = useMemo(() => {
     void version;
     if (!mounted) return [];
 
     let result = getSchedules();
 
-    if (filters?.date) {
-      result = result.filter((s) => s.date === filters.date);
+    if (date) {
+      result = result.filter((s) => s.date === date);
     }
 
-    if (filters?.platform) {
-      result = result.filter((s) => s.platform === filters.platform);
+    if (platform) {
+      result = result.filter((s) => s.platform === platform);
     }
 
     result.sort((a, b) => {
@@ -62,7 +66,7 @@ export function useSchedules(filters?: SchedulesFilters): UseSchedulesReturn {
     });
 
     return result;
-  }, [filters, version, mounted]);
+  }, [date, platform, version, mounted]);
 
   return { schedules, isLoading: !mounted, mutate };
 }

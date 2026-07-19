@@ -8,6 +8,7 @@ import {
 } from 'date-fns';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/shared/page-header';
 import { ScheduleCalendar } from '@/components/calendar/schedule-calendar';
 import { ScheduleForm, type ScheduleFormData } from '@/components/calendar/schedule-form';
 import { PlatformFilter } from '@/components/calendar/platform-filter';
@@ -122,32 +123,63 @@ export default function CalendarPage() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-6 animate-in-fade">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">排期日历</h1>
-          <p className="mt-1 text-sm text-muted-foreground">管理内容发布排期</p>
-        </div>
-        <Button onClick={handleOpenCreateDialog}>
+    <div className="flex flex-col gap-6 animate-fade-up">
+      <PageHeader title="排期日历" description="管理内容发布排期">
+        <Button onClick={handleOpenCreateDialog} className="btn-press">
           <Plus className="size-4" />
           新建排期
         </Button>
-      </div>
+      </PageHeader>
 
       <PlatformFilter selected={platformFilter} onChange={setPlatformFilter} />
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon-sm" onClick={handlePrevWeek} aria-label="上一周">
-            <ChevronLeft className="size-4" />
-          </Button>
-          <Button variant="outline" size="icon-sm" onClick={handleNextWeek} aria-label="下一周">
-            <ChevronRight className="size-4" />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={handleToday}>
-            今天
-          </Button>
-        </div>
+      {/* 月份导航：圆角胶囊容器 */}
+      <div
+        className="flex items-center gap-1 p-1 rounded-2xl w-fit"
+        style={{
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={handlePrevWeek}
+          className="p-2 rounded-lg cursor-pointer btn-press shrink-0"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'var(--muted-foreground)',
+          }}
+          aria-label="上一周"
+        >
+          <ChevronLeft size={20} strokeWidth={1.75} />
+        </button>
+        <span
+          className="px-3 shrink-0 font-display"
+          style={{
+            fontSize: 20,
+            fontWeight: 500,
+            color: 'var(--foreground)',
+          }}
+        >
+          {format(currentDate, 'yyyy年MM月')}
+        </span>
+        <button
+          type="button"
+          onClick={handleNextWeek}
+          className="p-2 rounded-lg cursor-pointer btn-press shrink-0"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'var(--muted-foreground)',
+          }}
+          aria-label="下一周"
+        >
+          <ChevronRight size={20} strokeWidth={1.75} />
+        </button>
+        <Button variant="ghost" size="sm" onClick={handleToday} className="btn-press">
+          今天
+        </Button>
       </div>
 
       <ScheduleCalendar

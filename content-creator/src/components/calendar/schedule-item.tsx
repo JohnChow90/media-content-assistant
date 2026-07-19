@@ -12,14 +12,15 @@ interface ScheduleItemProps {
 
 export function ScheduleItem({ schedule, onEdit, onDelete }: ScheduleItemProps) {
   const platform = getPlatformByCode(schedule.platform);
-  const platformColor = platform?.color ?? '#6b7280';
+  // 使用 token 替代硬编码颜色；平台色降级到 primary
+  const platformColor = platform?.color ?? 'var(--primary)';
   const platformName = platform?.name ?? schedule.platform;
 
   return (
     <div
       className="group relative rounded-md px-1.5 py-1 text-[11px] cursor-pointer transition-colors"
       style={{
-        backgroundColor: `${platformColor}10`,
+        backgroundColor: `color-mix(in srgb, ${platformColor} 10%, transparent)`,
         borderLeft: `2.5px solid ${platformColor}`,
       }}
       onClick={() => onEdit(schedule)}
@@ -32,13 +33,21 @@ export function ScheduleItem({ schedule, onEdit, onDelete }: ScheduleItemProps) 
         />
         <span
           className="truncate font-medium"
-          style={{ color: platformColor }}
+          style={{
+            fontFamily: 'var(--font-sans)',
+            color: platformColor,
+          }}
         >
           {platformName}
         </span>
         {schedule.time && (
           <>
-            <span className="shrink-0 text-muted-foreground/40">·</span>
+            <span
+              className="shrink-0"
+              style={{ color: 'var(--muted-foreground)', opacity: 0.5 }}
+            >
+              ·
+            </span>
             <span
               className="truncate"
               style={{ color: platformColor }}
@@ -51,27 +60,60 @@ export function ScheduleItem({ schedule, onEdit, onDelete }: ScheduleItemProps) 
 
       {/* 第二行：标题 */}
       {schedule.title && (
-        <div className="mt-0.5 truncate text-foreground/75 leading-tight">
+        <div
+          className="mt-0.5 truncate leading-tight"
+          style={{
+            fontFamily: 'var(--font-sans)',
+            color: 'var(--foreground)',
+            opacity: 0.75,
+          }}
+        >
           {schedule.title}
         </div>
       )}
 
       {/* 操作按钮 */}
-      <div className="absolute right-0.5 top-0.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute right-0.5 top-0.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         <button
-          className="inline-flex size-4 items-center justify-center rounded hover:bg-foreground/10"
+          className="inline-flex size-4 items-center justify-center rounded"
+          style={{ background: 'transparent' }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'var(--muted)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'transparent';
+          }}
           onClick={(e) => { e.stopPropagation(); onEdit(schedule); }}
           aria-label="编辑排期"
         >
-          <Edit className="size-2.5 text-muted-foreground" />
+          <Edit
+            className="size-2.5"
+            style={{ color: 'var(--muted-foreground)' }}
+          />
         </button>
         {onDelete && (
           <button
-            className="inline-flex size-4 items-center justify-center rounded hover:bg-destructive/10"
+            className="inline-flex size-4 items-center justify-center rounded"
+            style={{ background: 'transparent' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'var(--error-50)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent';
+            }}
             onClick={(e) => { e.stopPropagation(); onDelete(schedule); }}
             aria-label="删除排期"
           >
-            <Trash2 className="size-2.5 text-muted-foreground hover:text-destructive" />
+            <Trash2
+              className="size-2.5"
+              style={{ color: 'var(--muted-foreground)' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--destructive)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--muted-foreground)';
+              }}
+            />
           </button>
         )}
       </div>

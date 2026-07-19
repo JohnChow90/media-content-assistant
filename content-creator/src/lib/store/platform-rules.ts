@@ -1,21 +1,5 @@
 import type { PlatformRule, ViolationWord } from '@/lib/types';
-
-// ─── localStorage helpers ────────────────────────────────────────────────────
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
-}
-
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(key, JSON.stringify(value));
-}
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -154,14 +138,14 @@ export async function fetchLatestRulesFromAI(
 
   const platformFilter = platform
     ? `请重点获取 ${platform} 平台的规则`
-    : '请覆盖微信公众号、抖音、百家号、企鹅号 4 个平台';
+    : '请覆盖微信公众号平台';
 
   const prompt = `你是一个平台运营规则专家。请生成当前最新的各平台内容运营规则，要求信息准确、实用。
 
 ${platformFilter}。
 
 返回格式为 JSON 数组，每个元素包含：
-- platform: 平台代码（wechat/toutiao/baijiahao/pengpai）
+- platform: 平台代码（wechat-微信公众号）
 - title: 规则标题，简洁明了
 - content: 规则详细内容，包括具体要求和注意事项
 - category: 分类（内容规范/审核标准/原创保护/广告规范/运营技巧/违规处罚）

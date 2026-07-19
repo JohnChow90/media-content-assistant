@@ -9,6 +9,7 @@ import {
   addModel,
   removeModel,
 } from '@/lib/store/ai-settings';
+import { useMounted } from '@/lib/hooks/use-mounted';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -86,14 +87,25 @@ const EMPTY_FORM: NewModelForm = {
 // ─── 主组件 ──────────────────────────────────────────────────────────────────
 
 export function AIModelConfig() {
-  const [settings, setSettings] = useState<AISettings>(() => getAISettings());
-  const [systemPrompt, setSystemPrompt] = useState(() => getAISettings().systemPrompt);
+  const mounted = useMounted();
+  const [settings, setSettings] = useState<AISettings>({ activeModelId: '', models: [], systemPrompt: '' });
+  const [systemPrompt, setSystemPrompt] = useState('');
   const [visibleKeys, setVisibleKeys] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newModel, setNewModel] = useState<NewModelForm>(EMPTY_FORM);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // mounted 后从 localStorage 加载实际配置，避免 SSR hydration mismatch
+  // B19: SSR-safe 客户端配置初始化，加 eslint-disable 规避 react-hooks/set-state-in-effect
+  useEffect(() => {
+    if (!mounted) return;
+    const s = getAISettings();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSettings(s);
+    setSystemPrompt(s.systemPrompt);
+  }, [mounted]);
 
   useEffect(() => {
     return () => {
@@ -189,12 +201,16 @@ export function AIModelConfig() {
     savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
   }, [settings, systemPrompt]);
 
+  // mount 前不渲染有状态内容，避免 SSR/客户端 hydration mismatch
+  // 注意：必须放在所有 hook 调用之后，否则会触发 "Rendered more hooks than during the previous render"
+  if (!mounted) return null;
+
   const hasModels = settings.models.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
       {/* 系统提示词 */}
-      <div className="rounded-2xl border border-black/[0.06] bg-card p-5">
+      <div className="rounded-2xl border border-border/60 bg-card p-5">
         <div className="flex items-center gap-2">
           <Bot className="size-4 text-muted-foreground" />
           <h3 className="text-sm font-semibold">全局系统提示词</h3>
@@ -271,7 +287,7 @@ export function AIModelConfig() {
 
         {/* 空状态 */}
         {!hasModels && !showAddForm && (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/[0.12] bg-muted/20 py-16">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/70 bg-muted/20 py-16">
             <Bot className="size-10 text-muted-foreground/30" />
             <p className="mt-3 text-sm font-medium text-muted-foreground">
               尚未配置任何模型
@@ -324,7 +340,7 @@ interface ModelFormProps {
 
 function ModelForm({ form, onChange, onProviderSelect, onSubmit, onCancel }: ModelFormProps) {
   return (
-    <div className="rounded-2xl border border-dashed border-black/[0.12] bg-muted/30 p-5">
+    <div className="rounded-2xl border border-dashed border-border/70 bg-muted/30 p-5">
       <h4 className="text-sm font-medium">添加大模型</h4>
       <p className="mt-1 text-xs text-muted-foreground">
         选择 Provider 快速填充接口地址，或手动输入自定义配置
@@ -338,7 +354,7 @@ function ModelForm({ form, onChange, onProviderSelect, onSubmit, onCancel }: Mod
             onClick={() => onProviderSelect(preset.provider)}
             className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${
               form.provider === preset.provider
-                ? `${preset.color} ring-1 ring-black/[0.08] shadow-sm`
+                ? `${preset.color} ring-1 ring-border shadow-sm`
                 : 'bg-muted/60 text-muted-foreground hover:bg-muted'
             }`}
           >
@@ -351,7 +367,7 @@ function ModelForm({ form, onChange, onProviderSelect, onSubmit, onCancel }: Mod
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label className="text-xs text-muted-foreground">
-            模型名称 <span className="text-red-500">*</span>
+            模型名称 <span className="text-destructive">*</span>
           </label>
           <Input
             value={form.name}
@@ -361,7 +377,7 @@ function ModelForm({ form, onChange, onProviderSelect, onSubmit, onCancel }: Mod
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-xs text-muted-foreground">
-            模型 ID <span className="text-red-500">*</span>
+            模型 ID <span className="text-destructive">*</span>
           </label>
           <Input
             value={form.modelId}
@@ -371,7 +387,7 @@ function ModelForm({ form, onChange, onProviderSelect, onSubmit, onCancel }: Mod
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-xs text-muted-foreground">
-            接口地址 <span className="text-red-500">*</span>
+            接口地址 <span className="text-destructive">*</span>
           </label>
           <Input
             value={form.endpoint}
@@ -507,8 +523,8 @@ function ModelCard({
     <div
       className={`rounded-xl border bg-card transition-all ${
         isActive
-          ? 'border-black/[0.15] shadow-sm'
-          : 'border-black/[0.06] hover:border-black/[0.1]'
+          ? 'border-primary/40 shadow-card'
+          : 'border-border/60 hover:border-border'
       }`}
     >
       {/* 头部：星标 + 名称 + Provider + 操作 */}
@@ -523,7 +539,7 @@ function ModelCard({
             <Star
               className={`size-4 transition-colors ${
                 isActive
-                  ? 'fill-yellow-400 text-yellow-400'
+                  ? 'fill-primary text-primary'
                   : 'text-muted-foreground/30'
               }`}
             />
@@ -548,7 +564,7 @@ function ModelCard({
           </button>
           <button
             onClick={() => onRemove(model.id)}
-            className="rounded-md p-1 text-muted-foreground/50 transition-colors hover:bg-red-50 hover:text-red-500"
+            className="rounded-md p-1 text-muted-foreground/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
             aria-label="删除模型"
           >
             <Trash2 className="size-3.5" />
@@ -617,7 +633,7 @@ function ModelCard({
 
       {/* 高级参数（可展开） */}
       {isEditing && (
-        <div className="mt-3 border-t border-black/[0.06] px-4 pb-4 pt-3">
+        <div className="mt-3 border-t border-border/60 px-4 pb-4 pt-3">
           <div className="mb-2 flex items-center gap-1.5">
             <Sliders className="size-3.5 text-muted-foreground" />
             <span className="text-xs font-medium text-muted-foreground">高级参数</span>

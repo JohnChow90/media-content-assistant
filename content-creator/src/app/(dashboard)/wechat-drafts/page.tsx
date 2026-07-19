@@ -6,12 +6,14 @@ import {
   deleteWeChatDraft,
   publishWeChatDraft,
   type WeChatDraft,
-} from "@/lib/services/wechat-api";
+} from "@/lib/services/wechat-client";
+import { sanitizeHtml } from "@/lib/utils/sanitize-html";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   Dialog,
   DialogContent,
@@ -96,24 +98,13 @@ export default function WeChatDraftsPage() {
     }
   }, [pageSize]);
 
-  // 初始加载 - inline data fetching to avoid set-state-in-effect warning
+  // C5 修复：原实现把 loadDrafts 逻辑 inline 复制一份到 useEffect，
+  // 改为直接调用 loadDrafts(0)，消除重复代码（loadDrafts 内部已处理 loading/feedback）
   useEffect(() => {
     if (!mounted) return;
-    (async () => {
-      setLoading(true);
-      try {
-        const result = await getWeChatDraftList(0, pageSize);
-        setDrafts(result.item || []);
-        setTotalCount(result.total_count || 0);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "获取草稿列表失败";
-        setFeedback({ type: "error", message: msg });
-        setTimeout(() => setFeedback(null), 3000);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [mounted, pageSize]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadDrafts(0);
+  }, [mounted, loadDrafts]);
 
   /** 刷新草稿列表 */
   const handleRefresh = async () => {
@@ -194,53 +185,40 @@ export default function WeChatDraftsPage() {
 
   return (
     <div className="space-y-6">
-      {/* 页面标题 */}
-      <div>
-        <div className="flex items-center gap-2">
-          <FileText className="size-5 text-green-600" />
-          <h1 className="text-xl font-semibold">微信草稿箱</h1>
-        </div>
-        <p className="text-sm text-muted-foreground mt-1">
-          管理微信公众号草稿内容
-        </p>
-      </div>
+      <PageHeader title="微信草稿箱" description="管理微信公众号草稿内容">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRefresh}
+          disabled={refreshing}
+          className="btn-press"
+        >
+          <RefreshCw className={`size-3.5 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
+          {refreshing ? "同步中..." : "同步草稿"}
+        </Button>
+      </PageHeader>
 
-      {/* 操作栏 */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex-1 max-w-md">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="搜索草稿标题..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+      {/* 操作栏：搜索 + 统计 */}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="relative flex-1 max-w-md min-w-[220px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input
+            placeholder="搜索草稿标题..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={refreshing}
-          >
-            <RefreshCw className={`size-3.5 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing ? "刷新中..." : "刷新"}
-          </Button>
-        </div>
-      </div>
-
-      {/* 统计信息 */}
-      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-        <span>
-          共 <strong className="text-foreground">{totalCount}</strong> 个草稿
-        </span>
-        {search && (
+        <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <span>
-            过滤后显示 <strong className="text-foreground">{filteredDrafts.length}</strong> 个
+            共 <strong className="text-foreground">{totalCount}</strong> 个草稿
           </span>
-        )}
+          {search && (
+            <span>
+              过滤后显示 <strong className="text-foreground">{filteredDrafts.length}</strong> 个
+            </span>
+          )}
+        </div>
       </div>
 
       {/* 反馈提示 */}
@@ -249,7 +227,7 @@ export default function WeChatDraftsPage() {
           className={`flex items-center gap-3 rounded-lg border px-4 py-3 text-sm ${
             feedback.type === "error"
               ? "border-destructive/50 bg-destructive/5 text-destructive"
-              : "border-green-200 bg-green-50 text-green-700"
+              : "border-success/30 bg-success/10 text-success"
           }`}
         >
           <AlertCircle className="size-4 shrink-0" />
@@ -295,7 +273,7 @@ export default function WeChatDraftsPage() {
               const articleCount = draft.content.news_item.length;
 
               return (
-                <Card key={draft.media_id} className="hover:shadow-md transition-shadow">
+                <Card key={draft.media_id} className="shadow-card transition-colors hover:border-primary/30">
                   <CardContent className="py-4">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
@@ -355,7 +333,7 @@ export default function WeChatDraftsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-8 text-green-600 hover:text-green-700 hover:bg-green-50"
+                          className="size-8 text-success hover:text-success hover:bg-success/10"
                           onClick={() => {
                             setPublishDraftId(draft.media_id);
                             setShowPublishConfirm(true);
@@ -444,7 +422,7 @@ export default function WeChatDraftsPage() {
                 {item.content && (
                   <div
                     className="text-sm mt-2 prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: item.content }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.content) }}
                   />
                 )}
               </div>

@@ -1,26 +1,8 @@
 import type { AnalyticsData } from '@/lib/types';
+import { emitStoreChange } from '@/lib/store/store-events';
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 const STORAGE_KEY = 'cc_analytics';
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return defaultValue;
-    return JSON.parse(raw) as T;
-  } catch {
-    return defaultValue;
-  }
-}
-
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // 存储空间不足时静默失败
-  }
-}
 
 /** 获取所有分析数据 */
 export function getAnalyticsData(): AnalyticsData[] {
@@ -36,6 +18,7 @@ export function addAnalyticsData(data: Omit<AnalyticsData, 'date'> & { date?: st
   };
   records.push(newRecord);
   setToStorage(STORAGE_KEY, records);
+  emitStoreChange('analytics');
   return newRecord;
 }
 
@@ -49,6 +32,7 @@ export function getAnalyticsByPlatform(platform?: string): AnalyticsData[] {
 /** 清空所有分析数据 */
 export function clearAnalyticsData(): void {
   setToStorage(STORAGE_KEY, []);
+  emitStoreChange('analytics');
 }
 
 /** 获取汇总统计 */
@@ -62,6 +46,7 @@ export function getAnalyticsSummary(platform?: string) {
   const totalComments = records.reduce((sum, r) => sum + r.comments, 0);
   const totalShares = records.reduce((sum, r) => sum + r.shares, 0);
   const totalFollowers = records.reduce((sum, r) => sum + r.followers, 0);
+  const totalPublishedCount = records.reduce((sum, r) => sum + (r.publishedCount || 0), 0);
 
   const avgViews = records.length > 0 ? Math.round(totalViews / records.length) : 0;
   const avgLikes = records.length > 0 ? Math.round(totalLikes / records.length) : 0;
@@ -74,6 +59,7 @@ export function getAnalyticsSummary(platform?: string) {
     totalComments,
     totalShares,
     totalFollowers,
+    totalPublishedCount,
     avgViews,
     avgLikes,
     avgComments,

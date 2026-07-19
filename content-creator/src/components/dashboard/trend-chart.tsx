@@ -26,7 +26,7 @@ export function TrendChart() {
 
     const today = new Date();
     const dates: string[] = [];
-    for (let i = 6; i >= 0; i--) {
+    for (let i = 29; i >= 0; i--) {
       dates.push(format(subDays(today, i), 'yyyy-MM-dd'));
     }
 
@@ -56,7 +56,7 @@ export function TrendChart() {
       <Card className="shadow-card">
         <CardHeader>
           <CardTitle>阅读趋势</CardTitle>
-          <CardDescription>近7天各平台阅读量变化</CardDescription>
+          <CardDescription>近30天各平台阅读量变化</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-[280px] animate-pulse bg-muted/50 rounded-xl" />
@@ -69,7 +69,7 @@ export function TrendChart() {
     <Card className="shadow-card">
       <CardHeader>
         <CardTitle>阅读趋势</CardTitle>
-        <CardDescription>近7天各平台阅读量变化</CardDescription>
+        <CardDescription>近30天各平台阅读量变化</CardDescription>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={280}>
@@ -81,6 +81,8 @@ export function TrendChart() {
               className="text-muted-foreground"
               axisLine={false}
               tickLine={false}
+              interval="preserveStartEnd"
+              minTickGap={24}
             />
             <YAxis
               tick={{ fontSize: 11 }}
@@ -96,12 +98,12 @@ export function TrendChart() {
                 const platform = PLATFORMS.find((p) => p.code === name);
                 return [Number(value ?? 0).toLocaleString('zh-CN'), platform?.name || name];
               }}
-              labelStyle={{ color: 'oklch(0.17 0.02 260)', fontWeight: 600 }}
+              labelStyle={{ color: 'var(--foreground)', fontWeight: 600 }}
               contentStyle={{
-                border: '1px solid oklch(0.915 0.008 265)',
+                border: '1px solid var(--border)',
                 borderRadius: '12px',
-                boxShadow: '0 4px 12px oklch(0.45 0.05 265 / 0.08)',
-                background: 'oklch(1 0 0)',
+                boxShadow: 'var(--shadow-card)',
+                background: 'var(--popover)',
               }}
             />
             <Legend

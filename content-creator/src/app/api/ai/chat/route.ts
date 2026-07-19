@@ -10,62 +10,75 @@
  */
 
 import { NextRequest } from 'next/server';
-import {
-  getProvider,
-  getOrCreateOpenAICompatibleProvider,
-} from '@/lib/ai/providers';
+import type { ZodIssue } from 'zod';
 import { getDefaultSystemPrompt } from '@/lib/ai/prompts';
 import { getToolDefinitions } from '@/lib/ai/tools';
 import { OpenAIProvider } from '@/lib/ai/openai';
 import type {
   ChatMessage,
   ExtendedChatMessage,
-  ToolCall,
   ToolDefinition,
   ToolResultMessage,
 } from '@/lib/ai/base-provider';
+import { ChatRequestSchema } from '@/lib/api/schemas';
+import { checkRateLimit, createRateLimitResponse } from '@/lib/api/rate-limit';
+import { requireAuth } from '@/lib/api/auth';
 
 export const runtime = 'edge';
 
-interface ChatRequestBody {
-  messages: { role: string; content: string }[];
-  model?: string;
-  provider?: string;
-  apiKey?: string;
-  endpoint?: string;
-  systemPrompt?: string;
-  /** 启用工具调用模式（非流式） */
-  toolsEnabled?: boolean;
-  /** 工具执行结果（上一轮工具执行后传回） */
-  toolResults?: {
-    tool_call_id: string;
-    name: string;
-    result: string;
-  }[];
-  /** 页面上下文数据（结构化） */
-  pageContext?: string;
-}
-
 export async function POST(request: NextRequest) {
   try {
-    const body: ChatRequestBody = await request.json();
+    // B4: 鉴权检查
+    const authError = await requireAuth(request);
+    if (authError) return authError;
+
+    // IP 限流检查
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      request.headers.get('x-real-ip') ||
+      '127.0.0.1';
+    const rateLimitResult = checkRateLimit(ip);
+    if (!rateLimitResult.allowed) {
+      return createRateLimitResponse(rateLimitResult);
+    }
+    const body = await request.json();
+    const parsed = ChatRequestSchema.safeParse(body);
+
+    if (!parsed.success) {
+      const zodErrors = parsed.error.issues.map((issue: ZodIssue) => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+      }));
+      return new Response(
+        JSON.stringify({
+          error: '请求参数验证失败',
+          details: zodErrors,
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
     const {
       messages,
       model,
-      provider: providerName,
       apiKey,
       endpoint,
       systemPrompt,
       toolsEnabled = false,
       toolResults,
       pageContext,
-    } = body;
+    } = parsed.data;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return new Response(
         JSON.stringify({ error: '消息列表不能为空' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } },
       );
+    }
+
+    // B4: 必须提供 apiKey 和 endpoint，否则返回 mock 响应
+    if (!apiKey || !endpoint) {
+      return createMockStreamResponse(messages as { role: string; content: string }[]);
     }
 
     // 构建系统提示词
@@ -75,18 +88,39 @@ export async function POST(request: NextRequest) {
     }
 
     // 构建完整的消息列表
+    // B7 修复：多轮工具调用时，assistant(tool_calls) 后必须紧跟对应的 tool 消息。
+    // 前端现在直接把完整 currentMessages（含 tool 消息）作为 messages 发送，
+    // 保持原始顺序，不再拆分到 toolResults。toolResults 参数保留向后兼容。
     const fullMessages: ExtendedChatMessage[] = [
       {
         role: 'system' as const,
         content: finalSystemPrompt,
       },
-      ...messages.map((m) => ({
-        role: m.role as 'user' | 'assistant' | 'system',
-        content: m.content,
-      })),
+      ...messages.map((m) => {
+        if (m.role === 'tool') {
+          // 工具消息：保留 tool_call_id 和 name
+          return {
+            role: 'tool' as const,
+            tool_call_id: m.tool_call_id || '',
+            name: m.name || '',
+            content: m.content || '',
+          };
+        }
+        if (m.role === 'assistant' && m.tool_calls) {
+          return {
+            role: 'assistant' as const,
+            content: m.content || '',
+            tool_calls: m.tool_calls,
+          };
+        }
+        return {
+          role: m.role as 'user' | 'assistant' | 'system',
+          content: m.content || '',
+        };
+      }),
     ];
 
-    // 如果有工具执行结果，添加到消息列表
+    // 向后兼容：如果旧前端仍传 toolResults，追加到末尾
     if (toolResults && toolResults.length > 0) {
       for (const result of toolResults) {
         const toolMsg: ToolResultMessage = {
@@ -99,31 +133,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 获取或创建提供者
-    let provider = providerName
-      ? getProvider(providerName)
-      : undefined;
-
-    if (!provider && providerName && endpoint) {
-      provider = getOrCreateOpenAICompatibleProvider(providerName, endpoint);
-    }
-
-    if (!provider) {
-      return createMockStreamResponse(messages);
-    }
-
-    // 动态更新提供者配置
-    if (provider instanceof OpenAIProvider) {
-      provider.updateConfig({
-        apiKey: apiKey || undefined,
-        endpoint: endpoint || undefined,
-      });
-    }
+    // B4: 不复用单例 Provider，每次请求创建临时实例
+    // 原实现用 providerRegistry 单例，并发请求会互相覆盖 apiKey，导致串号
+    const provider = new OpenAIProvider({ apiKey, endpoint });
 
     const modelId = model || 'deepseek-chat';
 
     // ── 工具调用模式（非流式） ──
-    if (toolsEnabled && provider instanceof OpenAIProvider) {
+    if (toolsEnabled) {
       const toolDefs = getToolDefinitions() as unknown as ToolDefinition[];
       const completion = await provider.sendMessageWithTools({
         messages: fullMessages,
@@ -174,7 +191,7 @@ export async function POST(request: NextRequest) {
  * 创建流式响应
  */
 function createStreamResponse(
-  provider: ReturnType<typeof getProvider>,
+  provider: OpenAIProvider,
   messages: ChatMessage[],
   modelId: string,
 ): Response {
@@ -213,18 +230,15 @@ function createStreamResponse(
 
 /**
  * 创建模拟流式响应（当未配置 API Key 时使用）
+ *
+ * C20 修复：原实现回显 userContent.slice(0, 100)，可能含敏感信息
+ * （用户在对话里粘贴的 API key / 密码 / 业务机密），且会进入聊天历史。
+ * 改为只提示配置说明，不回显用户内容。
  */
 function createMockStreamResponse(
-  messages: { role: string; content: string }[],
+  _messages: { role: string; content: string }[],
 ): Response {
-  const lastUserMessage = [...messages]
-    .reverse()
-    .find((m) => m.role === 'user');
-  const userContent = lastUserMessage?.content || '';
-
   const mockResponse = `感谢您的消息！当前 AI 助手尚未完全配置。
-
-您发送的内容：「${userContent.slice(0, 100)}${userContent.length > 100 ? '...' : ''}」
 
 **配置说明：**
 - 请在「系统设置 → AI 模型」中配置对应模型的 API Key

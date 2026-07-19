@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
-import { NAV_ITEMS } from "@/lib/constants/navigation";
+import { NAV_ITEMS, PRO_NAV_ITEMS } from "@/lib/constants/navigation";
 import { cn } from "@/lib/utils";
 import {
   Sheet,
@@ -30,7 +30,7 @@ export function MobileNav() {
 
   return (
     <>
-      <nav className="fixed bottom-0 left-0 right-0 z-40 h-14 border-t border-border/60 bg-background/90 backdrop-blur-xl md:hidden safe-area-bottom">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 h-14 border-t border-border bg-background md:hidden safe-area-bottom">
         <div className="flex items-center justify-around h-full px-2">
           {MAIN_TABS.map((item) => {
             const Icon = item.icon;
@@ -82,9 +82,9 @@ export function MobileNav() {
                       href={item.href}
                       onClick={() => setMoreOpen(false)}
                       className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
+                        "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors",
                         active
-                          ? "bg-primary/10 text-primary font-medium"
+                          ? "bg-popover text-foreground border border-sidebar-border shadow-xs"
                           : "text-foreground hover:bg-muted"
                       )}
                     >
@@ -93,6 +93,37 @@ export function MobileNav() {
                     </Link>
                   );
                 })}
+                {/* Pro 升级版入口 */}
+                <div className="col-span-2 mt-2 pt-2 border-t border-border">
+                  <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+                    Pro 升级版
+                  </div>
+                  {PRO_NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className={cn(
+                          "mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors",
+                          active
+                            ? "bg-primary/10 text-primary"
+                            : "text-foreground hover:bg-muted"
+                        )}
+                      >
+                        <Icon className="size-5 shrink-0" />
+                        <span>{item.label}</span>
+                        {item.badge && (
+                          <span className="ml-auto rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
               </nav>
             </SheetContent>
           </Sheet>

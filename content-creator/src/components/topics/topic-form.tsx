@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/select';
 import { TopicPrioritySelect } from '@/components/topics/topic-priority-select';
 import { TagInput } from '@/components/shared/tag-input';
-import { PLATFORMS } from '@/lib/constants/platforms';
 import {
   TopicStatus,
   Priority,
@@ -51,7 +50,7 @@ interface TopicFormProps {
 const DEFAULT_FORM_DATA: TopicFormData = {
   title: '',
   description: '',
-  platform: '',
+  platform: 'wechat',
   priority: Priority.Medium,
   status: TopicStatus.Idea,
   tags: [],
@@ -85,6 +84,12 @@ function getInitialFormData(topic?: Topic | null): TopicFormData {
 export function TopicForm({ open, onOpenChange, topic, onSubmit }: TopicFormProps) {
   const isEditing = !!topic;
   const [formData, setFormData] = useState<TopicFormData>(() => getInitialFormData(topic));
+
+  const prevTopicIdRef = useRef(topic?.id);
+  if (topic?.id !== prevTopicIdRef.current) {
+    prevTopicIdRef.current = topic?.id;
+    setFormData(getInitialFormData(topic));
+  }
 
   const updateField = <K extends keyof TopicFormData>(key: K, value: TopicFormData[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -140,40 +145,13 @@ export function TopicForm({ open, onOpenChange, topic, onSubmit }: TopicFormProp
             />
           </div>
 
-          {/* 平台 + 优先级 */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">平台</label>
-              <Select
-                value={formData.platform}
-                onValueChange={(value) => updateField('platform', value ?? '')}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="选择平台" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PLATFORMS.map((platform) => (
-                    <SelectItem key={platform.code} value={platform.code}>
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="inline-block size-2.5 rounded-full"
-                          style={{ backgroundColor: platform.color }}
-                        />
-                        {platform.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium">优先级</label>
-              <TopicPrioritySelect
-                value={formData.priority}
-                onValueChange={(value) => updateField('priority', (value ?? 'medium') as Priority)}
-              />
-            </div>
+          {/* 优先级 */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium">优先级</label>
+            <TopicPrioritySelect
+              value={formData.priority}
+              onValueChange={(value) => updateField('priority', (value ?? 'medium') as Priority)}
+            />
           </div>
 
           {/* 状态（仅编辑模式） */}

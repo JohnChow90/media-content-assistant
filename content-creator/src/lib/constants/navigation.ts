@@ -8,6 +8,9 @@ import {
   Settings,
   FileText,
   Bot,
+  Zap,
+  FolderOpen,
+  Share2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -63,5 +66,28 @@ export const NAV_ITEMS: NavItem[] = [
     label: '系统设置',
     href: '/settings',
     icon: Settings,
+  },
+];
+
+/**
+ * Pro 升级版导航项（独立分组，不影响基础版导航）
+ */
+export const PRO_NAV_ITEMS: NavItem[] = [
+  {
+    label: '自动化工作流',
+    href: '/workflow',
+    icon: Zap,
+    badge: 'Pro',
+  },
+  {
+    label: '多渠道分发',
+    href: '/distribution',
+    icon: Share2,
+    badge: 'Pro',
+  },
+  {
+    label: '草稿箱',
+    href: '/drafts',
+    icon: FolderOpen,
   },
 ];

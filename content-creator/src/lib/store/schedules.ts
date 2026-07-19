@@ -1,27 +1,8 @@
 import type { Schedule } from '@/lib/types';
 import { emitStoreChange } from './store-events';
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 const STORAGE_KEY = 'cc_schedules';
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw === null) return defaultValue;
-    return JSON.parse(raw) as T;
-  } catch {
-    return defaultValue;
-  }
-}
-
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // 存储空间不足时静默失败
-  }
-}
 
 /** 获取所有排期 */
 export function getSchedules(): Schedule[] {

@@ -8,35 +8,20 @@ import type {
   ViolationWord,
 } from '@/lib/types';
 
-import { addHotTopic, clearHotTopics } from './hot-topics';
-import { createTopic, clearTopics } from './topics';
-import { createSchedule, clearSchedules } from './schedules';
-import { addAnalyticsData, clearAnalyticsData } from './analytics';
-import { addArticle, clearArticles } from './knowledge';
-import { addRule, addViolationWord, clearRules, clearViolationWords } from './platform-rules';
+import { addHotTopic } from './hot-topics';
+import { createTopic } from './topics';
+import { createSchedule } from './schedules';
+import { addAnalyticsData } from './analytics';
+import { addArticle } from './knowledge';
+import { addRule, addViolationWord } from './platform-rules';
 
-// ─── localStorage helpers ────────────────────────────────────────────────────
-
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
-}
-
-function setToStorage<T>(key: string, value: T): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(key, JSON.stringify(value));
-}
+import { getFromStorage, setToStorage } from '@/lib/utils/storage';
 
 // ─── Seed guard ──────────────────────────────────────────────────────────────
 
 const SEEDED_KEY = 'cc_seeded';
 const SEED_VERSION_KEY = 'cc_seed_version';
-const CURRENT_SEED_VERSION = 4; // Bumped to clear old mock data from localStorage
+const CURRENT_SEED_VERSION = 5; // B2: 升级版本号以触发一次性的旧 mock 数据清理（最后一次）
 
 /** 检查是否已经初始化过种子数据 */
 export function isSeeded(): boolean {
@@ -79,21 +64,15 @@ function createViolationWords(): Omit<ViolationWord, 'id'>[] {
 
 // ─── Main seed function ──────────────────────────────────────────────────────
 
-/** 初始化种子数据（仅在首次运行或版本升级时执行） */
+/**
+ * 初始化种子数据（仅在首次运行时执行）
+ *
+ * B2 修复：移除版本升级时的 clear 逻辑。
+ * 原实现每次 bump 版本号都会清空用户全部真实数据（选题/排期/热点/知识库/规则），
+ * 这是灾难性的数据丢失。现在版本升级不再清空任何数据。
+ * 如果未来真要清理旧 mock 数据，应使用数据标志位（如 mock: true）精确删除。
+ */
 export function seedData(): void {
-  const version = getFromStorage<number>(SEED_VERSION_KEY, 0);
-
-  // 版本升级时：先清除旧数据，再初始化空数据
-  if (version < CURRENT_SEED_VERSION) {
-    clearHotTopics();
-    clearTopics();
-    clearSchedules();
-    clearAnalyticsData();
-    clearArticles();
-    clearRules();
-    clearViolationWords();
-  }
-
   if (isSeeded()) return;
 
   // 1. 热点话题

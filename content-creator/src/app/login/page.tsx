@@ -1,15 +1,22 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/supabase/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PenLine, Sparkles, Shield, Zap, Loader2, ChevronRight } from 'lucide-react';
+import { PenLine, Loader2, ChevronRight } from 'lucide-react';
 
-export default function LoginPage() {
+const bullets = [
+  'AI智能选题 — 基于热点趋势和受众画像，自动推荐高潜力选题方向',
+  '多平台分发 — 一键适配公众号、头条、知乎等多个平台的格式要求',
+  '数据分析 — 阅读量、粉丝增长、互动率等核心指标一目了然',
+  '排期管理 — 内容日历视图，轻松规划发布节奏和选题储备',
+];
+
+function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +24,7 @@ export default function LoginPage() {
   const { signIn } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/';
+  const redirect = searchParams.get('redirect') || '/dashboard';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,96 +44,92 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <main className="grid min-h-screen lg:grid-cols-2">
       {/* ── Left: Brand Panel ── */}
-      <div className="relative hidden w-1/2 lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] p-12">
-        {/* Grid texture overlay */}
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-brand-50 p-12 lg:flex">
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.08]"
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
           style={{
-            backgroundImage:
-              'linear-gradient(to right, oklch(1 0 0 / 0.3) 1px, transparent 1px), linear-gradient(to bottom, oklch(1 0 0 / 0.3) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
+            backgroundImage: 'radial-gradient(var(--brand-500) 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
           }}
         />
-        {/* Floating decorative orbs */}
-        <div className="pointer-events-none absolute -top-40 -right-40 size-[500px] rounded-full bg-primary/10 blur-[120px] animate-float" />
-        <div className="pointer-events-none absolute -bottom-40 -left-40 size-[400px] rounded-full bg-chart-2/8 blur-[100px] animate-float-delayed" />
-        <div className="pointer-events-none absolute top-1/3 left-1/4 size-[200px] rounded-full bg-primary/5 blur-[80px] animate-float" style={{ animationDuration: '8s' }} />
-
-        {/* Top */}
+        {/* Top: Logo */}
         <div className="relative">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm shadow-glass">
-              <PenLine className="size-5 text-white" />
+            <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <PenLine className="size-5" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold text-white">内容创作助手</h1>
-              <p className="text-sm text-white/50">智能创作 · 高效运营</p>
+              <h1 className="font-display text-lg text-foreground">内容创作助手</h1>
+              <p className="text-sm text-muted-foreground">智能创作 · 高效运营</p>
             </div>
           </div>
         </div>
 
-        {/* Center */}
+        {/* Center: Slogan + bullets */}
         <div className="relative space-y-8">
           <div className="space-y-3">
-            <h2 className="text-3xl font-bold tracking-tight text-white">
+            <span className="eyebrow">WELCOME BACK</span>
+            <h2
+              className="font-display"
+              style={{
+                fontSize: 'clamp(32px, 4vw, 52px)',
+                fontWeight: 400,
+                lineHeight: 1.15,
+                color: 'var(--foreground)',
+                textWrap: 'balance',
+                wordBreak: 'keep-all',
+                overflowWrap: 'break-word',
+              }}
+            >
               多平台内容运营
               <br />
-              <span className="text-primary/80">一站式管理</span>
+              一站式管理
             </h2>
-            <p className="max-w-md text-base leading-relaxed text-white/60">
+            <p className="max-w-md font-serif text-base leading-relaxed text-muted-foreground">
               热点追踪、选题规划、智能写作、排期发布 ——
               让内容创作更高效，让运营数据更清晰。
             </p>
           </div>
 
-          <div className="space-y-4">
-            {[
-              { icon: Zap, text: 'AI 智能写作与热点分析' },
-              { icon: Shield, text: '多平台统一管理与发布' },
-              { icon: Sparkles, text: '数据驱动的内容策略' },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.text} className="flex items-center gap-3 text-sm text-white/70">
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-white/8">
-                    <Icon className="size-3.5 text-primary/70" />
-                  </div>
-                  {item.text}
-                </div>
-              );
-            })}
-          </div>
+          <ul className="space-y-3">
+            {bullets.map((t) => (
+              <li key={t} className="flex items-start gap-3">
+                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+                <span className="font-serif text-sm leading-relaxed text-foreground/80">{t}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* Bottom */}
-        <div className="relative text-xs text-white/30">
-          © 2026 内容创作助手
-        </div>
+        <div className="relative text-xs text-muted-foreground">© 2026 内容创作助手</div>
       </div>
 
       {/* ── Right: Form Panel ── */}
-      <div className="flex w-full lg:w-1/2 items-center justify-center bg-gradient-to-br from-background via-background to-muted/30 p-6">
+      <div className="flex items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm animate-in-up">
           {/* Mobile brand (visible only on small screens) */}
           <div className="mb-8 flex flex-col items-center lg:hidden">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/20 mb-3">
-              <PenLine className="size-6 text-primary-foreground" />
+            <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-card">
+              <PenLine className="size-6" />
             </div>
-            <h1 className="text-xl font-semibold">内容创作助手</h1>
+            <h1 className="font-display text-xl text-foreground">内容创作助手</h1>
             <p className="text-sm text-muted-foreground">智能创作 · 高效运营</p>
           </div>
 
           <div className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold tracking-tight">欢迎回来</h2>
+              <h2 className="font-display text-2xl text-foreground" style={{ fontWeight: 400 }}>
+                欢迎回来
+              </h2>
               <p className="text-sm text-muted-foreground">登录以继续使用内容创作助手</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="rounded-lg border border-destructive/20 bg-destructive/8 px-4 py-3 text-sm text-destructive animate-in-fade">
+                <div className="animate-in-fade rounded-lg border border-destructive/20 bg-destructive/8 px-4 py-3 text-sm text-destructive">
                   {error}
                 </div>
               )}
@@ -161,7 +164,7 @@ export default function LoginPage() {
                 />
               </div>
 
-              <Button type="submit" className="w-full h-10" disabled={isLoading}>
+              <Button type="submit" className="btn-press h-10 w-full" disabled={isLoading}>
                 {isLoading ? (
                   <Loader2 className="mr-2 size-4 animate-spin" />
                 ) : (
@@ -182,13 +185,21 @@ export default function LoginPage() {
 
             <p className="text-center text-sm text-muted-foreground">
               还没有账号？{' '}
-              <Link href="/register" className="font-medium text-primary hover:text-primary/80 transition-colors">
+              <Link href="/register" className="font-medium text-primary transition-colors hover:text-primary/80">
                 注册账号
               </Link>
             </p>
           </div>
         </div>
       </div>
-    </div>
+    </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }

@@ -10,9 +10,9 @@ import type { Topic } from '@/lib/types';
 
 const COLUMN_COLORS: Record<string, string> = {
   idea: 'bg-muted-foreground',
-  draft: 'bg-info',
-  in_progress: 'bg-warning',
-  review: 'bg-chart-3',
+  draft: 'bg-[var(--brand-400)]',
+  in_progress: 'bg-primary',
+  review: 'bg-warning',
   published: 'bg-success',
 };
 
@@ -82,7 +82,7 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
   const platform = getPlatformByCode(topic.platform);
 
   return (
-    <Card size="sm" className="group/card cursor-default transition-all duration-200 hover:shadow-card-hover shadow-card border-border/60">
+    <Card size="sm" className="group/card cursor-default transition-colors duration-200 shadow-card border-border/60 hover:border-border">
       <CardContent className="p-3">
         <div className="mb-2 flex items-center justify-between">
           <GripVertical className="size-4 text-muted-foreground/30 cursor-grab" />
@@ -122,9 +122,9 @@ function TopicCard({ topic, onEdit, onDelete }: TopicCardProps) {
           <span className="flex items-center gap-1 text-xs">
             <span
               className="inline-block size-2 rounded-full"
-              style={{ backgroundColor: PRIORITY_COLORS[topic.priority] }}
+              style={{ backgroundColor: PRIORITY_COLORS[topic.priority] ?? '#94A3B8' }}
             />
-            <span className="text-muted-foreground">{PRIORITY_LABELS[topic.priority]}</span>
+            <span className="text-muted-foreground">{PRIORITY_LABELS[topic.priority] ?? topic.priority}</span>
           </span>
         </div>
 

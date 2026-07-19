@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import { FolderOpen } from 'lucide-react';
 
 interface CategoryTreeProps {
@@ -18,61 +17,69 @@ export function CategoryTree({
 }: CategoryTreeProps) {
   const totalCount = Object.values(counts ?? {}).reduce((sum, n) => sum + n, 0);
 
+  const itemStyle = (isActive: boolean): React.CSSProperties => ({
+    background: isActive ? 'var(--brand-50)' : 'transparent',
+    color: isActive ? 'var(--primary)' : 'var(--muted-foreground)',
+    border: 'none',
+    fontFamily: 'var(--font-sans)',
+    fontSize: 13,
+    fontWeight: 500,
+  });
+
+  const countStyle = (isActive: boolean): React.CSSProperties => ({
+    fontSize: 11,
+    color: isActive ? 'var(--primary)' : 'var(--muted-foreground)',
+  });
+
   return (
     <div className="flex flex-col gap-1">
-      <div className="mb-2 flex items-center gap-2 px-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        <FolderOpen className="size-3.5" />
-        分类
-      </div>
-
-      {/* 全部选项 */}
-      <button
-        onClick={() => onSelect(null)}
-        className={cn(
-          'flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors',
-          selected === null
-            ? 'bg-primary text-primary-foreground'
-            : 'hover:bg-muted text-foreground'
-        )}
+      <p
+        className="eyebrow mb-3 flex items-center gap-1.5"
+        style={{ fontFamily: 'var(--font-sans)', fontWeight: 600 }}
       >
-        <span>全部</span>
-        <span
-          className={cn(
-            'text-xs tabular-nums',
-            selected === null
-              ? 'text-primary-foreground/70'
-              : 'text-muted-foreground'
-          )}
-        >
-          {totalCount}
-        </span>
-      </button>
+        <FolderOpen size={13} strokeWidth={1.75} />
+        文章分类
+      </p>
 
-      {/* 各分类 */}
-      {categories.map((category) => (
-        <button
-          key={category}
-          onClick={() => onSelect(category)}
-          className={cn(
-            'flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors',
-            selected === category
-              ? 'bg-primary text-primary-foreground'
-              : 'hover:bg-muted text-foreground'
-          )}
-        >
-          <span className="truncate">{category}</span>
-          <span
-            className={cn(
-              'ml-2 shrink-0 text-xs tabular-nums',
-              selected === category
-                ? 'text-primary-foreground/70'
-                : 'text-muted-foreground'
-            )}
+      <ul className="flex flex-col gap-1">
+        {/* 全部 */}
+        <li>
+          <button
+            type="button"
+            onClick={() => onSelect(null)}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer btn-press"
+            style={itemStyle(selected === null)}
           >
-            {counts?.[category] ?? 0}
-          </span>
-        </button>
-      ))}
+            <span>全部</span>
+            <span className="tabular-nums" style={countStyle(selected === null)}>
+              {totalCount}
+            </span>
+          </button>
+        </li>
+
+        {/* 各分类 */}
+        {categories.map((category) => {
+          const isActive = selected === category;
+          return (
+            <li key={category}>
+              <button
+                type="button"
+                onClick={() => onSelect(category)}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer btn-press"
+                style={itemStyle(isActive)}
+              >
+                <span className="truncate">{category}</span>
+                <span
+                  className="ml-2 shrink-0 tabular-nums"
+                  style={countStyle(isActive)}
+                >
+                  {counts?.[category] ?? 0}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

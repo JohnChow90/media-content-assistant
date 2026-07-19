@@ -1,0 +1,39 @@
+# 依赖
+node_modules
+npm-debug.log*
+
+# 构建产物（会重新构建）
+.next/
+out/
+
+# 环境变量（不要打包进镜像）
+.env
+.env.local
+.env*.local
+
+# IDE 和 OS
+.vercel
+.trae
+.idea
+.vscode
+*.swp
+.DS_Store
+Thumbs.db
+
+# Git
+.git
+.gitignore
+
+# 测试
+coverage/
+
+# 文档（镜像不需要）
+README.md
+SETUP.md
+DEPLOYMENT.md
+*.md
+
+# Docker 自身
+Dockerfile
+docker-compose.yml
+.dockerignore

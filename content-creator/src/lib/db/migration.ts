@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/client';
-import type { Team, Topic, Schedule, HotTopic, KnowledgeArticle, PlatformRule, ViolationWord } from '@/lib/supabase/database.types';
+import type { Topic, Schedule } from '@/lib/supabase/database.types';
+import { getFromStorage } from '@/lib/utils/storage';
+import { clearAllData } from '@/lib/store/data-manager';
 
 const supabase = createClient();
 
@@ -234,27 +236,41 @@ export async function migrateToDatabase(teamId: string): Promise<MigrationResult
   return result;
 }
 
-function getFromStorage<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
-}
-
+/**
+ * D22 修复：hasLocalData 的 key 清单与 data-manager 的 STORAGE_KEYS 保持一致。
+ * 原实现只检查 6 个老 key，漏掉了 cc_drafts/cc_workflows/cc_analytics 等，
+ * 导致迁移向导判断"无本地数据"但实际还有草稿/工作流未迁移。
+ */
 export function hasLocalData(): boolean {
-  const keys = ['cc_topics', 'cc_schedules', 'cc_hot_topics', 'cc_knowledge', 'cc_platform_rules', 'cc_violation_words'];
+  // 与 data-manager.ts 的 STORAGE_KEYS 完全一致
+  const keys = [
+    'cc_topics',
+    'cc_schedules',
+    'cc_hot_topics',
+    'cc_knowledge',
+    'cc_platform_rules',
+    'cc_violation_words',
+    'cc_ai_settings',
+    'cc_drafts',
+    'cc_workflows',
+    'cc_distributions',
+    'cc_chat_sessions',
+    'cc_user_profile',
+    'cc_platforms',
+    'cc_analytics',
+    'cc_article_stats',
+  ];
   return keys.some((key) => {
     const data = getFromStorage(key, []);
     return Array.isArray(data) && data.length > 0;
   });
 }
 
-export function clearLocalData(): void {
-  const keys = ['cc_topics', 'cc_schedules', 'cc_hot_topics', 'cc_knowledge', 'cc_platform_rules', 'cc_violation_words'];
-  keys.forEach((key) => {
-    localStorage.removeItem(key);
-  });
+/**
+ * D21 修复：clearLocalData 改为调用 data-manager 的 clearAllData，
+ * 保证 key 清单与 STORAGE_KEYS 一致，且同时清空 IndexedDB 图片和辅助 key。
+ * 原实现只清 6 个老 key，残留草稿/工作流/分析数据等。
+ */
+export async function clearLocalData(): Promise<void> {
+  await clearAllData();
 }

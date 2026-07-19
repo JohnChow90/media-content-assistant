@@ -6,7 +6,6 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/hooks/use-mounted";
@@ -50,11 +49,11 @@ function getToolStatusIcon(status: string) {
       return <Clock className="size-3 text-muted-foreground" />;
     case "executing":
     case "confirmed":
-      return <Wrench className="size-3 text-blue-500 animate-spin" />;
+      return <Wrench className="size-3 text-info animate-spin" />;
     case "done":
-      return <CheckCircle className="size-3 text-green-500" />;
+      return <CheckCircle className="size-3 text-success" />;
     case "rejected":
-      return <XCircle className="size-3 text-red-500" />;
+      return <XCircle className="size-3 text-destructive" />;
     default:
       return <Wrench className="size-3 text-muted-foreground" />;
   }
@@ -101,10 +100,10 @@ export function ChatMessage({ message, modelName, onDelete, onRecall, onLike, on
       <Avatar className="size-7 shrink-0 mt-0.5">
         <AvatarFallback
           className={cn(
-            "text-xs",
+            "text-xs font-medium",
             isUser
               ? "bg-primary text-primary-foreground"
-              : "bg-muted text-muted-foreground"
+              : "bg-brand-50 text-primary"
           )}
         >
           {isUser ? "U" : "AI"}
@@ -120,22 +119,32 @@ export function ChatMessage({ message, modelName, onDelete, onRecall, onLike, on
       >
         {/* 工具调用展示 */}
         {!isUser && message.toolCalls && message.toolCalls.length > 0 && (
-          <div className="bg-muted/50 border rounded-lg p-2 space-y-1.5">
+          <div className="bg-muted/50 border border-border/60 rounded-lg p-2 space-y-1.5 w-full">
             {message.toolCalls.map((tc) => (
-              <div key={tc.id} className="flex items-center gap-2 text-xs">
-                {getToolStatusIcon(tc.status)}
-                <span className="font-mono text-muted-foreground">{tc.name}</span>
-                {tc.status === "executing" && (
-                  <span className="text-blue-500">执行中...</span>
-                )}
-                {tc.status === "confirmed" && (
-                  <span className="text-green-500">已确认</span>
-                )}
-                {tc.status === "done" && (
-                  <span className="text-green-500">完成</span>
-                )}
-                {tc.status === "rejected" && (
-                  <span className="text-red-500">已取消</span>
+              <div key={tc.id} className="space-y-1">
+                <div className="flex items-center gap-2 text-xs">
+                  {getToolStatusIcon(tc.status)}
+                  <span className="font-mono text-muted-foreground">{tc.name}</span>
+                  {tc.status === "pending" && (
+                    <span className="text-muted-foreground">等待确认...</span>
+                  )}
+                  {tc.status === "executing" && (
+                    <span className="text-info">执行中...</span>
+                  )}
+                  {tc.status === "confirmed" && (
+                    <span className="text-success">已确认</span>
+                  )}
+                  {tc.status === "done" && (
+                    <span className="text-success">完成</span>
+                  )}
+                  {tc.status === "rejected" && (
+                    <span className="text-destructive">已取消</span>
+                  )}
+                </div>
+                {tc.args && Object.keys(tc.args).length > 0 && (
+                  <pre className="text-[10px] text-muted-foreground bg-background/70 rounded px-1.5 py-1 overflow-x-auto max-h-20 whitespace-pre-wrap break-all">
+                    {JSON.stringify(tc.args, null, 1)}
+                  </pre>
                 )}
               </div>
             ))}
@@ -144,10 +153,10 @@ export function ChatMessage({ message, modelName, onDelete, onRecall, onLike, on
 
         <div
           className={cn(
-            "rounded-xl px-3.5 py-2.5 text-sm leading-relaxed",
+            "rounded-lg px-3.5 py-2.5 text-sm leading-relaxed",
             isUser
               ? "bg-primary text-primary-foreground rounded-br-sm"
-              : "bg-muted text-foreground rounded-bl-sm"
+              : "bg-card border border-border/50 text-foreground rounded-bl-sm font-serif"
           )}
         >
           {isUser ? (
@@ -209,11 +218,11 @@ export function ChatMessage({ message, modelName, onDelete, onRecall, onLike, on
                     render={(
                       <button
                         onClick={() => { setFeedback(feedback === "dislike" ? null : "dislike"); onDislike(message.id); }}
-                        className={cn("p-1 rounded hover:bg-muted-foreground/10 transition-colors", feedback === "dislike" && "text-red-500")}
+                        className={cn("p-1 rounded hover:bg-muted-foreground/10 transition-colors", feedback === "dislike" && "text-destructive")}
                       />
                     )}
                   >
-                    <ThumbsDown className={cn("size-3", feedback === "dislike" && "fill-current text-red-500")} />
+                    <ThumbsDown className={cn("size-3", feedback === "dislike" && "fill-current text-destructive")} />
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="text-xs">
                     {feedback === "dislike" ? "已反馈" : "踩"}
@@ -227,7 +236,7 @@ export function ChatMessage({ message, modelName, onDelete, onRecall, onLike, on
                   render={<button onClick={handleCopy} className="p-1 rounded hover:bg-muted-foreground/10 transition-colors" />}
                 >
                   {copied ? (
-                    <Check className="size-3 text-green-500" />
+                    <Check className="size-3 text-success" />
                   ) : (
                     <Copy className="size-3" />
                   )}
