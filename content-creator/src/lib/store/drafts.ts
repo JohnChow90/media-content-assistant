@@ -102,6 +102,7 @@ export async function createDraft(
  * 更新草稿
  *
  * B1: 如果 updates 含图片，先迁移到 IndexedDB
+ * P7 修复：处理 coverImage 为 null（用户主动清空封面图）的边界情况
  */
 export async function updateDraft(
   id: string,
@@ -115,16 +116,35 @@ export async function updateDraft(
   let migratedUpdates = updates;
   if (updates.coverImage !== undefined || updates.images !== undefined) {
     const current = drafts[index];
-    migratedUpdates = await migrateDraftImages({
-      coverImage: updates.coverImage !== undefined ? updates.coverImage : current.coverImage,
-      images: updates.images !== undefined ? updates.images : current.images,
-    });
-    // migrateDraftImages 返回 { coverImage, images }，合并回 updates
-    migratedUpdates = {
-      ...updates,
-      coverImage: migratedUpdates.coverImage,
-      images: migratedUpdates.images,
-    };
+
+    // P7: coverImage 可能是 string | null | undefined
+    // - undefined：保持原值
+    // - null：用户主动清空
+    // - string：新图片（可能是 base64 需迁移）
+    const coverImage =
+      updates.coverImage !== undefined ? updates.coverImage : current.coverImage;
+    const images =
+      updates.images !== undefined ? updates.images : current.images;
+
+    // P7: 只有 coverImage 是非空字符串时才走迁移，null/undefined 直接透传
+    if (coverImage || (images && images.length > 0)) {
+      const migrated = await migrateDraftImages({
+        coverImage: coverImage ?? undefined,
+        images: images ?? [],
+      });
+      migratedUpdates = {
+        ...updates,
+        coverImage: migrated.coverImage,
+        images: migrated.images,
+      };
+    } else {
+      // coverImage 为 null（清空封面）或 images 为空数组
+      migratedUpdates = {
+        ...updates,
+        coverImage: coverImage, // null 或 undefined
+        images: images ?? [],
+      };
+    }
   }
 
   drafts[index] = {

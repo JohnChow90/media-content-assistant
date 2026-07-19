@@ -16,7 +16,7 @@ import { getSchedules, createSchedule as storeCreateSchedule, updateSchedule, de
 import { getArticles } from '@/lib/store/knowledge';
 import { getRules, getViolationWords } from '@/lib/store/platform-rules';
 import type { Topic, Schedule } from '@/lib/types';
-import { TopicStatus, Priority } from '@/lib/constants/status';
+import { TopicStatus } from '@/lib/constants/status';
 
 // ─── 工具参数定义 ──────────────────────────────────────────────────────────
 

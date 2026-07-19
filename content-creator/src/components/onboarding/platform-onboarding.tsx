@@ -59,13 +59,19 @@ export function PlatformOnboarding({
 }: PlatformOnboardingProps) {
   const [selected, setSelected] = useState<PlatformCode | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // P8: 显示错误提示，避免 setPrimaryPlatform 抛错时弹窗卡住
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     if (!selected) return;
     setSubmitting(true);
+    setError(null);
     try {
       setPrimaryPlatform(selected);
       onComplete?.(selected);
+    } catch (err) {
+      // P8: 错误提示给用户看，弹窗保持打开让用户能重试
+      setError(err instanceof Error ? err.message : '设置主渠道失败，请重试');
     } finally {
       setSubmitting(false);
     }
@@ -144,6 +150,13 @@ export function PlatformOnboarding({
         <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           选好后可到「系统设置」修改主渠道。Pro 用户可使用全部 6 个渠道。
         </div>
+
+        {/* P8: 错误提示 */}
+        {error && (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            {error}
+          </div>
+        )}
 
         {/* 按钮 */}
         <div className="flex justify-end gap-2 pt-2">

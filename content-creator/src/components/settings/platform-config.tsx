@@ -39,7 +39,7 @@ export function PlatformConfig() {
   }, []);
 
   /** mounted 标记，用于避免 hydration mismatch（仅客户端渲染真实数据后才交互） */
-  const mounted = useMounted();
+  useMounted();
 
   /** 切换平台启用状态 */
   const handleToggle = useCallback((code: string, enabled: boolean) => {

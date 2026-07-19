@@ -96,7 +96,7 @@ export async function refreshHotTopics(): Promise<HotTopic[]> {
  * @deprecated 已替换为 refreshHotTopics()，保留以兼容旧调用
  */
 export async function refreshHotTopicsFromAI(
-  models?: { id: string; provider: string; apiKey?: string; endpoint?: string }[]
+  _models?: { id: string; provider: string; apiKey?: string; endpoint?: string }[]
 ): Promise<HotTopic[]> {
   return refreshHotTopics();
 }

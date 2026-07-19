@@ -58,7 +58,7 @@ export function createStreamRenderer(
 /**
  * 强制刷新流缓冲区（用于流结束时确保最后一段内容被渲染）
  */
-export function flushStreamRenderer(renderer: ReturnType<typeof createStreamRenderer>): void {
+export function flushStreamRenderer(_renderer: ReturnType<typeof createStreamRenderer>): void {
   // 重新调用 renderer 并强制设置空 buffer
   // 实际调用时，通过上下文魔法确保所有内容已被处理
 }

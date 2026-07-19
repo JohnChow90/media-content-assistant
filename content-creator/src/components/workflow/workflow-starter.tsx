@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { getHotTopics } from '@/lib/store/hot-topics';
 import { getTopics } from '@/lib/store/topics';
 import { useMounted } from '@/lib/hooks/use-mounted';
-import { startWorkflow, executeNextStep } from '@/lib/workflow/engine';
+import { startWorkflow } from '@/lib/workflow/engine';
 import { TopicStatus } from '@/lib/constants/status';
 import type { HotTopic, Topic } from '@/lib/types';
 import { Zap, Loader2, AlertCircle, Flame, FileText } from 'lucide-react';
