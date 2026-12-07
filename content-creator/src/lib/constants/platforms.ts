@@ -12,7 +12,7 @@ export const PLATFORMS: Platform[] = [
       {
         key: 'appId',
         label: 'AppID（应用ID）',
-        placeholder: 'wx1234567890abcdef',
+        placeholder: 'your-wechat-app-id',
         helpText:
           '登录微信公众平台（mp.weixin.qq.com）→ 开发 → 基本配置 → 开发者ID(AppID)',
         required: true,
