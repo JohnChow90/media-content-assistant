@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { X, Trash2, Loader2, Bot, Check, XCircle, AlertTriangle, Wrench } from "lucide-react";
+import { X, Trash2, Loader2, Bot, Check, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { ChatMessage } from "./chat-message";
 import { ChatInput } from "./chat-input";
 import { ModelSelector } from "./model-selector";
 import { QuickActions } from "./quick-actions";
-import { getPageContext, getPageContextData } from "@/lib/ai/page-context";
+import { getPageContextData } from "@/lib/ai/page-context";
 import {
   confirmAndExecute,
   isWriteTool,
@@ -74,80 +74,6 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
       // 静默处理
     }
   }, []);
-
-  const sendMessage = useCallback(
-    async (content: string) => {
-      if (!content.trim() || isStreaming) return;
-
-      const userMessage: AIChatMessage = {
-        id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        role: "user",
-        content: content.trim(),
-        timestamp: new Date().toISOString(),
-      };
-
-      setMessages((prev) => [...prev, userMessage]);
-      setIsStreaming(true);
-
-      const assistantId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const assistantMessage: AIChatMessage = {
-        id: assistantId,
-        role: "assistant",
-        content: "",
-        timestamp: new Date().toISOString(),
-        model: activeModelId,
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-
-      const currentModel = models.find((m) => m.id === activeModelId);
-      const providerName = currentModel?.provider || "qwen";
-
-      const chatMessages = [...messages, userMessage]
-        .filter((m) => m.role !== "system" && m.content.trim())
-        .map((m) => ({ role: m.role, content: m.content }));
-
-      const pageContextStr = getPageContextData(pathname);
-
-      const abortController = new AbortController();
-      abortControllerRef.current = abortController;
-
-      try {
-        await processToolCallLoop(
-          chatMessages,
-          currentModel?.modelCode || activeModelId,
-          providerName,
-          currentModel,
-          pageContextStr,
-          assistantId,
-          abortController,
-        );
-      } catch (error) {
-        if ((error as Error).name === "AbortError") {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, content: m.content + "\n\n[已取消]" }
-                : m
-            )
-          );
-        } else {
-          const errorMessage =
-            error instanceof Error ? error.message : "未知错误";
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, content: `[请求异常] ${errorMessage}` }
-                : m
-            )
-          );
-        }
-      } finally {
-        setIsStreaming(false);
-        abortControllerRef.current = null;
-      }
-    },
-    [isStreaming, messages, activeModelId, models, pathname],
-  );
 
   /**
    * 工具调用主循环：
@@ -258,6 +184,13 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
             // 写工具：弹出确认框
             const confirmed = await showConfirmationDialog(toolCallInfo);
             if (!confirmed) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, toolCalls: (m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? { ...t, status: "rejected" } : t)) }
+                    : m
+                )
+              );
               toolResults.push({
                 tool_call_id: tc.id,
                 name: toolName,
@@ -265,15 +198,13 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
               });
               continue;
             }
-            toolCallInfo.status = "confirmed";
           }
 
           // 执行工具（客户端）
-          toolCallInfo.status = "executing";
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId
-                ? { ...m, toolCalls: [...(m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? toolCallInfo : t))] }
+                ? { ...m, toolCalls: (m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? { ...t, status: "executing" } : t)) }
                 : m
             )
           );
@@ -285,7 +216,6 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
             // 如果是需要确认的工具且已确认，执行实际写入
             if (requiresConfirmation && result.requiresConfirmation && result.pendingData) {
               const writeResult = confirmAndExecute(result.pendingData as Record<string, unknown> & { type: string });
-              toolCallInfo.status = writeResult.success ? "done" : "rejected";
               toolResults.push({
                 tool_call_id: tc.id,
                 name: toolName,
@@ -293,30 +223,41 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
                   ? JSON.stringify(writeResult.data)
                   : writeResult.error || "操作失败",
               });
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, toolCalls: (m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? { ...t, status: writeResult.success ? "done" : "rejected" } : t)) }
+                    : m
+                )
+              );
             } else {
-              toolCallInfo.status = "done";
               toolResults.push({
                 tool_call_id: tc.id,
                 name: toolName,
                 result: JSON.stringify(result.data),
               });
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, toolCalls: (m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? { ...t, status: "done" } : t)) }
+                    : m
+                )
+              );
             }
           } else {
-            toolCallInfo.status = "rejected";
             toolResults.push({
               tool_call_id: tc.id,
               name: toolName,
               result: result.error || "工具执行失败",
             });
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? { ...m, toolCalls: (m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? { ...t, status: "rejected" } : t)) }
+                  : m
+              )
+            );
           }
-
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId
-                ? { ...m, toolCalls: [...(m.toolCalls || []).map((t) => (t.id === toolCallInfo.id ? toolCallInfo : t))] }
-                : m
-            )
-          );
         }
 
         // 把工具结果附加到消息中，继续下一轮
@@ -377,6 +318,77 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
     });
   }
 
+  async function sendMessage(content: string) {
+    if (!content.trim() || isStreaming) return;
+
+    const userMessage: AIChatMessage = {
+      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      role: "user",
+      content: content.trim(),
+      timestamp: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setIsStreaming(true);
+
+    const assistantId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const assistantMessage: AIChatMessage = {
+      id: assistantId,
+      role: "assistant",
+      content: "",
+      timestamp: new Date().toISOString(),
+      model: activeModelId,
+    };
+    setMessages((prev) => [...prev, assistantMessage]);
+
+    const currentModel = models.find((m) => m.id === activeModelId);
+    const providerName = currentModel?.provider || "qwen";
+
+    const chatMessages = [...messages, userMessage]
+      .filter((m) => m.role !== "system" && m.content.trim())
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    const pageContextStr = getPageContextData(pathname);
+
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
+    try {
+      await processToolCallLoop(
+        chatMessages,
+        currentModel?.modelCode || activeModelId,
+        providerName,
+        currentModel,
+        pageContextStr,
+        assistantId,
+        abortController,
+      );
+    } catch (error) {
+      if ((error as Error).name === "AbortError") {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? { ...m, content: m.content + "\n\n[已取消]" }
+              : m
+          )
+        );
+      } else {
+        const errorMessage =
+          error instanceof Error ? error.message : "未知错误";
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? { ...m, content: `[请求异常] ${errorMessage}` }
+              : m
+          )
+        );
+      }
+    } finally {
+      setIsStreaming(false);
+      abortControllerRef.current = null;
+    }
+  }
+
   const handleClearMessages = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -387,12 +399,9 @@ export function ChatPanel({ open, onClose }: ChatPanelProps) {
     setPendingConfirmation(null);
   }, []);
 
-  const handleQuickAction = useCallback(
-    (prompt: string) => {
-      sendMessage(prompt);
-    },
-    [sendMessage],
-  );
+  function handleQuickAction(prompt: string) {
+    sendMessage(prompt);
+  }
 
   return (
     <div

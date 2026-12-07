@@ -1,66 +1,29 @@
-## 内容创作助手（Content Creator）
+# Content Creator
 
-基于 Next.js 16 + React 19 的内容运营工具，包含热点追踪、选题规划、排期日历、运营知识库、平台规则与 AI 助手。
-
-## 环境要求
-
-- Node.js 20+
-- npm 10+
+`content-creator` 是 [Media Content Assistant](../README.md) 的 Next.js 主应用。
 
 ## 本地启动
 
-安装依赖：
-
 ```bash
-npm install
-```
-
-启动开发环境：
-
-```bash
+npm ci
 npm run dev
 ```
 
-## 质量检查（提交前）
+打开 <http://localhost:3000>。不配置 Supabase 时，应用自动使用浏览器本地存储。
 
-执行 lint：
-
-```bash
-npm run lint
-```
-
-执行类型检查：
-
-```bash
-npm run type-check
-```
-
-执行完整检查（lint + type-check + build）：
+## 验证
 
 ```bash
 npm run check
+npm run test:unit
 ```
 
-可选：在本地提交前手动执行快速检查：
+## 配置与部署
 
-```bash
-npm run precommit
-```
+- 环境变量：将 `.env.example` 复制为 `.env.local`
+- 数据库 Schema：[`supabase/schema.sql`](supabase/schema.sql)
+- 数据库配置：[`supabase/SETUP.md`](supabase/SETUP.md)
+- 完整项目说明：[根目录 README](../README.md)
+- 部署指南：[`../DEPLOYMENT.md`](../DEPLOYMENT.md)
 
-## 生产构建
-
-```bash
-npm run build
-npm run start
-```
-
-## 常见问题
-
-- **出现 `Unknown env config "devdir"` 提示**  
-  在当前终端执行：
-  ```bash
-  unset npm_config_devdir
-  ```
-
-- **中文路径下 Turbopack 构建异常**  
-  当前 `build` 已固定使用 `--webpack` 以确保稳定构建。
+> 不要提交 `.env.local` 或任何真实 API Key、AppSecret、Cookie 与用户数据。

@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, MessageSquare, MessageCircle } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  MessageSquare,
+  MessageCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { APP_CONFIG } from "@/lib/config";
 import { NAV_ITEMS } from "@/lib/constants/navigation";
@@ -38,9 +46,9 @@ function NavLink({
   onSubmenuToggle,
 }: {
   href: string;
-  icon: any;
+  icon: LucideIcon;
   label: string;
-  badge?: string;
+  badge?: string | number;
   collapsed: boolean;
   isActive: boolean;
   hasSubmenu?: boolean;

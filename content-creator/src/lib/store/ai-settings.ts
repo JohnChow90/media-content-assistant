@@ -22,12 +22,12 @@ function setToStorage<T>(key: string, value: T): void {
 const AI_SETTINGS_KEY = 'cc_ai_settings';
 
 const DEFAULT_MODEL: AIModel = {
-  id: 'bigmodel-glm-4-7-flash',
-  name: 'GLM-4.7-Flash (BigModel)',
-  provider: 'bigmodel',
-  modelCode: 'glm-4.7-flash',
-  apiKey: 'REDACTED_API_KEY',
-  endpoint: 'https://open.bigmodel.cn/api/paas/v4',
+  id: 'deepseek-v4-flash',
+  name: 'DeepSeek-V4-Flash',
+  provider: 'deepseek',
+  modelCode: 'deepseek-v4-flash',
+  apiKey: '',
+  endpoint: 'https://api.deepseek.com/v1',
   enabled: true,
   maxTokens: 8192,
   temperature: 0.7,

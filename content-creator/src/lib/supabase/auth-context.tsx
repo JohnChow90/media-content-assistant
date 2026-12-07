@@ -26,12 +26,12 @@ function hasSupabaseConfig(): boolean {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const isConfigured = hasSupabaseConfig();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
   const [teamRole, setTeamRole] = useState<TeamMember['role'] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const isConfigured = hasSupabaseConfig();
+  const [isLoading, setIsLoading] = useState(isConfigured);
 
   const loadUserData = useCallback(async (userId: string) => {
     if (!isConfigured) return;
@@ -77,7 +77,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isConfigured) {
-      setIsLoading(false);
       return;
     }
 
